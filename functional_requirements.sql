@@ -92,3 +92,23 @@ FROM        SPACE    s
 JOIN        FACILITY f ON f.facility_id = s.facility_id
 WHERE   s.is_active = TRUE
 ORDER BY s.access_mode, s.name;
+
+-- facility locations for the Explore map (FR-6)
+SELECT  f.facility_id,
+        f.name AS facility_name,
+        f.address,
+        c.name AS city_name,
+        c.state,
+        f.latitude,
+        f.longitude,
+        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS spaces
+FROM FACILITY f
+JOIN CITY c ON c.city_id = f.city_id
+JOIN SPACE s ON s.facility_id = f.facility_id
+WHERE c.name = 'San Jose'
+  AND f.is_active = TRUE
+  AND s.is_active = TRUE
+  AND f.latitude IS NOT NULL
+  AND f.longitude IS NOT NULL
+GROUP BY f.facility_id, f.name, f.address, c.name, c.state, f.latitude, f.longitude
+ORDER BY f.name;

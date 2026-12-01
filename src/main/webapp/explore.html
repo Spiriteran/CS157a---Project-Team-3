@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Explore Spaces | City Recreational Spaces Navigator</title>
     <link rel="stylesheet" href="css/app.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 
@@ -34,7 +35,7 @@
 
     <div class="guest-banner">
         <span>&#128065;</span>
-        <span><strong>Guest view</strong> &middot; FR-1 (search &amp; filter), FR-2 (space details), and FR-5 (access modes), live from the database. No account required.</span>
+        <span><strong>Guest view</strong> &middot; FR-1 (search &amp; filter), FR-2 (space details), FR-5 (access modes), and FR-6 (facility map), live from the database. No account required.</span>
     </div>
 
     <div class="split">
@@ -62,13 +63,17 @@
             </section>
         </div>
 
-        <!-- Right: map placeholder -->
+        <!-- Right: live facility map -->
         <div>
-            <div class="map-placeholder">
-                <div class="note">
-                    <strong>Interactive map</strong>
-                    <span>The live map lives here in the Explore view (never on the home page). Coming in a later round.</span>
+            <div class="card map-card">
+                <div class="map-head">
+                    <div>
+                        <h2>Facilities map <span class="badge slate">FR-6</span></h2>
+                        <p id="map-status" class="result-meta">Loading facilities...</p>
+                    </div>
+                    <button class="btn btn-ghost" type="button" onclick="resetMapView()">Reset view</button>
                 </div>
+                <div id="facility-map" aria-label="Map of recreational facilities"></div>
             </div>
         </div>
     </div>
@@ -93,12 +98,17 @@
 </footer>
 
 <script src="js/fr-api.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
     const ACCESS_BADGE = {
         'OPEN_PLAY': 'green',
         'PAY_TO_PLAY': 'amber',
         'RESERVATION_ONLY': 'slate'
     };
+    const DEFAULT_MAP_CENTER = [37.3382, -121.8863];
+    const DEFAULT_MAP_ZOOM = 12;
+    let facilityMap;
+    let facilityMarkers;
 
     // FR-1: search & filter facilities
     async function runSearch() {
@@ -109,6 +119,52 @@
             space_type: document.getElementById('type').value
         });
         renderTable(el, data);
+        loadMap();
+    }
+
+    function initMap() {
+        facilityMap = L.map('facility-map').setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(facilityMap);
+        facilityMarkers = L.layerGroup().addTo(facilityMap);
+    }
+
+    async function loadMap() {
+        const status = document.getElementById('map-status');
+        const city = document.getElementById('city').value.trim();
+        const spaceType = document.getElementById('type').value.trim();
+        status.textContent = 'Loading facilities...';
+        const data = await fetchFr(6, { city, space_type: spaceType });
+        facilityMarkers.clearLayers();
+        if (data.error) {
+            status.textContent = data.error;
+            return;
+        }
+        if (!data.rows || data.rows.length === 0) {
+            status.textContent = 'No mapped facilities found for this search.';
+            facilityMap.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+            return;
+        }
+        const bounds = [];
+        data.rows.forEach(row => {
+            const lat = Number(row.latitude);
+            const lng = Number(row.longitude);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            bounds.push([lat, lng]);
+            const popup = `<strong>${esc(row.facility_name)}</strong>`
+                + `<br>${esc(row.address)}, ${esc(row.city_name)}, ${esc(row.state)}`
+                + `<br><small>${esc(row.spaces)}</small>`;
+            L.marker([lat, lng]).bindPopup(popup).addTo(facilityMarkers);
+        });
+        status.textContent = data.rowCount + ' mapped facilit' + (data.rowCount === 1 ? 'y' : 'ies');
+        if (bounds.length === 1) facilityMap.setView(bounds[0], 15);
+        else if (bounds.length > 1) facilityMap.fitBounds(bounds, { padding: [24, 24] });
+    }
+
+    function resetMapView() {
+        facilityMap.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
     }
 
     // FR-5: all active spaces with access-mode labels, as cards
@@ -167,7 +223,11 @@
     function closeModal() { document.getElementById('modal').classList.remove('open'); }
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
-    window.addEventListener('DOMContentLoaded', () => { runSearch(); loadSpaces(); });
+    window.addEventListener('DOMContentLoaded', () => {
+        initMap();
+        runSearch();
+        loadSpaces();
+    });
 </script>
 </body>
 </html>
