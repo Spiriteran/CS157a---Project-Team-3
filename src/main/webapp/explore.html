@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Explore Spaces | City Recreational Spaces Navigator</title>
     <link rel="stylesheet" href="css/app.css">
-    <script src="js/auth.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
 
     <div class="guest-banner">
         <span>&#128065;</span>
-        <span><strong>Guest view</strong> &middot; FR-1 (search &amp; filter), FR-2 (space details), and FR-5 (access modes), live from the database. No account required.</span>
+        <span><strong>Guest view</strong> &middot; FR-1 (search &amp; filter), FR-2 (space details), FR-5 (access modes), and FR-6 (facility map), live from the database. No account required.</span>
     </div>
 
     <div class="split">
@@ -63,13 +63,17 @@
             </section>
         </div>
 
-        <!-- Right: map placeholder -->
+        <!-- Right: live facility map -->
         <div>
-            <div class="map-placeholder">
-                <div class="note">
-                    <strong>Interactive map</strong>
-                    <span>The live map lives here in the Explore view (never on the home page). Coming in a later round.</span>
+            <div class="card map-card">
+                <div class="map-head">
+                    <div>
+                        <h2>Facilities map <span class="badge slate">FR-6</span></h2>
+                        <p id="map-status" class="result-meta">Loading facilities...</p>
+                    </div>
+                    <button class="btn btn-ghost" type="button" onclick="resetMapView()">Reset view</button>
                 </div>
+                <div id="facility-map" aria-label="Map of recreational facilities"></div>
             </div>
         </div>
     </div>
@@ -94,12 +98,24 @@
 </footer>
 
 <script src="js/fr-api.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
     const ACCESS_BADGE = {
         'OPEN_PLAY': 'green',
         'PAY_TO_PLAY': 'amber',
         'RESERVATION_ONLY': 'slate'
     };
+    const DEFAULT_MAP_CENTER = [37.3382, -121.8863];
+    const DEFAULT_MAP_ZOOM = 12;
+    const COURT_ICON = L.divIcon({
+        className: 'court-marker-wrap',
+        html: '<span class="court-marker"></span>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+    });
+    let facilityMap;
+    let facilityMarkers;
+    const markerUseCount = {};
 
     // FR-1: search & filter facilities
     async function runSearch() {
@@ -110,6 +126,72 @@
             space_type: document.getElementById('type').value
         });
         renderTable(el, data);
+        loadMap();
+    }
+
+    function initMap() {
+        facilityMap = L.map('facility-map').setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(facilityMap);
+        facilityMarkers = L.layerGroup().addTo(facilityMap);
+    }
+
+    async function loadMap() {
+        const status = document.getElementById('map-status');
+        status.textContent = 'Loading facilities...';
+        // The map shows every active facility. The search fields continue to
+        // filter the results table on the left.
+        const data = await fetchFr(6);
+        facilityMarkers.clearLayers();
+        Object.keys(markerUseCount).forEach(key => delete markerUseCount[key]);
+        if (data.error) {
+            status.textContent = data.error;
+            return;
+        }
+        if (!data.rows || data.rows.length === 0) {
+            status.textContent = 'No mapped facilities found for this search.';
+            facilityMap.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+            return;
+        }
+        const bounds = [];
+        data.rows.forEach(row => {
+            const baseLat = Number(row.latitude);
+            const baseLng = Number(row.longitude);
+            if (!Number.isFinite(baseLat) || !Number.isFinite(baseLng)) return;
+            const key = baseLat + ',' + baseLng;
+            const duplicateNumber = markerUseCount[key] || 0;
+            markerUseCount[key] = duplicateNumber + 1;
+            // Keep courts at the same facility separately clickable while
+            // keeping them visually close to the facility's real location.
+            const lat = baseLat + duplicateNumber * 0.00018;
+            const lng = baseLng + duplicateNumber * 0.00018;
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            bounds.push([lat, lng]);
+            const popup = `<div class="map-popup"><strong>${esc(row.facility_name)}</strong>`
+                + `<div>${esc(row.address)}, ${esc(row.city_name)}, ${esc(row.state)}</div>`
+                + `<div><b>Space:</b> ${esc(row.space_name)}</div>`
+                + `<div><b>Type:</b> ${esc(row.space_type)}</div>`
+                + `<div style="margin-top:.6rem;"><a class="btn btn-primary btn-block" href="availability.html?space_id=${esc(row.space_id)}">Check availability</a></div></div>`;
+            L.marker([lat, lng], { icon: COURT_ICON })
+                .bindPopup(popup)
+                .bindTooltip(esc(row.facility_name), {
+                    permanent: true,
+                    direction: 'top',
+                    offset: [0, -12],
+                    className: 'facility-label',
+                    interactive: true
+                })
+                .addTo(facilityMarkers);
+        });
+        status.textContent = data.rowCount + ' mapped facilit' + (data.rowCount === 1 ? 'y' : 'ies');
+        if (bounds.length === 1) facilityMap.setView(bounds[0], 15);
+        else if (bounds.length > 1) facilityMap.fitBounds(bounds, { padding: [24, 24] });
+    }
+
+    function resetMapView() {
+        facilityMap.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
     }
 
     // FR-5: all active spaces with access-mode labels, as cards
@@ -124,6 +206,7 @@
                 <div class="tile" onclick="showDetails(${esc(row['space_id'])})">
                     <h3>${esc(row['space_name'])}</h3>
                     <div class="meta">${esc(row['facility_name'])}</div>
+                    <div class="meta location">${esc(row['address'])}, ${esc(row['city_name'])}, ${esc(row['state'])}</div>
                     <div style="margin-top:.6rem;display:flex;justify-content:space-between;align-items:center;">
                         <span class="badge ${badge}">${esc(row['access_label'])}</span>
                         <span class="meta">${esc(price)}</span>
@@ -159,63 +242,20 @@
             ['Address', r['address']],
             ['City', r['city_name'] + ', ' + r['state']]
         ];
-
-        let favBtnHtml = '';
-        const user = await Auth.getMe();
-        if (user) {
-            let isFav = false;
-            try {
-                const favRes = await fetch('api/user/favorites?space_id=' + spaceId);
-                const favData = await favRes.json();
-                isFav = favData && favData.isFavorite;
-            } catch (ignored) {}
-
-            favBtnHtml = `
-                <div style="margin-top:1rem;display:flex;justify-content:flex-end;">
-                    <button id="modal-fav-btn" class="fav-btn ${isFav ? 'is-fav' : ''}" onclick="toggleModalFav(${esc(spaceId)})">
-                        ${isFav ? '&#10084; Saved in Favorites' : '&#9825; Save to Favorites'}
-                    </button>
-                </div>`;
-        } else {
-            favBtnHtml = `
-                <div style="margin-top:1rem;font-size:.82rem;color:var(--text-muted);text-align:right;">
-                    <a href="login.html">Sign in</a> to save this space to your favorites.
-                </div>`;
-        }
-
         body.innerHTML =
             rows.map(([k, v]) => `<div class="detail-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('')
-            + favBtnHtml
             + `<div style="margin-top:1.2rem;"><a class="btn btn-primary btn-block" href="availability.html?space_id=${esc(r['space_id'])}">Check availability</a></div>`
             + sqlDetails(data.sql);
-    }
-
-    async function toggleModalFav(spaceId) {
-        const btn = document.getElementById('modal-fav-btn');
-        const isFav = btn.classList.contains('is-fav');
-        try {
-            if (isFav) {
-                await fetch('api/user/favorites?space_id=' + spaceId, { method: 'DELETE' });
-                btn.classList.remove('is-fav');
-                btn.innerHTML = '&#9825; Save to Favorites';
-            } else {
-                await fetch('api/user/favorites', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ spaceId: spaceId })
-                });
-                btn.classList.add('is-fav');
-                btn.innerHTML = '&#10084; Saved in Favorites';
-            }
-        } catch (err) {
-            alert('Failed to update favorite status.');
-        }
     }
 
     function closeModal() { document.getElementById('modal').classList.remove('open'); }
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
-    window.addEventListener('DOMContentLoaded', () => { runSearch(); loadSpaces(); });
+    window.addEventListener('DOMContentLoaded', () => {
+        initMap();
+        runSearch();
+        loadSpaces();
+    });
 </script>
 </body>
 </html>

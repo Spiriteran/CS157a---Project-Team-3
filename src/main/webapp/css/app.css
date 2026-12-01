@@ -132,6 +132,7 @@ a:hover { color: var(--brand); }
 .tile:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
 .tile h3 { font-size: 1.02rem; font-weight: 600; margin-bottom: .25rem; }
 .tile .meta { font-size: .85rem; color: var(--text-muted); }
+.tile .location { margin-top: .25rem; color: var(--text-faint); }
 
 /* ---- badges / status pills ------------------------------------------- */
 .badge {
@@ -198,21 +199,37 @@ details.sql pre {
 .thread p { font-size: .9rem; color: var(--text-muted); }
 .thread .byline { font-size: .78rem; color: var(--text-faint); margin-top: .5rem; }
 
-/* ---- map placeholder (Explore) --------------------------------------- */
-.map-placeholder {
-    position: relative; min-height: 460px; border-radius: var(--radius-lg);
-    border: 1px dashed var(--line-strong); overflow: hidden;
-    background:
-        repeating-linear-gradient(45deg, #eef3ef 0 18px, #e7efe9 18px 36px);
-    display: flex; align-items: center; justify-content: center;
+/* ---- facility map (Explore) ------------------------------------------ */
+.map-card { overflow: hidden; }
+.map-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem; padding: 1.2rem 1.3rem .8rem;
 }
-.map-placeholder .note {
-    background: var(--bg-raised); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 1rem 1.4rem; text-align: center;
-    box-shadow: var(--shadow-sm); max-width: 320px;
+.map-head h2 { font-size: 1.1rem; }
+.map-head .result-meta { margin: .25rem 0 0; }
+#facility-map { min-height: 460px; width: 100%; z-index: 1; }
+.leaflet-popup-content { line-height: 1.5; }
+.map-popup { min-width: 210px; }
+.map-popup strong { display: block; color: var(--brand); font-size: .98rem; margin-bottom: .3rem; }
+.map-popup div { margin-top: .2rem; }
+.map-popup ul { margin: .25rem 0 0 1.1rem; padding: 0; }
+.map-popup li { margin: .2rem 0; }
+.court-marker-wrap { background: transparent; border: 0; }
+.court-marker {
+    display: block; width: 30px; height: 30px; border-radius: 50%;
+    background: #e53935;
+    border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35);
 }
-.map-placeholder .note strong { display: block; color: var(--brand); margin-bottom: .3rem; }
-.map-placeholder .note span { font-size: .85rem; color: var(--text-muted); }
+.facility-label {
+    border: 0; border-radius: 5px; background: #fff; color: #1f2933;
+    box-shadow: 0 1px 5px rgba(0,0,0,.25); font-weight: 600;
+    padding: 4px 7px; white-space: nowrap;
+}
+.facility-label::before { display: none; }
+@media (max-width: 520px) {
+    .map-head { align-items: flex-start; flex-direction: column; }
+    #facility-map { min-height: 360px; }
+}
 
 /* ---- schedule (availability) ----------------------------------------- */
 .slot-row {
