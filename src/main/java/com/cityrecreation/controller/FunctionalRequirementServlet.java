@@ -25,7 +25,7 @@ import java.util.Map;
  * (the same SQL kept in functional_requirements.sql), executed as a
  * PreparedStatement against the authoritative `city_recreation` schema.
  *
- * Endpoint:  GET /api/fr?fr=1..5  (plus optional per-FR filter params)
+ * Endpoint:  GET /api/fr?fr=1..6  (plus optional per-FR filter params)
  *
  * Response shape:
  *   { "fr": 1, "title": "...", "sql": "...",
@@ -96,6 +96,18 @@ public class FunctionalRequirementServlet extends HttpServlet {
           + "WHERE s.is_active = TRUE "
           + "ORDER BY s.access_mode, s.name";
 
+    // ----- FR-6: Facility locations for the Explore map -----------------
+    private static final String SQL_FR6_BASE =
+            "SELECT f.facility_id, f.name AS facility_name, f.address, "
+          + "       c.name AS city_name, c.state, f.latitude, f.longitude, "
+          + "       GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS spaces, "
+          + "       GROUP_CONCAT(DISTINCT s.space_type ORDER BY s.space_type SEPARATOR ', ') AS space_types "
+          + "FROM FACILITY f "
+          + "JOIN CITY c ON c.city_id = f.city_id "
+          + "JOIN SPACE s ON s.facility_id = f.facility_id "
+          + "WHERE f.is_active = TRUE AND s.is_active = TRUE "
+          + "  AND f.latitude IS NOT NULL AND f.longitude IS NOT NULL ";
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
@@ -108,8 +120,8 @@ public class FunctionalRequirementServlet extends HttpServlet {
         try {
             fr = Integer.parseInt(frParam == null ? "" : frParam.trim());
         } catch (NumberFormatException e) {
-            writeError(resp, HttpServletResponse.SC_BAD_REQUEST,
-                    "Missing or invalid 'fr' parameter (expected 1-5).");
+                    writeError(resp, HttpServletResponse.SC_BAD_REQUEST,
+                            "Missing or invalid 'fr' parameter (expected 1-6).");
             return;
         }
 
@@ -147,9 +159,22 @@ public class FunctionalRequirementServlet extends HttpServlet {
                     title = "FR-5: Access-mode labels";
                     params = new Object[]{};
                     break;
+                case 6:
+                    String city = defaultStr(req.getParameter("city"), "San Jose");
+                    String spaceType = req.getParameter("space_type");
+                    boolean filterType = spaceType != null && !spaceType.trim().isEmpty();
+                    sql = SQL_FR6_BASE + " AND c.name = ?"
+                            + (filterType ? " AND s.space_type = ?" : "")
+                            + " GROUP BY f.facility_id, f.name, f.address, c.name, c.state, f.latitude, f.longitude"
+                            + " ORDER BY f.name";
+                    title = "FR-6: Explore map facilities";
+                    params = filterType
+                            ? new Object[]{city, spaceType.trim()}
+                            : new Object[]{city};
+                    break;
                 default:
                     writeError(resp, HttpServletResponse.SC_BAD_REQUEST,
-                            "'fr' must be between 1 and 5.");
+                            "'fr' must be between 1 and 6.");
                     return;
             }
 
