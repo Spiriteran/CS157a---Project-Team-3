@@ -84,6 +84,7 @@ public class FunctionalRequirementServlet extends HttpServlet {
     // ----- FR-5: Access-mode labels for every active space ---------------
     private static final String SQL_FR5 =
             "SELECT s.space_id, s.name AS space_name, f.name AS facility_name, "
+          + "       f.address, c.name AS city_name, c.state, "
           + "       s.access_mode, "
           + "       CASE s.access_mode "
           + "            WHEN 'OPEN_PLAY' THEN 'Open Play (free)' "
@@ -93,15 +94,15 @@ public class FunctionalRequirementServlet extends HttpServlet {
           + "       s.price "
           + "FROM SPACE s "
           + "JOIN FACILITY f ON f.facility_id = s.facility_id "
+          + "JOIN CITY c ON c.city_id = f.city_id "
           + "WHERE s.is_active = TRUE "
           + "ORDER BY s.access_mode, s.name";
 
     // ----- FR-6: Facility locations for the Explore map -----------------
     private static final String SQL_FR6_BASE =
-            "SELECT f.facility_id, f.name AS facility_name, f.address, "
-          + "       c.name AS city_name, c.state, f.latitude, f.longitude, "
-          + "       GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS spaces, "
-          + "       GROUP_CONCAT(DISTINCT s.space_type ORDER BY s.space_type SEPARATOR ', ') AS space_types "
+            "SELECT s.space_id, s.name AS space_name, s.space_type, s.access_mode, "
+          + "       f.facility_id, f.name AS facility_name, f.address, "
+          + "       c.name AS city_name, c.state, f.latitude, f.longitude "
           + "FROM FACILITY f "
           + "JOIN CITY c ON c.city_id = f.city_id "
           + "JOIN SPACE s ON s.facility_id = f.facility_id "
@@ -160,17 +161,13 @@ public class FunctionalRequirementServlet extends HttpServlet {
                     params = new Object[]{};
                     break;
                 case 6:
-                    String city = defaultStr(req.getParameter("city"), "San Jose");
-                    String spaceType = req.getParameter("space_type");
-                    boolean filterType = spaceType != null && !spaceType.trim().isEmpty();
-                    sql = SQL_FR6_BASE + " AND c.name = ?"
-                            + (filterType ? " AND s.space_type = ?" : "")
-                            + " GROUP BY f.facility_id, f.name, f.address, c.name, c.state, f.latitude, f.longitude"
-                            + " ORDER BY f.name";
+                    String mapCity = req.getParameter("city");
+                    boolean filterCity = mapCity != null && !mapCity.trim().isEmpty();
+                    sql = SQL_FR6_BASE
+                            + (filterCity ? " AND c.name = ?" : "")
+                            + " ORDER BY f.name, s.name";
                     title = "FR-6: Explore map facilities";
-                    params = filterType
-                            ? new Object[]{city, spaceType.trim()}
-                            : new Object[]{city};
+                    params = filterCity ? new Object[]{mapCity.trim()} : new Object[]{};
                     break;
                 default:
                     writeError(resp, HttpServletResponse.SC_BAD_REQUEST,

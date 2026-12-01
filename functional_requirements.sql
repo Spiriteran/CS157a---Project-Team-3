@@ -80,6 +80,9 @@ ORDER BY ts.start_time;
 SELECT  s.space_id,
         s.name        AS space_name,
         f.name        AS facility_name,
+        f.address,
+        c.name        AS city_name,
+        c.state,
         s.access_mode,
         CASE s.access_mode
             WHEN 'OPEN_PLAY'        THEN 'Open Play (free)'
@@ -90,11 +93,15 @@ SELECT  s.space_id,
         s.price
 FROM        SPACE    s
 JOIN        FACILITY f ON f.facility_id = s.facility_id
+JOIN        CITY     c ON c.city_id = f.city_id
 WHERE   s.is_active = TRUE
 ORDER BY s.access_mode, s.name;
 
 -- facility locations for the Explore map (FR-6)
-SELECT  f.facility_id,
+SELECT  s.space_id,
+        s.name AS space_name,
+        s.space_type,
+        f.facility_id,
         f.name AS facility_name,
         f.address,
         c.name AS city_name,
@@ -105,10 +112,8 @@ SELECT  f.facility_id,
 FROM FACILITY f
 JOIN CITY c ON c.city_id = f.city_id
 JOIN SPACE s ON s.facility_id = f.facility_id
-WHERE c.name = 'San Jose'
-  AND f.is_active = TRUE
+WHERE f.is_active = TRUE
   AND s.is_active = TRUE
   AND f.latitude IS NOT NULL
   AND f.longitude IS NOT NULL
-GROUP BY f.facility_id, f.name, f.address, c.name, c.state, f.latitude, f.longitude
-ORDER BY f.name;
+ORDER BY f.name, s.name;
