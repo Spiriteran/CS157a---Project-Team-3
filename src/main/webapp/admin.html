@@ -13,21 +13,66 @@
 </main>
 <footer class="site-footer"><div class="inner"><p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator · Team 3, CS157A</p></div></footer>
 <script src="js/fr-api.js"></script><script src="js/auth.js"></script><script>
-async function adminPost(action, values) { const response = await fetch('api/admin-console', {method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body:JSON.stringify({action, ...values})}); const data = await response.json(); alert(data.message || data.error); if (data.ok) loadAdmin(); }
+// All database values go into the page through textContent and dataset, never into markup or inline handlers.
+function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+}
+async function adminPost(action, values) {
+    const response = await fetch('api/admin-console', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action, ...values }) });
+    const data = await response.json();
+    alert(data.message || data.error);
+    if (data.ok) loadAdmin();
+}
 function formValues(form) { return Object.fromEntries(new FormData(form).entries()); }
 function createFacility(event) { event.preventDefault(); adminPost('create_facility', formValues(event.target)); event.target.reset(); }
 function createSpace(event) { event.preventDefault(); adminPost('create_space', formValues(event.target)); event.target.reset(); }
-async function loadAdmin() {
-    const response = await fetch('api/admin-console', {credentials:'same-origin'}); const data = await response.json(); const host = document.getElementById('admin');
-    if (response.status === 403) { host.innerHTML = '<p class="err-state">Administrator access is required.</p>'; return; }
-    if (data.error) { host.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>'; return; }
-    host.innerHTML = `<h2>Spaces</h2><div class="admin-list">${data.spaces.map(s => `<div class="reservation-row"><div><strong>${esc(s.space_name)}</strong><div class="meta">${esc(s.facility_name)} · ${esc(s.space_type)} · ${esc(s.access_mode)} · $${esc(s.price)} · ${esc(s.is_active)}</div></div><button class="btn btn-ghost" onclick="adminPost('deactivate_space',{spaceId:'${esc(s.space_id)}'})">Deactivate</button></div>`).join('')}</div>
-        <h2 style="margin-top:1.5rem">Availability</h2><div class="admin-list">${data.slots.map(s => `<div class="reservation-row"><div><strong>${esc(s.space_name)}</strong><div class="meta">${formatDateTime(s.start_time)} · ${esc(s.status)}</div></div><button class="btn btn-ghost" onclick="updateSlot('${esc(s.slot_id)}')">Change status</button></div>`).join('')}</div>
-        <h2 style="margin-top:1.5rem">Reservations</h2><div class="admin-list">${data.reservations.map(r => `<div class="reservation-row"><div><strong>${esc(r.email)}</strong><div class="meta">${esc(r.space_name)} · ${formatDateTime(r.start_time)} · ${esc(r.status)}</div></div>${r.status === 'CONFIRMED' ? `<button class="btn btn-ghost" onclick="adminPost('cancel_reservation',{reservationId:'${esc(r.reservation_id)}'})">Cancel</button>` : ''}</div>`).join('')}</div>
-        <h2 style="margin-top:1.5rem">Events</h2><div class="admin-list">${data.events.map(e => `<div class="reservation-row"><div><strong>${esc(e.title)}</strong><div class="meta">${esc(e.visibility)} · ${esc(e.description)}</div></div><button class="btn btn-ghost" onclick="updateEvent('${esc(e.event_id)}','${esc(e.title)}','${esc(e.description)}','${esc(e.visibility)}')">Edit</button></div>`).join('')}</div>
-        <h2 style="margin-top:1.5rem">Comments</h2><div class="admin-list">${data.comments.map(c => `<div class="reservation-row"><div><strong>${esc(c.email)} · ${esc(c.title)}</strong><div class="meta">${esc(c.body)}</div></div><button class="btn btn-ghost" onclick="adminPost('delete_comment',{commentId:'${esc(c.comment_id)}'})">Delete</button></div>`).join('')}</div>`;
+function button(label, action, data) {
+    const node = el('button', { type: 'button', className: 'btn btn-ghost', textContent: label });
+    Object.assign(node.dataset, data, { action });
+    return node;
 }
-function updateSlot(slotId) { const status = prompt('Enter AVAILABLE, OPEN_PLAY, RESERVED, or CLOSED:'); if (status) adminPost('update_slot', {slotId, status}); }
-function updateEvent(eventId, title, description, visibility) { const nextTitle = prompt('Event title:', title); if (nextTitle === null) return; const nextDescription = prompt('Description:', description); const nextVisibility = prompt('PUBLIC or PRIVATE:', visibility); if (nextDescription !== null && nextVisibility !== null) adminPost('update_event', {eventId, title:nextTitle, description:nextDescription, visibility:nextVisibility}); }
+function row(title, meta, control) {
+    const text = el('div', {}, el('strong', { textContent: title }), el('div', { className: 'meta', textContent: meta }));
+    return el('div', { className: 'reservation-row' }, text, ...(control ? [control] : []));
+}
+function plainDate(raw) {
+    const date = new Date(String(raw).replace(' ', 'T'));
+    return isNaN(date) ? String(raw) : date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+async function loadAdmin() {
+    const response = await fetch('api/admin-console', { credentials: 'same-origin' });
+    const data = await response.json();
+    const host = document.getElementById('admin');
+    if (response.status === 403 || data.error) {
+        host.replaceChildren(el('p', { className: 'err-state', textContent: response.status === 403 ? 'Administrator access is required.' : data.error }));
+        return;
+    }
+    const section = (heading, rows) => [el('h2', { textContent: heading }), el('div', { className: 'admin-list' }, ...rows)];
+    host.replaceChildren(
+        ...section('Spaces', data.spaces.map(s => row(s.space_name, [s.facility_name, s.space_type, s.access_mode, '$' + s.price, s.is_active].join(' · '), button('Deactivate', 'deactivate', { id: s.space_id })))),
+        ...section('Availability', data.slots.map(s => row(s.space_name, plainDate(s.start_time) + ' · ' + s.status, button('Change status', 'slot', { id: s.slot_id })))),
+        ...section('Reservations', data.reservations.map(r => row(r.email, [r.space_name, plainDate(r.start_time), r.status].join(' · '), r.status === 'CONFIRMED' ? button('Cancel', 'cancel', { id: r.reservation_id }) : null))),
+        ...section('Events', data.events.map(e => row(e.title, e.visibility + ' · ' + e.description, button('Edit', 'event', { id: e.event_id, title: e.title, description: e.description, visibility: e.visibility })))),
+        ...section('Comments', data.comments.map(c => row(c.email + ' · ' + c.title, c.body, button('Delete', 'comment', { id: c.comment_id }))))
+    );
+}
+const ACTIONS = {
+    deactivate: d => adminPost('deactivate_space', { spaceId: d.id }),
+    cancel: d => adminPost('cancel_reservation', { reservationId: d.id }),
+    comment: d => adminPost('delete_comment', { commentId: d.id }),
+    slot: d => { const status = prompt('Enter AVAILABLE, OPEN_PLAY, or CLOSED:'); if (status) adminPost('update_slot', { slotId: d.id, status }); },
+    event: d => {
+        const title = prompt('Event title:', d.title); if (title === null) return;
+        const description = prompt('Description:', d.description); if (description === null) return;
+        const visibility = prompt('PUBLIC or PRIVATE:', d.visibility); if (visibility === null) return;
+        adminPost('update_event', { eventId: d.id, title, description, visibility });
+    }
+};
+document.getElementById('admin').addEventListener('click', event => {
+    const target = event.target.closest('button[data-action]');
+    if (target) ACTIONS[target.dataset.action](target.dataset);
+});
 window.addEventListener('DOMContentLoaded', loadAdmin);
 </script></body></html>

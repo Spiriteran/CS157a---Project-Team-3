@@ -8,20 +8,89 @@
 <header class="site-header"><div class="inner"><a class="brand" href="home.html"><span class="mark">&#127795;</span><span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span></a><nav class="nav-links"><a href="home.html">Home</a><a href="explore.html">Explore</a><a href="events.html">Events</a><a href="discussions.html">Discussions</a></nav><div class="nav-spacer"></div><div class="nav-auth"></div></div></header>
 <main class="page">
     <div class="page-head"><h1>My reservations</h1><p>Hold an available slot, confirm it, or manage one of your existing reservations.</p></div>
-    <section class="card card-pad" style="margin-bottom:1.5rem;"><h2>Make a reservation</h2><p class="form-note">A slot is temporarily locked for five minutes while you confirm it.</p><div class="controls"><div class="field"><label for="space">Space</label><select id="space"></select></div><button class="btn btn-primary" onclick="loadSlots()">Show available slots</button></div><div id="slots" style="margin-top:1rem;"></div></section>
+    <section class="card card-pad" style="margin-bottom:1.5rem;"><h2>Make a reservation</h2><p class="form-note">A slot is temporarily locked for five minutes while you confirm it.</p><div class="controls"><div class="field"><label for="space">Space</label><select id="space"></select></div><button class="btn btn-primary" onclick="showBookingMessage(''); loadSlots()">Show available slots</button></div><p id="booking-msg" class="err-state" role="alert" hidden></p><div id="slots" style="margin-top:1rem;"></div></section>
     <section class="card card-pad"><h2>Reservation history</h2><div id="my-reservations"><p class="result-meta">Loading…</p></div></section>
 </main>
 <footer class="site-footer"><div class="inner"><p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator · Team 3, CS157A</p></div></footer>
 <script src="js/fr-api.js"></script>
 <script src="js/auth.js"></script>
 <script>
-async function api(action, values = {}) { const response = await fetch('api/booking', { method: 'POST', headers: {'Content-Type':'application/json'}, credentials:'same-origin', body: JSON.stringify({ action, ...values }) }); const data = await response.json(); if (response.status === 401) { location.href = 'login.html?next=reservations.html'; return null; } return data; }
-async function loadSpaces() { const data = await fetchFr(5); const select = document.getElementById('space'); if (data.error) { select.innerHTML = '<option>Could not load spaces</option>'; return; } select.innerHTML = data.rows.map(r => `<option value="${esc(r.space_id)}">${esc(r.space_name)} · ${esc(r.facility_name)}</option>`).join(''); loadSlots(); }
-async function loadSlots() { const id = document.getElementById('space').value; const response = await fetch('api/booking?space_id=' + encodeURIComponent(id), {credentials:'same-origin'}); const data = await response.json(); const host = document.getElementById('slots'); if (response.status === 403) { host.innerHTML = '<p class="err-state">A reservation-user account is required.</p>'; return; } if (data.error) { host.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>'; return; } host.innerHTML = data.slots && data.slots.length ? data.slots.map(s => `<div class="slot-row"><span class="slot-time">${formatDateTime(s.start_time)}<small>until ${formatDateTime(s.end_time)}</small></span><button class="btn btn-primary" onclick="holdSlot(${esc(s.slot_id)})">Hold slot</button></div>`).join('') : '<p class="empty-state">No available slots for this space.</p>'; }
-async function holdSlot(slotId) { const data = await api('lock', { slotId }); if (!data || !data.ok) { alert(data && (data.error || data.message)); return; } const confirm = window.confirm('This slot is held for five minutes. Confirm it now?'); if (confirm) { const done = await api('confirm', { lockId: data.lockId }); alert(done.message || done.error); loadSlots(); loadReservations(); } }
-async function loadReservations() { const response = await fetch('api/booking', {credentials:'same-origin'}); const data = await response.json(); const host = document.getElementById('my-reservations'); if (data.error) { host.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>'; return; } host.innerHTML = data.reservations.length ? data.reservations.map(r => `<div class="reservation-row"><div><strong>${esc(r.facility_name)} · ${esc(r.space_name)}</strong><div class="meta">${formatDateTime(r.start_time)} – ${formatDateTime(r.end_time)} · ${esc(r.status)}</div></div>${r.status === 'CONFIRMED' ? `<div class="reservation-actions"><input id="new-slot-${esc(r.reservation_id)}" placeholder="new slot id" inputmode="numeric"><button class="btn btn-ghost" onclick="editReservation(${esc(r.reservation_id)})">Edit</button><button class="btn btn-ghost" onclick="cancelReservation(${esc(r.reservation_id)})">Cancel</button></div>` : ''}</div>`).join('') : '<p class="empty-state">You do not have any reservations yet.</p>'; }
-async function editReservation(id) { const slotId = document.getElementById('new-slot-' + id).value; const data = await api('update', { reservationId: id, slotId }); alert(data && (data.message || data.error)); loadReservations(); }
-async function cancelReservation(id) { if (!confirm('Cancel this reservation?')) return; const data = await api('cancel', { reservationId: id }); alert(data && (data.message || data.error)); loadReservations(); }
+async function api(action, values = {}) {
+    const response = await fetch('api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action, ...values }) });
+    const data = await response.json();
+    if (response.status === 401) { location.href = 'login.html?next=reservations.html'; return null; }
+    if (response.status === 403) showBookingMessage(data.error, true);
+    return data;
+}
+function showBookingMessage(text, offerSetup) {
+    const box = document.getElementById('booking-msg');
+    box.textContent = text || '';
+    box.hidden = !text;
+    if (text && offerSetup) {
+        const link = document.createElement('a');
+        link.href = 'availability.html?setup=1&space_id=' + encodeURIComponent(document.getElementById('space').value);
+        link.textContent = ' Finish reservation setup';
+        box.append(link);
+    }
+}
+async function loadSpaces() {
+    const data = await fetchFr(5);
+    const select = document.getElementById('space');
+    if (data.error) { select.replaceChildren(new Option('Could not load spaces', '')); return; }
+    select.replaceChildren(...data.rows.map(r => new Option(r.space_name + ' · ' + r.facility_name, r.space_id)));
+    loadSlots();
+}
+async function loadSlots() {
+    const id = document.getElementById('space').value;
+    const response = await fetch('api/booking?space_id=' + encodeURIComponent(id), { credentials: 'same-origin' });
+    const data = await response.json();
+    const host = document.getElementById('slots');
+    if (data.error) { host.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>'; return; }
+    host.innerHTML = data.slots && data.slots.length
+        ? data.slots.map(s => `<div class="slot-row"><span class="slot-time">${formatDateTime(s.start_time)}<small>until ${formatDateTime(s.end_time)}</small></span><button class="btn btn-primary" type="button" data-hold="${esc(s.slot_id)}">Hold slot</button></div>`).join('')
+        : '<p class="empty-state">No upcoming slots are available for this space.</p>';
+}
+async function holdSlot(slotId) {
+    showBookingMessage('');
+    const data = await api('lock', { slotId });
+    if (!data) return;
+    if (!data.ok) { alert(data.error || data.message); loadSlots(); return; }
+    if (window.confirm('This slot is held for five minutes. Confirm it now?')) {
+        const done = await api('confirm', { lockId: data.lockId });
+        if (!done) return;
+        alert(done.message || done.error);
+        loadSlots(); loadReservations();
+    }
+}
+async function loadReservations() {
+    const response = await fetch('api/booking', { credentials: 'same-origin' });
+    const data = await response.json();
+    const host = document.getElementById('my-reservations');
+    if (data.error) { host.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>'; return; }
+    const upcoming = r => new Date(String(r.start_time).replace(' ', 'T')) > new Date();
+    host.innerHTML = data.reservations.length ? data.reservations.map(r => `<div class="reservation-row"><div><strong>${esc(r.facility_name)} · ${esc(r.space_name)}</strong><div class="meta">${formatDateTime(r.start_time)} – ${formatDateTime(r.end_time)} · ${esc(r.status)}</div></div>${r.status === 'CONFIRMED' ? `<div class="reservation-actions">${upcoming(r) ? `<input id="new-slot-${esc(r.reservation_id)}" placeholder="new slot id" inputmode="numeric"><button class="btn btn-ghost" type="button" data-move="${esc(r.reservation_id)}">Edit</button>` : ''}<button class="btn btn-ghost" type="button" data-cancel="${esc(r.reservation_id)}">Cancel</button></div>` : ''}</div>`).join('') : '<p class="empty-state">You do not have any reservations yet.</p>';
+}
+async function editReservation(id) {
+    const slotId = document.getElementById('new-slot-' + id).value;
+    const data = await api('update', { reservationId: id, slotId });
+    if (!data) return;
+    alert(data.message || data.error);
+    loadSlots(); loadReservations();
+}
+async function cancelReservation(id) {
+    if (!confirm('Cancel this reservation?')) return;
+    const data = await api('cancel', { reservationId: id });
+    if (!data) return;
+    alert(data.message || data.error);
+    loadSlots(); loadReservations();
+}
+document.addEventListener('click', event => {
+    const target = event.target.closest('button[data-hold], button[data-move], button[data-cancel]');
+    if (!target) return;
+    if (target.dataset.hold) holdSlot(target.dataset.hold);
+    else if (target.dataset.move) editReservation(target.dataset.move);
+    else cancelReservation(target.dataset.cancel);
+});
 window.addEventListener('DOMContentLoaded', () => { loadSpaces(); loadReservations(); });
 </script>
 </body>

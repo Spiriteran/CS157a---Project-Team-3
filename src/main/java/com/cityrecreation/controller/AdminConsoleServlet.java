@@ -13,6 +13,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Locale;
+import java.sql.Statement;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,27 +36,96 @@ public class AdminConsoleServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         setup(resp); if (!isAdmin(req)) { send(resp, 403, error("Administrator access is required.")); return; }
+        int adminId = (Integer) req.getSession(false).getAttribute("userId");
         Map<String, String> in = body(req);
-        try {
-            String action = in.get("action");
-            if ("create_facility".equals(action)) execute("INSERT INTO FACILITY (city_id, name, address, is_active) VALUES (?, ?, ?, TRUE)", in.get("cityId"), in.get("name"), in.get("address"));
-            else if ("create_space".equals(action)) execute("INSERT INTO SPACE (facility_id, name, space_type, access_mode, price, is_active) VALUES (?, ?, ?, ?, ?, TRUE)", in.get("facilityId"), in.get("name"), in.get("spaceType"), in.get("accessMode"), in.get("price"));
-            else if ("update_space".equals(action)) updateSpace(in);
-            else if ("deactivate_space".equals(action)) execute("UPDATE SPACE SET is_active = FALSE WHERE space_id = ?", in.get("spaceId"));
-            else if ("cancel_reservation".equals(action)) execute("UPDATE RESERVATION SET status = 'CANCELLED' WHERE reservation_id = ?", in.get("reservationId"));
-            else if ("delete_comment".equals(action)) execute("DELETE FROM `COMMENT` WHERE comment_id = ?", in.get("commentId"));
-            else if ("update_event".equals(action)) updateEvent(in);
-            else if ("update_slot".equals(action)) execute("UPDATE TIME_SLOT SET status = ? WHERE slot_id = ?", in.get("status"), in.get("slotId"));
-            else { send(resp, 400, error("Unknown admin action.")); return; }
-            send(resp, 200, ok("Administrator change saved."));
+        try (Connection c = DatabaseUtil.getConnection()) {
+            ReservationServlet.beginBooking(c);
+            try {
+                apply(c, adminId, in);
+                c.commit();
+                send(resp, 200, ok("Administrator change saved."));
+            } catch (ReservationServlet.Refusal e) {
+                c.rollback();
+                send(resp, e.status, error(e.getMessage()));
+            } catch (NumberFormatException | NullPointerException e) {
+                c.rollback();
+                send(resp, 400, error("A required value is missing or not a number."));
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
         } catch (SQLException e) { e.printStackTrace(); send(resp, 409, error("Administrator change could not be saved.")); }
     }
 
-    private void updateSpace(Map<String, String> in) throws SQLException { try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement("UPDATE SPACE SET name = ?, space_type = ?, access_mode = ?, price = ? WHERE space_id = ?")) { p.setString(1, in.get("name")); p.setString(2, in.get("spaceType")); p.setString(3, in.get("accessMode")); p.setBigDecimal(4, new java.math.BigDecimal(in.get("price"))); p.setInt(5, Integer.parseInt(in.get("spaceId"))); p.executeUpdate(); } }
-    private void updateEvent(Map<String, String> in) throws SQLException { try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement("UPDATE EVENT SET title = ?, description = ?, visibility = ? WHERE event_id = ?")) { p.setString(1, in.get("title")); p.setString(2, in.get("description")); p.setString(3, in.get("visibility")); p.setInt(4, Integer.parseInt(in.get("eventId"))); p.executeUpdate(); } }
-    private void execute(String sql, String... values) throws SQLException { try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql)) { for (int i = 0; i < values.length; i++) { if (values[i] != null && values[i].matches("-?\\d+(\\.\\d+)?") && (sql.contains("_id") || sql.contains("price"))) p.setString(i + 1, values[i]); else p.setString(i + 1, values[i]); } p.executeUpdate(); } }
+    /** Performs one mutation and its audit entry on the caller's transaction. */
+    private void apply(Connection c, int adminId, Map<String, String> in) throws SQLException, ReservationServlet.Refusal {
+        String action = String.valueOf(in.get("action"));
+        String details;
+        switch (action) {
+            case "create_facility": {
+                int id = insert(c, "INSERT INTO FACILITY (city_id, name, address, is_active) VALUES (?, ?, ?, TRUE)", in.get("cityId"), in.get("name"), in.get("address"));
+                details = "facility_id=" + id + ", city_id=" + in.get("cityId") + ", name=" + in.get("name") + ", address=" + in.get("address");
+                break;
+            }
+            case "create_space": {
+                int id = insert(c, "INSERT INTO SPACE (facility_id, name, space_type, access_mode, price, is_active) VALUES (?, ?, ?, ?, ?, TRUE)", in.get("facilityId"), in.get("name"), in.get("spaceType"), in.get("accessMode"), in.get("price"));
+                details = "space_id=" + id + ", facility_id=" + in.get("facilityId") + ", name=" + in.get("name") + ", type=" + in.get("spaceType") + ", mode=" + in.get("accessMode") + ", price=" + in.get("price");
+                break;
+            }
+            case "update_space":
+                changed(ReservationServlet.update(c, "UPDATE SPACE SET name = ?, space_type = ?, access_mode = ?, price = ? WHERE space_id = ?",
+                        in.get("name"), in.get("spaceType"), in.get("accessMode"), new BigDecimal(in.get("price")), Integer.parseInt(in.get("spaceId"))));
+                details = "space_id=" + in.get("spaceId") + ", name=" + in.get("name") + ", type=" + in.get("spaceType") + ", mode=" + in.get("accessMode") + ", price=" + in.get("price");
+                break;
+            case "deactivate_space":
+                changed(ReservationServlet.update(c, "UPDATE SPACE SET is_active = FALSE WHERE space_id = ?", Integer.parseInt(in.get("spaceId"))));
+                details = "space_id=" + in.get("spaceId");
+                break;
+            case "cancel_reservation": {
+                int reservationId = Integer.parseInt(in.get("reservationId"));
+                int[] cancelled = ReservationServlet.cancelAndFree(c, reservationId, null);
+                if (cancelled == null) throw new ReservationServlet.Refusal(404, "No confirmed reservation with that id.");
+                details = "reservation_id=" + reservationId + ", slot_id=" + cancelled[0] + ", owner_id=" + cancelled[1];
+                break;
+            }
+            case "delete_comment": {
+                int commentId = Integer.parseInt(in.get("commentId"));
+                // attached images reference the comment, so they go first
+                ReservationServlet.update(c, "DELETE FROM IMAGE WHERE comment_id = ?", commentId);
+                changed(ReservationServlet.update(c, "DELETE FROM `COMMENT` WHERE comment_id = ?", commentId));
+                details = "comment_id=" + commentId;
+                break;
+            }
+            case "update_event":
+                changed(ReservationServlet.update(c, "UPDATE EVENT SET title = ?, description = ?, visibility = ? WHERE event_id = ?",
+                        in.get("title"), in.get("description"), in.get("visibility"), Integer.parseInt(in.get("eventId"))));
+                details = "event_id=" + in.get("eventId") + ", visibility=" + in.get("visibility") + ", title=" + in.get("title") + ", description=" + in.get("description");
+                break;
+            case "update_slot":
+                if (!AdminServlet.isSettableSlotStatus(in.get("status"))) throw new ReservationServlet.Refusal(400, AdminServlet.SLOT_STATUS_MESSAGE);
+                changed(ReservationServlet.update(c, "UPDATE TIME_SLOT SET status = ? WHERE slot_id = ?", in.get("status"), Integer.parseInt(in.get("slotId"))));
+                details = "slot_id=" + in.get("slotId") + ", status=" + in.get("status");
+                break;
+            default:
+                throw new ReservationServlet.Refusal(400, "Unknown admin action.");
+        }
+        AdminServlet.logAction(c, adminId, "ADMIN_" + action.toUpperCase(Locale.ROOT), details);
+    }
+
+    private void changed(int rows) throws ReservationServlet.Refusal {
+        if (rows == 0) throw new ReservationServlet.Refusal(404, "Nothing matched that id.");
+    }
+
+    private int insert(Connection c, String sql, String... values) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            for (int i = 0; i < values.length; i++) p.setString(i + 1, values[i]);
+            p.executeUpdate();
+            try (ResultSet keys = p.getGeneratedKeys()) { keys.next(); return keys.getInt(1); }
+        }
+    }
+
     private List<Map<String, String>> query(String sql) throws SQLException { List<Map<String, String>> rows = new ArrayList<>(); try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql); ResultSet r = p.executeQuery()) { int n = r.getMetaData().getColumnCount(); while (r.next()) { Map<String, String> row = new LinkedHashMap<>(); for (int i = 1; i <= n; i++) row.put(r.getMetaData().getColumnLabel(i), r.getObject(i) == null ? "" : String.valueOf(r.getObject(i))); rows.add(row); } } return rows; }
-    private Map<String, String> body(HttpServletRequest req) throws IOException { Map<String, String> out = new LinkedHashMap<>(); Map<?, ?> json = gson.fromJson(req.getReader().lines().reduce("", (a, b) -> a + b), Map.class); if (json != null) for (Map.Entry<?, ?> e : json.entrySet()) out.put(String.valueOf(e.getKey()), e.getValue() == null ? "" : String.valueOf(e.getValue())); return out; }
+    private Map<String, String> body(HttpServletRequest req) throws IOException { return ReservationServlet.readFields(req); }
     private boolean isAdmin(HttpServletRequest req) { HttpSession s = req.getSession(false); return s != null && "ADMIN".equals(s.getAttribute("role")); }
     private void setup(HttpServletResponse r) { r.setContentType("application/json"); r.setCharacterEncoding("UTF-8"); }
     private Map<String, Object> ok(String m) { Map<String, Object> o = new LinkedHashMap<>(); o.put("ok", true); o.put("message", m); return o; }

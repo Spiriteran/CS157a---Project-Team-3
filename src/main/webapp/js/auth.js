@@ -151,6 +151,21 @@ const Auth = {
         }
     },
 
+    /** Returns value only if it points inside this app; otherwise the fallback page. */
+    safeNext(value, fallback) {
+        if (!value) return fallback;
+        try {
+            const appRoot = new URL('.', window.location.href);
+            const target = new URL(value, appRoot);
+            if (target.origin === appRoot.origin && target.pathname.startsWith(appRoot.pathname)) {
+                return target.href;
+            }
+        } catch (e) {
+            console.warn('Ignoring invalid redirect target:', e);
+        }
+        return fallback;
+    },
+
     esc(s) {
         if (s === null || s === undefined) return '';
         return String(s)

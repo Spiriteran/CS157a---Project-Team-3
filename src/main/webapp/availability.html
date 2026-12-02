@@ -117,13 +117,15 @@
             inner += '<p class="empty-state">No time slots scheduled for this space.</p>';
         } else {
             data.rows.forEach(r => {
-                const canReserve = String(r.availability).toUpperCase() === 'AVAILABLE';
+                const isPast = !(new Date(String(r.start_time).replace(' ', 'T')) > new Date());
+                const label = isPast ? 'PAST' : r.availability;
+                const canReserve = !isPast && String(r.availability).toUpperCase() === 'AVAILABLE';
                 inner += `
                     <div class="slot-row">
                         <span class="slot-time">${formatDateTime(r.start_time)}
                             <small>until ${formatDateTime(r.end_time)}</small></span>
-                        <span class="badge ${statusClass(r.availability)}">${esc(r.availability)}</span>
-                        ${canReserve ? `<button class="btn btn-primary btn-sm" onclick="reserveSlot(${r.slot_id})">Reserve</button>` : ''}
+                        <span class="badge ${isPast ? 'slate' : statusClass(r.availability)}">${esc(label)}</span>
+                        ${canReserve ? `<button class="btn btn-primary btn-sm" type="button" data-reserve="${esc(r.slot_id)}">Reserve</button>` : ''}
                     </div>`;
             });
         }
@@ -131,39 +133,48 @@
         host.innerHTML = '<div class="card card-pad">' + inner + '</div>';
     }
 
-    async function reserveSlot(slotId) {
-        const lockRes = await fetch('api/reservations/lock', {
+    async function postReservation(url, slotId) {
+        const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slot_id: slotId })
-        });
-        if (lockRes.status === 401) {
-            alert('Please sign in first to reserve a space.');
-            window.location.href = 'login.html';
-            return;
-        }
-        const res = await fetch('api/reservations', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slot_id: slotId })
+            body: JSON.stringify({ slot_id: Number(slotId) })
         });
         const data = await res.json();
-        if (res.status === 403) {
+        if (res.status === 401) {
+            alert('Please sign in first to reserve a space.');
+            const here = 'availability.html?space_id=' + document.getElementById('space').value;
+            window.location.href = 'login.html?next=' + encodeURIComponent(here);
+        } else if (res.status === 403) {
             // Not eligible yet: collect billing/payment/2FA, then retry this slot.
             pendingSlotId = slotId;
-            document.getElementById('eligibility').style.display = 'block';
-            document.getElementById('eligibility').scrollIntoView({ behavior: 'smooth' });
-            setEligMsg(data.error || 'Your account is not eligible to reserve yet.');
-            return;
-        }
-        if (!res.ok) {
+            showEligibility(data.error || 'Your account is not eligible to reserve yet.');
+        } else if (!res.ok) {
             alert(data.error || 'Could not complete reservation.');
-            return;
+            loadAvailability();
         }
+        return res.ok ? data : null;
+    }
+
+    async function reserveSlot(slotId) {
+        if (!await postReservation('api/reservations/lock', slotId)) return;
+        const data = await postReservation('api/reservations', slotId);
+        if (!data) return;
         document.getElementById('eligibility').style.display = 'none';
         alert('Reservation confirmed! (#' + data.reservation_id + ')');
         loadAvailability();
     }
+
+    function showEligibility(message) {
+        const panel = document.getElementById('eligibility');
+        panel.style.display = 'block';
+        panel.scrollIntoView({ behavior: 'smooth' });
+        setEligMsg(message);
+    }
+
+    document.getElementById('schedule').addEventListener('click', event => {
+        const target = event.target.closest('button[data-reserve]');
+        if (target) reserveSlot(target.dataset.reserve);
+    });
 
     let pendingSlotId = null;
 
@@ -196,12 +207,16 @@
             return;
         }
         setEligMsg('');
+        if (pendingSlotId === null) document.getElementById('eligibility').style.display = 'none';
         if (pendingSlotId !== null) {
             await reserveSlot(pendingSlotId);
         }
     }
 
-    window.addEventListener('DOMContentLoaded', populateSpaces);
+    window.addEventListener('DOMContentLoaded', () => {
+        populateSpaces();
+        if (queryParam('setup') === '1') showEligibility('Add your billing and payment details to reserve.');
+    });
 </script>
 </body>
 </html>
