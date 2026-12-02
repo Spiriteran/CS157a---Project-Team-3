@@ -174,6 +174,10 @@ public class AdminServlet extends HttpServlet {
         String endTime = UserServlet.getStr(body, "end_time");
         String status = UserServlet.getStr(body, "status");
         if (status == null || status.isEmpty()) status = "AVAILABLE";
+        if (!isSettableSlotStatus(status)) {
+            sendError(resp, 400, SLOT_STATUS_MESSAGE);
+            return;
+        }
 
         // Partial-overlap prevention
         String overlapSql = "SELECT slot_id FROM TIME_SLOT WHERE space_id = ? AND start_time < ? AND end_time > ?";
@@ -208,6 +212,10 @@ public class AdminServlet extends HttpServlet {
             throws SQLException, IOException {
         int slotId = body.get("slot_id").getAsInt();
         String status = UserServlet.getStr(body, "status");
+        if (!isSettableSlotStatus(status)) {
+            sendError(resp, 400, SLOT_STATUS_MESSAGE);
+            return;
+        }
         try (PreparedStatement ps = conn.prepareStatement("UPDATE TIME_SLOT SET status = ? WHERE slot_id = ?")) {
             ps.setString(1, status);
             ps.setInt(2, slotId);
@@ -217,11 +225,24 @@ public class AdminServlet extends HttpServlet {
         writeJson(resp, 200, Map.of("ok", true));
     }
 
-    private void logAction(Connection conn, int userId, String action, String details) throws SQLException {
+    static final String SLOT_STATUS_MESSAGE =
+            "Status must be AVAILABLE, OPEN_PLAY or CLOSED. Reserved is derived from reservations.";
+    private static final int LOG_ACTION_LIMIT = 255; // SYSTEM_LOG.action VARCHAR(255)
+
+    static boolean isSettableSlotStatus(String status) {
+        return "AVAILABLE".equals(status) || "OPEN_PLAY".equals(status) || "CLOSED".equals(status);
+    }
+
+    /** Writes one SYSTEM_LOG row, cut to the column length without splitting a character. */
+    static void logAction(Connection conn, int userId, String action, String details) throws SQLException {
+        String entry = action + ": " + details;
+        if (entry.codePointCount(0, entry.length()) > LOG_ACTION_LIMIT) {
+            entry = entry.substring(0, entry.offsetByCodePoints(0, LOG_ACTION_LIMIT));
+        }
         try (PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO SYSTEM_LOG (user_id, action, logged_at) VALUES (?, ?, NOW())")) {
             ps.setInt(1, userId);
-            ps.setString(2, action + ": " + details);
+            ps.setString(2, entry);
             ps.executeUpdate();
         }
     }

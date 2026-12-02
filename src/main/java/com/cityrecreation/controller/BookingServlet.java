@@ -13,7 +13,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -59,67 +58,90 @@ public class BookingServlet extends HttpServlet {
     }
 
     private void lock(HttpServletResponse resp, int userId, int slotId) throws SQLException, IOException {
-        try (Connection conn = DatabaseUtil.getConnection()) {
-            conn.setAutoCommit(false);
-            Map<String, Object> result = null;
-            try {
-                try (PreparedStatement clear = conn.prepareStatement("DELETE FROM SLOT_LOCK WHERE slot_id = ? AND expires_at <= NOW()")) { clear.setInt(1, slotId); clear.executeUpdate(); }
-                try (PreparedStatement check = conn.prepareStatement("SELECT ts.status, r.reservation_id FROM TIME_SLOT ts LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' WHERE ts.slot_id = ? FOR UPDATE")) {
-                    check.setInt(1, slotId);
-                    try (ResultSet rs = check.executeQuery()) {
-                        if (!rs.next() || "CLOSED".equals(rs.getString("status")) || "RESERVED".equals(rs.getString("status")) || rs.getString("reservation_id") != null) throw new SQLException("slot unavailable");
-                    }
-                }
-                try (PreparedStatement insert = conn.prepareStatement("INSERT INTO SLOT_LOCK (user_id, slot_id, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE))", Statement.RETURN_GENERATED_KEYS)) {
-                    insert.setInt(1, userId); insert.setInt(2, slotId); insert.executeUpdate();
-                    try (ResultSet keys = insert.getGeneratedKeys()) { keys.next(); result = ok("Slot held for five minutes."); result.put("lockId", keys.getInt(1)); }
-                }
-                conn.commit();
-                send(resp, 200, result);
-            } catch (SQLException e) { conn.rollback(); throw e; }
-            finally { conn.setAutoCommit(true); }
-        }
+        inTransaction(resp, conn -> {
+            ReservationServlet.requireEligible(conn, userId);
+            ReservationServlet.requireBookableSlot(conn, slotId, userId);
+            Map<String, Object> result = ok("Slot held for five minutes.");
+            result.put("lockId", ReservationServlet.holdSlot(conn, slotId, userId, 5));
+            return new Reply(200, result);
+        });
     }
 
     private void confirm(HttpServletResponse resp, int userId, int lockId) throws SQLException, IOException {
-        try (Connection conn = DatabaseUtil.getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                int slotId;
-                try (PreparedStatement ps = conn.prepareStatement("SELECT l.slot_id, ts.status, r.reservation_id FROM SLOT_LOCK l JOIN TIME_SLOT ts ON ts.slot_id = l.slot_id LEFT JOIN RESERVATION r ON r.slot_id = l.slot_id AND r.status = 'CONFIRMED' WHERE l.lock_id = ? AND l.user_id = ? AND l.expires_at > NOW() FOR UPDATE")) {
-                    ps.setInt(1, lockId); ps.setInt(2, userId);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next() || "CLOSED".equals(rs.getString("status")) || "RESERVED".equals(rs.getString("status")) || rs.getString("reservation_id") != null) throw new SQLException("lock expired or slot unavailable");
-                        slotId = rs.getInt("slot_id");
-                    }
+        inTransaction(resp, conn -> {
+            int slotId;
+            try (PreparedStatement ps = conn.prepareStatement("SELECT slot_id FROM SLOT_LOCK WHERE lock_id = ? AND user_id = ? AND expires_at > NOW()")) {
+                ps.setInt(1, lockId); ps.setInt(2, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw new ReservationServlet.Refusal(409, "Your hold on this slot has expired or was never placed.");
+                    slotId = rs.getInt("slot_id");
                 }
-                try (PreparedStatement ps = conn.prepareStatement("INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (?, ?, 'CONFIRMED')")) { ps.setInt(1, userId); ps.setInt(2, slotId); ps.executeUpdate(); }
-                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM SLOT_LOCK WHERE lock_id = ?")) { ps.setInt(1, lockId); ps.executeUpdate(); }
-                conn.commit(); send(resp, 201, ok("Reservation confirmed."));
-            } catch (SQLException e) { conn.rollback(); throw e; }
-            finally { conn.setAutoCommit(true); }
-        }
+            }
+            Map<String, Object> result = ok("Reservation confirmed.");
+            result.put("reservationId", ReservationServlet.confirmHeldSlot(conn, slotId, userId));
+            return new Reply(201, result);
+        });
     }
 
     private void update(HttpServletResponse resp, int userId, int reservationId, int slotId) throws SQLException, IOException {
-        try (Connection conn = DatabaseUtil.getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                try (PreparedStatement check = conn.prepareStatement("SELECT reservation_id FROM RESERVATION WHERE reservation_id = ? AND user_id = ? AND status = 'CONFIRMED'")) { check.setInt(1, reservationId); check.setInt(2, userId); try (ResultSet rs = check.executeQuery()) { if (!rs.next()) throw new SQLException("reservation not found"); } }
-                try (PreparedStatement check = conn.prepareStatement("SELECT ts.status, r.reservation_id, l.lock_id FROM TIME_SLOT ts LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' AND r.reservation_id <> ? LEFT JOIN SLOT_LOCK l ON l.slot_id = ts.slot_id AND l.expires_at > NOW() WHERE ts.slot_id = ? FOR UPDATE")) { check.setInt(1, reservationId); check.setInt(2, slotId); try (ResultSet rs = check.executeQuery()) { if (!rs.next() || "CLOSED".equals(rs.getString("status")) || "RESERVED".equals(rs.getString("status")) || rs.getString("reservation_id") != null || rs.getString("lock_id") != null) throw new SQLException("target unavailable"); } }
-                try (PreparedStatement ps = conn.prepareStatement("UPDATE RESERVATION SET slot_id = ? WHERE reservation_id = ? AND user_id = ? AND status = 'CONFIRMED'")) { ps.setInt(1, slotId); ps.setInt(2, reservationId); ps.setInt(3, userId); ps.executeUpdate(); }
-                conn.commit(); send(resp, 200, ok("Reservation updated."));
-            } catch (SQLException e) { conn.rollback(); throw e; }
-            finally { conn.setAutoCommit(true); }
-        }
+        inTransaction(resp, conn -> {
+            ReservationServlet.requireEligible(conn, userId);
+            int oldSlotId;
+            try (PreparedStatement ps = conn.prepareStatement("SELECT r.slot_id, ts.start_time > NOW() AS is_future FROM RESERVATION r JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id WHERE r.reservation_id = ? AND r.user_id = ? AND r.status = 'CONFIRMED' FOR UPDATE")) {
+                ps.setInt(1, reservationId); ps.setInt(2, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw new ReservationServlet.Refusal(404, "Reservation not found.");
+                    if (!rs.getBoolean("is_future")) throw new ReservationServlet.Refusal(409, "A reservation that has already started cannot be moved.");
+                    oldSlotId = rs.getInt("slot_id");
+                }
+            }
+            ReservationServlet.requireBookableSlot(conn, slotId, userId);
+            ReservationServlet.update(conn, "UPDATE RESERVATION SET slot_id = ? WHERE reservation_id = ?", slotId, reservationId);
+            ReservationServlet.freeSlot(conn, oldSlotId, userId);
+            ReservationServlet.update(conn, "DELETE FROM SLOT_LOCK WHERE slot_id = ? AND user_id = ?", slotId, userId);
+            AdminServlet.logAction(conn, userId, "BOOKING_MOVE", "reservation_id=" + reservationId + ", from_slot=" + oldSlotId + ", to_slot=" + slotId);
+            return new Reply(200, ok("Reservation updated."));
+        });
     }
 
     private void cancel(HttpServletResponse resp, int userId, int reservationId) throws SQLException, IOException {
-        try (Connection conn = DatabaseUtil.getConnection(); PreparedStatement ps = conn.prepareStatement("UPDATE RESERVATION SET status = 'CANCELLED' WHERE reservation_id = ? AND user_id = ? AND status = 'CONFIRMED'")) { ps.setInt(1, reservationId); ps.setInt(2, userId); int count = ps.executeUpdate(); if (count == 0) { send(resp, 404, error("Reservation not found.")); return; } send(resp, 200, ok("Reservation cancelled.")); }
+        inTransaction(resp, conn -> {
+            int[] cancelled = ReservationServlet.cancelAndFree(conn, reservationId, userId);
+            if (cancelled == null) throw new ReservationServlet.Refusal(404, "Reservation not found.");
+            AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + reservationId + ", slot_id=" + cancelled[0]);
+            return new Reply(200, ok("Reservation cancelled."));
+        });
+    }
+
+    private static final class Reply {
+        final int status;
+        final Map<String, Object> payload;
+        Reply(int status, Map<String, Object> payload) { this.status = status; this.payload = payload; }
+    }
+
+    private interface Work {
+        Reply run(Connection conn) throws SQLException, ReservationServlet.Refusal;
+    }
+
+    private void inTransaction(HttpServletResponse resp, Work work) throws SQLException, IOException {
+        try (Connection conn = DatabaseUtil.getConnection()) {
+            ReservationServlet.beginBooking(conn);
+            try {
+                Reply reply = work.run(conn);
+                conn.commit();
+                send(resp, reply.status, reply.payload);
+            } catch (ReservationServlet.Refusal e) {
+                conn.rollback();
+                send(resp, e.status, error(e.getMessage()));
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
     }
 
     private List<Map<String, String>> querySlots(int spaceId) throws SQLException {
-        String sql = "SELECT ts.slot_id, ts.start_time, ts.end_time, ts.status FROM TIME_SLOT ts LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' LEFT JOIN SLOT_LOCK l ON l.slot_id = ts.slot_id AND l.expires_at > NOW() WHERE ts.space_id = ? AND ts.status NOT IN ('CLOSED','RESERVED') AND r.reservation_id IS NULL AND l.lock_id IS NULL ORDER BY ts.start_time";
+        String sql = "SELECT ts.slot_id, ts.start_time, ts.end_time, ts.status FROM TIME_SLOT ts LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' JOIN SPACE sp ON sp.space_id = ts.space_id JOIN FACILITY f ON f.facility_id = sp.facility_id LEFT JOIN SLOT_LOCK l ON l.slot_id = ts.slot_id AND l.expires_at > NOW() WHERE ts.space_id = ? AND ts.status = 'AVAILABLE' AND ts.start_time > NOW() AND sp.is_active = TRUE AND f.is_active = TRUE AND r.reservation_id IS NULL AND l.lock_id IS NULL ORDER BY ts.start_time";
         return query(sql, new String[]{String.valueOf(spaceId)});
     }
 
@@ -137,7 +159,7 @@ public class BookingServlet extends HttpServlet {
         return rows;
     }
 
-    private Map<String, String> body(HttpServletRequest req) throws IOException { Map<String, String> out = new LinkedHashMap<>(); String raw = req.getReader().lines().reduce("", (a, b) -> a + b); Map<?, ?> json = gson.fromJson(raw, Map.class); if (json != null) for (Map.Entry<?, ?> e : json.entrySet()) out.put(String.valueOf(e.getKey()), e.getValue() == null ? "" : String.valueOf(e.getValue())); return out; }
+    private Map<String, String> body(HttpServletRequest req) throws IOException { return ReservationServlet.readFields(req); }
     private Integer userId(HttpServletRequest req) { HttpSession s = req.getSession(false); return s == null ? null : (Integer) s.getAttribute("userId"); }
     private String role(HttpServletRequest req) { HttpSession s = req.getSession(false); return s == null ? "" : String.valueOf(s.getAttribute("role")); }
     private boolean canReserve(HttpServletRequest req) { return "RESERVATION_USER".equals(role(req)) || "ADMIN".equals(role(req)); }

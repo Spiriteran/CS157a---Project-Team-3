@@ -133,8 +133,8 @@
     }
 
     function redirectAfterLogin() {
-        const next = new URLSearchParams(window.location.search).get('next') || 'explore.html';
-        window.location.href = next;
+        const next = new URLSearchParams(window.location.search).get('next');
+        window.location.href = Auth.safeNext(next, 'explore.html');
     }
 
     async function submitCredentials(email, password) {

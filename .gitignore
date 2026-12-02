@@ -14,3 +14,8 @@ GENERAL_USER_SQL_PROPOSAL.md
 
 # Maven build output
 target/
+
+# End-to-end test artifacts
+e2e/.work/
+__pycache__/
+.pytest_cache/
