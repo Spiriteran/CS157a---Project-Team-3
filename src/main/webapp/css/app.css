@@ -79,12 +79,34 @@ a:hover { color: var(--brand); }
 }
 .brand small { display: block; font-weight: 400; font-size: .72rem; color: var(--text-faint); }
 
-.nav-links { display: flex; gap: 1.5rem; margin-left: 1rem; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 1.2rem; margin-left: 1rem; }
 .nav-links a { color: var(--text-muted); font-weight: 500; font-size: .95rem; }
 .nav-links a.active, .nav-links a:hover { color: var(--brand); }
 
 .nav-spacer { flex: 1; }
 .nav-auth { display: flex; gap: .6rem; align-items: center; }
+.user-menu { position: relative; }
+.user-menu-toggle {
+    font: inherit; font-size: .9rem; font-weight: 600; color: var(--text);
+    background: var(--bg-raised); border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill); padding: .6rem .9rem; cursor: pointer;
+}
+.user-menu-toggle:hover, .user-menu-toggle:focus { background: var(--bg-sunken); }
+.user-menu-panel {
+    position: absolute; right: 0; top: calc(100% + .55rem); z-index: 80;
+    min-width: 190px; padding: .4rem; background: var(--bg-raised);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+}
+.user-menu-panel[hidden] { display: none; }
+.user-menu-panel a, .user-menu-panel .sign-out {
+    display: block; width: 100%; padding: .6rem .7rem; border-radius: 7px;
+    text-align: left; font: inherit; font-size: .88rem; background: transparent;
+    border: 0; cursor: pointer;
+}
+.user-menu-panel a:hover { background: var(--bg-sunken); }
+.user-menu-panel .sign-out { color: var(--busy); border-top: 1px solid var(--line); margin-top: .35rem; }
+.user-menu-panel .sign-out:hover { background: var(--busy-wash); }
 
 /* ---- buttons ---------------------------------------------------------- */
 .btn {
@@ -97,6 +119,7 @@ a:hover { color: var(--brand); }
 .btn-primary:hover { background: var(--brand-mid); color: #fff; box-shadow: var(--shadow-sm); }
 .btn-ghost { background: transparent; color: var(--text); border-color: var(--line-strong); }
 .btn-ghost:hover { background: var(--bg-sunken); color: var(--text); }
+.btn:disabled { opacity: .65; cursor: wait; }
 .btn-block { width: 100%; padding: .8rem; font-size: 1rem; }
 
 /* ---- layout helpers --------------------------------------------------- */
@@ -132,7 +155,6 @@ a:hover { color: var(--brand); }
 .tile:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
 .tile h3 { font-size: 1.02rem; font-weight: 600; margin-bottom: .25rem; }
 .tile .meta { font-size: .85rem; color: var(--text-muted); }
-.tile .location { margin-top: .25rem; color: var(--text-faint); }
 
 /* ---- badges / status pills ------------------------------------------- */
 .badge {
@@ -199,37 +221,60 @@ details.sql pre {
 .thread p { font-size: .9rem; color: var(--text-muted); }
 .thread .byline { font-size: .78rem; color: var(--text-faint); margin-top: .5rem; }
 
-/* ---- facility map (Explore) ------------------------------------------ */
+/* ---- city map (Explore) ---------------------------------------------- */
 .map-card { overflow: hidden; }
-.map-head {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 1rem; padding: 1.2rem 1.3rem .8rem;
-}
-.map-head h2 { font-size: 1.1rem; }
-.map-head .result-meta { margin: .25rem 0 0; }
-#facility-map { min-height: 460px; width: 100%; z-index: 1; }
-.leaflet-popup-content { line-height: 1.5; }
+.map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: 1rem 1.1rem; }
+.map-city-buttons { display: flex; gap: .45rem; }
+.map-city-buttons .btn { padding: .45rem .8rem; font-size: .82rem; }
+.map-city-buttons .btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+#city-map { min-height: 460px; width: 100%; position: relative; overflow: hidden; }
+.map-caption { color: var(--text-muted); font-size: .82rem; padding: .65rem 1.1rem; }
 .map-popup { min-width: 210px; }
 .map-popup strong { display: block; color: var(--brand); font-size: .98rem; margin-bottom: .3rem; }
 .map-popup div { margin-top: .2rem; }
 .map-popup ul { margin: .25rem 0 0 1.1rem; padding: 0; }
 .map-popup li { margin: .2rem 0; }
-.court-marker-wrap { background: transparent; border: 0; }
-.court-marker {
-    display: block; width: 30px; height: 30px; border-radius: 50%;
-    background: #e53935;
+.facility-marker-wrap { background: transparent; border: 0; }
+.facility-marker {
+    display: block; width: 24px; height: 24px; border-radius: 50%;
+    background: #e53935; border: 3px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,.35);
+}
+.static-map {
+    position: relative; min-height: 460px; overflow: hidden;
+    background-color: #dcebdc;
+    background-image:
+        linear-gradient(25deg, transparent 47%, rgba(255,255,255,.8) 48%, rgba(255,255,255,.8) 50%, transparent 51%),
+        linear-gradient(105deg, transparent 48%, rgba(255,255,255,.65) 49%, rgba(255,255,255,.65) 51%, transparent 52%),
+        linear-gradient(rgba(102,140,100,.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(102,140,100,.12) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+.static-map-title {
+    position: absolute; left: 1rem; top: 1rem; z-index: 2;
+    padding: .45rem .7rem; border-radius: var(--radius-pill);
+    background: rgba(255,255,255,.9); color: var(--brand); font-weight: 700;
+    box-shadow: var(--shadow-sm);
+}
+.static-city-marker, .static-facility-marker {
+    position: absolute; transform: translate(-50%, -50%); z-index: 3;
+    border-radius: 50%; cursor: pointer;
+}
+.static-city-marker {
+    width: 18px; height: 18px; background: var(--brand);
+    border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35);
+}
+.static-facility-marker {
+    width: 22px; height: 22px; background: #e53935;
     border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35);
 }
-.facility-label {
-    border: 0; border-radius: 5px; background: #fff; color: #1f2933;
-    box-shadow: 0 1px 5px rgba(0,0,0,.25); font-weight: 600;
-    padding: 4px 7px; white-space: nowrap;
+.static-map-info {
+    position: absolute; right: 1rem; bottom: 1rem; z-index: 4;
+    max-width: 270px; padding: .8rem; background: rgba(255,255,255,.95);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow-md); font-size: .84rem;
 }
-.facility-label::before { display: none; }
-@media (max-width: 520px) {
-    .map-head { align-items: flex-start; flex-direction: column; }
-    #facility-map { min-height: 360px; }
-}
+.static-map-info strong { color: var(--brand); }
 
 /* ---- schedule (availability) ----------------------------------------- */
 .slot-row {
@@ -265,6 +310,85 @@ details.sql pre {
     background: var(--warn-wash); color: var(--warn);
     border: 1px solid #f0dcc0; border-radius: var(--radius);
     padding: .6rem .9rem; font-size: .85rem; margin-bottom: 1.2rem;
+}
+
+.card-copy { color: var(--text-muted); margin-bottom: 1.2rem; font-size: .92rem; }
+.section-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1.2rem; }
+.quick-links { display: flex; gap: .7rem; flex-wrap: wrap; margin-top: 1rem; }
+.section-heading h2 { font-size: 1.2rem; }
+.event-summary { color: var(--text-muted); font-size: .84rem; margin-top: .65rem; }
+.text-link { display: inline-block; margin-top: .8rem; font-size: .84rem; font-weight: 600; }
+.form-note { color: var(--text-muted); font-size: .88rem; margin-bottom: 1.2rem; }
+.form-message { display: none; margin-top: 1rem; font-size: .88rem; text-align: center; padding: .7rem .85rem; border-radius: var(--radius); }
+.form-message:not(:empty) { display: block; }
+.form-message.success { color: var(--ok); background: var(--ok-wash); }
+.form-message.error { color: var(--busy); background: var(--busy-wash); }
+.verification-code { font-size: 2rem; letter-spacing: .25em; text-align: center; font-weight: 700; color: var(--brand); background: var(--brand-wash); padding: .8rem; border-radius: var(--radius); margin: .8rem 0 1rem; }
+.reservation-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--line); }
+.reservation-row:last-child { border-bottom: 0; }
+.reservation-actions { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.reservation-actions input { width: 110px; padding: .5rem; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.admin-list { margin-top: .75rem; }
+.event-create { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.event-create:last-child { border-bottom: 0; }
+.event-form { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem; }
+.event-form input, .event-form select { flex: 1 1 180px; min-width: 0; padding: .6rem .7rem; border: 1px solid var(--line-strong); border-radius: var(--radius); font: inherit; }
+
+/* ---- discussions ----------------------------------------------------- */
+.discussion-panel { max-width: 900px; margin: 0 auto; }
+.discussion-panel .section-heading { align-items: center; }
+.discussion-panel h2 { font-size: 1.25rem; margin-top: .45rem; }
+.discussion-intro { color: var(--text-muted); font-size: .9rem; margin-top: .25rem; }
+.discussion-list { display: grid; gap: 1rem; }
+.discussion-card {
+    display: grid; grid-template-columns: 46px 1fr; gap: 1rem;
+    align-items: start; padding: 1.25rem;
+    border: 1px solid var(--line); border-radius: var(--radius-lg);
+    background: var(--bg-raised); box-shadow: var(--shadow-sm);
+}
+.discussion-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-md); }
+.discussion-icon {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--brand-wash); color: var(--brand); font-size: 1.2rem;
+}
+.discussion-main { min-width: 0; }
+.discussion-title-row {
+    display: flex; justify-content: space-between; align-items: start;
+    gap: 1rem;
+}
+.discussion-main h2 { font-size: 1.1rem; margin-top: .4rem; }
+.discussion-description { color: var(--text-muted); font-size: .92rem; margin: .65rem 0; }
+.discussion-meta { display: flex; flex-wrap: wrap; gap: .45rem 1rem; color: var(--text-faint); font-size: .82rem; }
+.discussion-meta span:not(:last-child)::after { content: ' ·'; margin-left: 1rem; }
+.discussion-toggle { margin-top: .9rem; white-space: nowrap; }
+.comments { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+.comment { padding: .75rem 0; border-bottom: 1px solid var(--bg-sunken); }
+.comment:last-child { border-bottom: 0; }
+.comment-heading { display: flex; align-items: baseline; gap: .5rem; }
+.comment strong { font-size: .86rem; }
+.comment span { color: var(--text-faint); font-size: .76rem; }
+.comment p { color: var(--text-muted); font-size: .88rem; margin-top: .25rem; }
+.comment-form { display: flex; gap: .5rem; margin-top: .9rem; }
+.comment-form input { flex: 1; min-width: 0; padding: .65rem .75rem; border: 1px solid var(--line-strong); border-radius: var(--radius); font: inherit; }
+.discussion-error { padding: .5rem 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+@media (max-width: 700px) {
+    .site-header .inner { flex-wrap: wrap; gap: .8rem; }
+    .nav-links { order: 3; width: 100%; margin-left: 0; gap: 1rem; overflow-x: auto; }
+    .nav-auth { margin-left: auto; }
+    .brand small { display: none; }
+    .discussion-card { grid-template-columns: 36px 1fr; gap: .75rem; padding: 1rem; }
+    .discussion-icon { width: 34px; height: 34px; font-size: 1rem; }
+    .discussion-title-row { flex-direction: column; gap: .5rem; }
+    .discussion-title-row .badge.green { align-self: flex-start; }
+    .section-heading { flex-direction: column; }
+    .reservation-row { align-items: flex-start; flex-direction: column; }
+    .reservation-actions { justify-content: flex-start; }
+    .map-toolbar { align-items: flex-start; flex-direction: column; }
+    #city-map { min-height: 360px; }
+    .static-map { min-height: 360px; }
 }
 
 /* ---- modal (space details, FR-2) ------------------------------------- */

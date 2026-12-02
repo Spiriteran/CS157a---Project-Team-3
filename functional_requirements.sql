@@ -45,13 +45,16 @@ SELECT  ts.slot_id,
         ts.start_time,
         ts.end_time,
         CASE
-            WHEN r.reservation_id IS NOT NULL THEN 'OCCUPIED'
+            WHEN r.reservation_id IS NOT NULL OR l.lock_id IS NOT NULL THEN 'OCCUPIED'
             ELSE ts.status
         END AS availability
 FROM        TIME_SLOT ts
 LEFT JOIN   RESERVATION r
         ON  r.slot_id = ts.slot_id
        AND  r.status  = 'CONFIRMED'
+LEFT JOIN   SLOT_LOCK l
+        ON  l.slot_id = ts.slot_id
+       AND  l.expires_at > NOW()
 WHERE   ts.space_id   = 1
   AND   ts.start_time >= '2026-10-01 00:00:00'
   AND   ts.start_time <  '2026-10-02 00:00:00'
@@ -101,14 +104,14 @@ ORDER BY s.access_mode, s.name;
 SELECT  s.space_id,
         s.name AS space_name,
         s.space_type,
+        s.access_mode,
         f.facility_id,
         f.name AS facility_name,
         f.address,
         c.name AS city_name,
         c.state,
         f.latitude,
-        f.longitude,
-        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS spaces
+        f.longitude
 FROM FACILITY f
 JOIN CITY c ON c.city_id = f.city_id
 JOIN SPACE s ON s.facility_id = f.facility_id
@@ -116,4 +119,5 @@ WHERE f.is_active = TRUE
   AND s.is_active = TRUE
   AND f.latitude IS NOT NULL
   AND f.longitude IS NOT NULL
+  AND c.name = 'San Jose'
 ORDER BY f.name, s.name;

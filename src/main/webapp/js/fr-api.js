@@ -1,24 +1,35 @@
 /* ==========================================================================
-   fr-api.js — shared client for the five functional-requirement endpoints.
+   fr-api.js — shared client for the six functional-requirement endpoints.
    All live DB access in the frontend goes through here.
-   Backend: GET /api/fr?fr=1..5  ->  { columns, rows, rowCount, title, sql, error? }
+   Backend: GET /api/fr?fr=1..6  ->  { columns, rows, rowCount, title, sql, error? }
    ========================================================================== */
 
 /**
  * Fetch one functional requirement.
- * @param {number} fr      1..5
+ * @param {number} fr      1..6
  * @param {object} params  optional query params (city, space_type, space_id)
  * @returns {Promise<object>} parsed JSON payload
  */
 async function fetchFr(fr, params = {}) {
     const qs = new URLSearchParams({ fr: String(fr), ...params });
-    const res = await fetch('api/fr?' + qs.toString());
-    // The servlet returns JSON (with an "error" field) even on 4xx/5xx.
+    let res;
+    try {
+        res = await fetch('api/fr?' + qs.toString(), { credentials: 'same-origin' });
+    } catch (e) {
+        return { error: 'Could not reach the functional-requirements service.' };
+    }
+
+    // Read the body once so Tomcat HTML error pages do not become an
+    // unhandled JSON parse exception in every page using this helper.
+    const body = await res.text();
     let data;
     try {
-        data = await res.json();
+        data = body ? JSON.parse(body) : {};
     } catch (e) {
         return { error: 'Server returned a non-JSON response (status ' + res.status + ').' };
+    }
+    if (!res.ok && !data.error) {
+        data.error = 'The functional-requirements service returned status ' + res.status + '.';
     }
     return data;
 }

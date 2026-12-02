@@ -17,6 +17,7 @@
         <nav class="nav-links">
             <a href="explore.html">Explore</a>
             <a href="events.html">Events</a>
+            <a href="discussions.html">Discussions</a>
         </nav>
         <div class="nav-spacer"></div>
         <div class="nav-auth">
@@ -32,33 +33,43 @@
     </div>
 
     <section class="card card-pad">
-        <div class="demo-note">Demo only — account creation is not wired to the backend this round. Shown to illustrate the planned sign-up flow.</div>
-        <form onsubmit="event.preventDefault(); document.getElementById('msg').style.display='block';">
+        <p class="form-note">Create a free account to join the community. Reservation accounts use the demo 2FA step when signing in.</p>
+        <form id="register-form">
             <div class="field">
                 <label for="email">Email address</label>
-                <input type="email" id="email" placeholder="you@example.com" autocomplete="off">
+                <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
             </div>
             <div class="field">
                 <label for="password">Password</label>
-                <input type="password" id="password" placeholder="Choose a password" autocomplete="off">
+                <input type="password" id="password" name="password" placeholder="Choose a password" autocomplete="new-password" minlength="8" required>
             </div>
             <div class="field">
                 <label for="confirm">Confirm password</label>
-                <input type="password" id="confirm" placeholder="Re-enter your password" autocomplete="off">
+                <input type="password" id="confirm" name="confirmPassword" placeholder="Re-enter your password" autocomplete="new-password" minlength="8" required>
             </div>
             <div class="field">
                 <label for="role">Account type</label>
-                <select id="role">
+            <select id="role" name="role">
                     <option value="GENERAL_USER">General user — browse, favorite, join events, comment</option>
-                    <option value="RESERVATION_USER">Reservation user — also reserve spaces (needs 2FA + billing)</option>
+                    <option value="RESERVATION_USER">Reservation user — also reserve spaces</option>
                 </select>
             </div>
             <button type="submit" class="btn btn-primary btn-block">Create account</button>
         </form>
-        <p id="msg" style="display:none;margin-top:1rem;font-size:.88rem;text-align:center;color:var(--text-muted);">
-            This is a mock screen — no account is saved.
-            Try the live guest features on <a href="explore.html">Explore</a> or <a href="events.html">Events</a>.
-        </p>
+        <form id="email-verification-form" hidden>
+            <div class="demo-note">Demo email verification: the application displays the code that would normally be sent by email.</div>
+            <p class="verification-code" id="verification-code"></p>
+            <div class="field">
+                <label for="verification-email">Email address</label>
+                <input id="verification-email" type="email" readonly>
+            </div>
+            <div class="field">
+                <label for="verification-input">Email access code</label>
+                <input id="verification-input" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Verify email</button>
+        </form>
+        <p id="msg" class="form-message" role="status" aria-live="polite"></p>
         <p style="margin-top:1rem;font-size:.88rem;text-align:center;">
             Already have an account? <a href="login.html">Sign in</a>
         </p>
@@ -71,5 +82,7 @@
     </div>
 </footer>
 
+<script src="js/auth.js"></script>
+<script src="js/nav.js"></script>
 </body>
 </html>

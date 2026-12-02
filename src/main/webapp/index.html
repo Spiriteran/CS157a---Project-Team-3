@@ -18,6 +18,7 @@
         <nav class="nav-links">
             <a href="explore.html">Explore</a>
             <a href="events.html">Events</a>
+            <a href="discussions.html">Discussions</a>
         </nav>
         <div class="nav-spacer"></div>
         <div class="nav-auth">
@@ -37,21 +38,34 @@
 
     <div class="split">
 
-        <!-- Login panel (mock) -->
+        <!-- Account entry point -->
         <section class="card card-pad">
             <h2 style="font-size:1.25rem;margin-bottom:1rem;">Member sign in</h2>
-            <div class="demo-note">Demo only — sign-in is not wired to the backend this round.</div>
-            <form onsubmit="event.preventDefault(); return false;">
+            <p class="form-note">Sign in to reserve spaces, join events, and participate in the community.</p>
+            <form id="login-form">
                 <div class="field">
-                    <label for="email">Email address</label>
-                    <input type="email" id="email" placeholder="you@example.com" autocomplete="off">
+                    <label for="home-email">Email address</label>
+                    <input type="email" id="home-email" name="email"
+                           placeholder="you@example.com" autocomplete="email" required>
                 </div>
                 <div class="field">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" placeholder="Your password" autocomplete="off">
+                    <label for="home-password">Password</label>
+                    <input type="password" id="home-password" name="password"
+                           placeholder="Your password" autocomplete="current-password" required>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block">Sign in</button>
             </form>
+            <form id="two-factor-form" hidden>
+                <div class="demo-note">A four-digit demo 2FA code is shown below.</div>
+                <p class="verification-code" id="two-factor-code"></p>
+                <div class="field">
+                    <label for="two-factor-input">2FA access code</label>
+                    <input id="two-factor-input" inputmode="numeric"
+                           pattern="[0-9]{4}" maxlength="4" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Verify code</button>
+            </form>
+            <p id="msg" class="form-message" role="status" aria-live="polite"></p>
             <p style="margin-top:1rem;font-size:.88rem;text-align:center;">
                 New here? <a href="register.html">Create an account</a>
             </p>
@@ -61,7 +75,7 @@
             </p>
         </section>
 
-        <!-- Community forum preview (mock) -->
+        <!-- Community forum preview -->
         <section class="card card-pad">
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1rem;">
                 <h2 style="font-size:1.25rem;">Community forum</h2>
@@ -86,10 +100,7 @@
                 <div class="byline">Posted by city_admin &middot; 1 day ago</div>
             </article>
 
-            <button class="btn btn-ghost btn-block" disabled
-                    title="Forum posting is not implemented this round">
-                View all discussions
-            </button>
+            <a class="btn btn-ghost btn-block" href="discussions.html">View all discussions</a>
         </section>
 
     </div>
@@ -97,14 +108,16 @@
 
 <footer class="site-footer">
     <div class="inner">
-        <p><strong>For the grader:</strong> the five guest functional requirements are
+        <p><strong>For the grader:</strong> the six guest functional requirements are
            live against the <code>city_recreation</code> database and need no account.</p>
-        <p>FR-1, FR-2, FR-5 &rarr; <a href="explore.html">Explore</a> &nbsp;|&nbsp;
+        <p>FR-1, FR-2, FR-5, FR-6 &rarr; <a href="explore.html">Explore</a> &nbsp;|&nbsp;
            FR-3 &rarr; <a href="availability.html">Availability</a> &nbsp;|&nbsp;
            FR-4 &rarr; <a href="events.html">Events</a></p>
         <p style="color:var(--text-faint);margin-top:.5rem;">&copy; 2026 City Recreational Spaces Navigator &middot; Team 3, CS157A</p>
     </div>
 </footer>
 
+<script src="js/auth.js"></script>
+<script src="js/nav.js"></script>
 </body>
 </html>

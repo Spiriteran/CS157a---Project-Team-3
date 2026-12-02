@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Favorites | City Recreational Spaces Navigator</title><link rel="stylesheet" href="css/app.css"></head>
+<body>
+<header class="site-header"><div class="inner"><a class="brand" href="home.html"><span class="mark">&#127795;</span><span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span></a><nav class="nav-links"><a href="home.html">Home</a><a href="explore.html">Explore</a><a href="events.html">Events</a><a href="discussions.html">Discussions</a></nav><div class="nav-spacer"></div></div></header>
+<main class="page"><div class="page-head"><h1>Favorite spaces</h1><p>Quick access to the spaces you have saved.</p></div><section id="favorites" class="card card-pad"><p class="result-meta">Loading…</p></section></main>
+<footer class="site-footer"><div class="inner"><p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator · Team 3, CS157A</p></div></footer>
+<script src="js/fr-api.js"></script><script src="js/nav.js"></script><script>
+async function loadFavorites() { const response = await fetch('api/community?action=favorites', {credentials:'same-origin'}); const data = await response.json(); const host = document.getElementById('favorites'); if (response.status === 401) { location.href = 'login.html?next=favorites.html'; return; } if (data.error) { host.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>'; return; } host.innerHTML = data.rows.length ? '<div class="card-grid">' + data.rows.map(r => `<article class="tile"><h3>${esc(r.space_name)}</h3><p class="meta">${esc(r.facility_name)} · ${esc(r.space_type)}</p><span class="badge slate">${esc(r.access_mode)}</span></article>`).join('') + '</div>' : '<p class="empty-state">You have not favorited any spaces.</p>'; }
+window.addEventListener('DOMContentLoaded', loadFavorites);
+</script></body></html>

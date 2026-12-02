@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | City Recreational Spaces Navigator</title><link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="site-header"><div class="inner"><a class="brand" href="home.html"><span class="mark">&#127795;</span><span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span></a><nav class="nav-links"><a href="home.html">Home</a><a href="explore.html">Explore</a><a href="events.html">Events</a><a href="discussions.html">Discussions</a></nav><div class="nav-spacer"></div></div></header>
+<main class="page">
+    <div class="page-head"><h1>Administration</h1><p>Manage facilities, spaces, availability, reservations, events, and comments.</p></div>
+    <section class="card card-pad" style="margin-bottom:1rem;"><h2>Create facility</h2><form class="controls" onsubmit="createFacility(event)"><input name="cityId" placeholder="city id" required><input name="name" placeholder="facility name" required><input name="address" placeholder="address"><button class="btn btn-primary">Create facility</button></form><h2 style="margin-top:1rem">Create space</h2><form class="controls" onsubmit="createSpace(event)"><input name="facilityId" placeholder="facility id" required><input name="name" placeholder="space name" required><input name="spaceType" placeholder="space type" required><select name="accessMode"><option>OPEN_PLAY</option><option>PAY_TO_PLAY</option><option>RESERVATION_ONLY</option></select><input name="price" type="number" min="0" step="0.01" value="0"><button class="btn btn-primary">Create space</button></form></section>
+    <section id="admin" class="card card-pad"><p class="result-meta">Loading…</p></section>
+</main>
+<footer class="site-footer"><div class="inner"><p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator · Team 3, CS157A</p></div></footer>
+<script src="js/fr-api.js"></script><script src="js/nav.js"></script><script>
+async function adminPost(action, values) { const response = await fetch('api/admin', {method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body:JSON.stringify({action, ...values})}); const data = await response.json(); alert(data.message || data.error); if (data.ok) loadAdmin(); }
+function formValues(form) { return Object.fromEntries(new FormData(form).entries()); }
+function createFacility(event) { event.preventDefault(); adminPost('create_facility', formValues(event.target)); event.target.reset(); }
+function createSpace(event) { event.preventDefault(); adminPost('create_space', formValues(event.target)); event.target.reset(); }
+async function loadAdmin() {
+    const response = await fetch('api/admin', {credentials:'same-origin'}); const data = await response.json(); const host = document.getElementById('admin');
+    if (response.status === 403) { host.innerHTML = '<p class="err-state">Administrator access is required.</p>'; return; }
+    if (data.error) { host.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>'; return; }
+    host.innerHTML = `<h2>Spaces</h2><div class="admin-list">${data.spaces.map(s => `<div class="reservation-row"><div><strong>${esc(s.space_name)}</strong><div class="meta">${esc(s.facility_name)} · ${esc(s.space_type)} · ${esc(s.access_mode)} · $${esc(s.price)} · ${esc(s.is_active)}</div></div><button class="btn btn-ghost" onclick="adminPost('deactivate_space',{spaceId:'${esc(s.space_id)}'})">Deactivate</button></div>`).join('')}</div>
+        <h2 style="margin-top:1.5rem">Availability</h2><div class="admin-list">${data.slots.map(s => `<div class="reservation-row"><div><strong>${esc(s.space_name)}</strong><div class="meta">${formatDateTime(s.start_time)} · ${esc(s.status)}</div></div><button class="btn btn-ghost" onclick="updateSlot('${esc(s.slot_id)}')">Change status</button></div>`).join('')}</div>
+        <h2 style="margin-top:1.5rem">Reservations</h2><div class="admin-list">${data.reservations.map(r => `<div class="reservation-row"><div><strong>${esc(r.email)}</strong><div class="meta">${esc(r.space_name)} · ${formatDateTime(r.start_time)} · ${esc(r.status)}</div></div>${r.status === 'CONFIRMED' ? `<button class="btn btn-ghost" onclick="adminPost('cancel_reservation',{reservationId:'${esc(r.reservation_id)}'})">Cancel</button>` : ''}</div>`).join('')}</div>
+        <h2 style="margin-top:1.5rem">Events</h2><div class="admin-list">${data.events.map(e => `<div class="reservation-row"><div><strong>${esc(e.title)}</strong><div class="meta">${esc(e.visibility)} · ${esc(e.description)}</div></div><button class="btn btn-ghost" onclick="updateEvent('${esc(e.event_id)}','${esc(e.title)}','${esc(e.description)}','${esc(e.visibility)}')">Edit</button></div>`).join('')}</div>
+        <h2 style="margin-top:1.5rem">Comments</h2><div class="admin-list">${data.comments.map(c => `<div class="reservation-row"><div><strong>${esc(c.email)} · ${esc(c.title)}</strong><div class="meta">${esc(c.body)}</div></div><button class="btn btn-ghost" onclick="adminPost('delete_comment',{commentId:'${esc(c.comment_id)}'})">Delete</button></div>`).join('')}</div>`;
+}
+function updateSlot(slotId) { const status = prompt('Enter AVAILABLE, OPEN_PLAY, RESERVED, or CLOSED:'); if (status) adminPost('update_slot', {slotId, status}); }
+function updateEvent(eventId, title, description, visibility) { const nextTitle = prompt('Event title:', title); if (nextTitle === null) return; const nextDescription = prompt('Description:', description); const nextVisibility = prompt('PUBLIC or PRIVATE:', visibility); if (nextDescription !== null && nextVisibility !== null) adminPost('update_event', {eventId, title:nextTitle, description:nextDescription, visibility:nextVisibility}); }
+window.addEventListener('DOMContentLoaded', loadAdmin);
+</script></body></html>

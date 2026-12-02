@@ -17,6 +17,7 @@
         <nav class="nav-links">
             <a href="explore.html">Explore</a>
             <a href="events.html" class="active">Events</a>
+            <a href="discussions.html">Discussions</a>
         </nav>
         <div class="nav-spacer"></div>
         <div class="nav-auth">
@@ -48,6 +49,7 @@
 </footer>
 
 <script src="js/fr-api.js"></script>
+<script src="js/nav.js"></script>
 <script>
     function monthAbbr(raw) {
         const d = new Date(String(raw).replace(' ', 'T'));
@@ -85,6 +87,7 @@
                                 ${esc(r.facility_name)} &middot; ${esc(r.space_name)}
                                 &middot; ${formatDateTime(r.start_time)} – ${formatDateTime(r.end_time)}
                             </div>
+                            <button class="btn btn-ghost" style="margin-top:.7rem;" onclick="joinEvent(${esc(r.event_id)})">Join event</button>
                         </div>
                     </article>`;
             });
@@ -92,6 +95,17 @@
         }
         html += sqlDetails(data.sql);
         host.innerHTML = html;
+    }
+
+    async function joinEvent(eventId) {
+        const response = await fetch('api/community', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            credentials: 'same-origin',
+            body: JSON.stringify({ action: 'join', eventId: String(eventId) })
+        });
+        const data = await response.json();
+        if (response.status === 401) { window.location.href = 'login.html?next=events.html'; return; }
+        alert(data.message || data.error);
     }
 
     window.addEventListener('DOMContentLoaded', loadEvents);

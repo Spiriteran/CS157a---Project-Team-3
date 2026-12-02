@@ -243,7 +243,7 @@ INSERT INTO `FACILITY` (`city_id`, `name`, `address`, `latitude`, `longitude`, `
 (5, 'Mitchell Park', '600 Middlefield', 37.3200, -121.8500, TRUE),
 (6, 'Memorial Park', '700 Stevens Creek', 37.3380, -121.8800, TRUE),
 (7, 'Milpitas Sports Center', '800 E Calaveras', 37.3450, -121.9000, TRUE),
-(8, 'Central Park Fremont', '900 Paseo Padre', 37.3311, -121.8900, TRUE),
+(8, 'Central Park Fremont', '900 Paseo Padre', 37.5483, -121.9886, TRUE),
 (9, 'Vasona Park', '1000 Blossom Hill', 37.3252, -121.8860, TRUE);
 
 INSERT INTO `SPACE` (`facility_id`, `name`, `space_type`, `access_mode`, `price`, `is_active`) VALUES

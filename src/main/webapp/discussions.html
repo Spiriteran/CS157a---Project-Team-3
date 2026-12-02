@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discussions | City Recreational Spaces Navigator</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="inner">
+        <a class="brand" href="index.html">
+            <span class="mark">&#127795;</span>
+            <span>
+                City Recreational Spaces
+                <small>Find it. Check it. Reserve it.</small>
+            </span>
+        </a>
+
+        <nav class="nav-links">
+            <a href="explore.html">Explore</a>
+            <a href="events.html">Events</a>
+            <a href="discussions.html" class="active">Discussions</a>
+        </nav>
+
+        <div class="nav-spacer"></div>
+
+        <div class="nav-auth">
+            <a class="btn btn-ghost" href="login.html">Sign in</a>
+            <a class="btn btn-primary" href="register.html">Create account</a>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <div class="page-head">
+        <h1>Community discussions</h1>
+        <p>
+            Browse conversations about public events at local recreational spaces.
+        </p>
+    </div>
+
+    <div class="guest-banner">
+        <span>&#128172;</span>
+        <span>
+            <strong>Public discussions</strong> &middot;
+            Guests can read conversations. Sign in to comment or join an event.
+        </span>
+    </div>
+
+    <section class="card card-pad discussion-panel">
+        <div class="section-heading">
+            <div>
+                <span class="badge green">Community forum</span>
+                <h2>Recent event conversations</h2>
+                <p class="discussion-intro">
+                    Select a discussion to read comments and participate.
+                </p>
+            </div>
+            <a class="btn btn-ghost" href="events.html">View events</a>
+        </div>
+
+        <div id="discussion-list" aria-live="polite">
+            <p class="result-meta">Loading discussions...</p>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="inner">
+        <p>Public event discussions for the City Recreational Spaces Navigator.</p>
+        <p style="color:var(--text-faint);">
+            &copy; 2026 City Recreational Spaces Navigator &middot; Team 3, CS157A
+        </p>
+    </div>
+</footer>
+
+<script src="js/fr-api.js"></script>
+<script src="js/nav.js"></script>
+<script>
+    async function requestJson(url, options = {}) {
+        let response;
+        try {
+            response = await fetch(url, { credentials: 'same-origin', ...options });
+        } catch (error) {
+            return {
+                response: null,
+                data: { error: 'Could not reach the discussion service.' }
+            };
+        }
+
+        const body = await response.text();
+        let data;
+        try {
+            data = body ? JSON.parse(body) : {};
+        } catch (error) {
+            return {
+                response,
+                data: {
+                    error: 'Server returned a non-JSON response (status ' +
+                           response.status + ').'
+                }
+            };
+        }
+
+        if (!response.ok && !data.error) {
+            data.error = 'Discussion service returned status ' +
+                          response.status + '.';
+        }
+        return { response, data };
+    }
+
+    function renderDiscussionCard(row) {
+        return `
+            <article class="discussion-card">
+                <div class="discussion-icon" aria-hidden="true">&#128172;</div>
+                <div class="discussion-main">
+                    <div class="discussion-title-row">
+                        <div>
+                            <span class="badge slate">Public event</span>
+                            <h2>${esc(row.title)}</h2>
+                        </div>
+                        <span class="badge green">
+                            ${esc(row.comment_count)} comments
+                        </span>
+                    </div>
+
+                    <p class="discussion-description">
+                        ${esc(row.description || 'Join this event discussion.')}
+                    </p>
+
+                    <div class="discussion-meta">
+                        <span>${esc(row.facility_name)}</span>
+                        <span>${esc(row.space_name)}</span>
+                        <span>${formatDateTime(row.start_time)}</span>
+                    </div>
+
+                    <button class="btn btn-ghost discussion-toggle"
+                            type="button"
+                            data-event-id="${esc(row.event_id)}"
+                            aria-expanded="false">
+                        View comments
+                    </button>
+
+                    <div class="comments"
+                         id="comments-${esc(row.event_id)}"></div>
+                </div>
+            </article>
+        `;
+    }
+
+    async function loadDiscussions() {
+        const host = document.getElementById('discussion-list');
+        const result = await requestJson('api/discussions');
+        const data = result.data;
+
+        if (data.error) {
+            host.innerHTML =
+                '<div class="discussion-error"><p class="err-state">' +
+                esc(data.error) +
+                '</p></div>';
+            return;
+        }
+
+        if (!data.rows || data.rows.length === 0) {
+            host.innerHTML =
+                '<p class="empty-state">No public discussions yet.</p>';
+            return;
+        }
+
+        host.innerHTML =
+            '<p class="result-meta">' +
+            esc(data.rowCount) +
+            ' discussion(s)</p>' +
+            '<div class="discussion-list">' +
+            data.rows.map(renderDiscussionCard).join('') +
+            '</div>';
+
+        host.querySelectorAll('.discussion-toggle').forEach(button => {
+            button.addEventListener('click', () => toggleComments(button));
+        });
+    }
+
+    async function toggleComments(button) {
+        const eventId = button.dataset.eventId;
+        const box = document.getElementById('comments-' + eventId);
+        const open = button.getAttribute('aria-expanded') === 'true';
+
+        button.setAttribute('aria-expanded', String(!open));
+        button.textContent = open ? 'View comments' : 'Hide comments';
+
+        if (open) {
+            box.innerHTML = '';
+            return;
+        }
+
+        box.innerHTML = '<p class="result-meta">Loading comments...</p>';
+
+        const result = await requestJson(
+            'api/discussions?event_id=' + encodeURIComponent(eventId)
+        );
+        const data = result.data;
+
+        if (data.error) {
+            box.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>';
+            return;
+        }
+
+        const comments = data.rows || [];
+        const commentHtml = comments.length
+            ? comments.map(row => `
+                <div class="comment">
+                    <div class="comment-heading">
+                        <strong>${esc(row.author)}</strong>
+                        <span>${formatDateTime(row.created_time)}</span>
+                    </div>
+                    <p>${esc(row.body)}</p>
+                </div>
+            `).join('')
+            : '<p class="empty-state">No comments yet.</p>';
+
+        box.innerHTML =
+            '<div class="comment-list">' + commentHtml + '</div>' +
+            `<form class="comment-form"
+                   onsubmit="postComment(event, ${esc(eventId)})">
+                <label class="sr-only" for="comment-${esc(eventId)}">
+                    Add a comment
+                </label>
+                <input id="comment-${esc(eventId)}"
+                       name="body"
+                       maxlength="2000"
+                       placeholder="Sign in to write a comment"
+                       required>
+                <button class="btn btn-primary" type="submit">Post</button>
+            </form>`;
+    }
+
+    async function postComment(event, eventId) {
+        event.preventDefault();
+
+        const body = event.target.body.value.trim();
+        const result = await requestJson('api/community', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'comment',
+                eventId: String(eventId),
+                body
+            })
+        });
+
+        if (result.response && result.response.status === 401) {
+            window.location.href = 'login.html?next=discussions.html';
+            return;
+        }
+
+        if (!result.data.ok) {
+            alert(result.data.error || result.data.message);
+            return;
+        }
+
+        const button = document.querySelector(
+            'button[data-event-id="' + eventId + '"]'
+        );
+        button.setAttribute('aria-expanded', 'false');
+        await toggleComments(button);
+    }
+
+    window.addEventListener('DOMContentLoaded', loadDiscussions);
+</script>
+</body>
+</html>
