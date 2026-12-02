@@ -8,7 +8,6 @@ import java.util.Base64;
 
 /**
  * Password hashing (PBKDF2WithHmacSHA256) and email normalization utilities.
- * Includes classroom fixture compatibility for seeded "hashedpwd*" values in schema.sql.
  */
 public final class PasswordUtil {
 
@@ -50,9 +49,8 @@ public final class PasswordUtil {
         }
         try {
             String[] parts = stored.split("\\$", -1);
-            // schema.sql seeds classroom fixture passwords like "hashedpwd1"
             if (parts.length != 3) {
-                return stored.startsWith("hashedpwd") && stored.equals(password);
+                return false;
             }
             int iterations = Integer.parseInt(parts[0]);
             byte[] salt = Base64.getDecoder().decode(parts[1]);
