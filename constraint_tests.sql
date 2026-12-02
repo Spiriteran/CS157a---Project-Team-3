@@ -16,7 +16,6 @@ INSERT INTO TIME_SLOT (space_id, start_time, end_time) VALUES (1, '2026-10-10 10
 
 -- SLOT_LOCK single active hold
 -- should fail UNIQUE constraint
-INSERT INTO ROLE (role_name) VALUES ('GENERAL_USER');
 INSERT INTO USER (role_id, email, password_hash) VALUES (1, 'test@example.com', 'hash');
 INSERT INTO SLOT_LOCK (user_id, slot_id, expires_at) VALUES (1, 1, '2026-10-10 10:05:00');
 -- fail:
@@ -24,16 +23,16 @@ INSERT INTO SLOT_LOCK (user_id, slot_id, expires_at) VALUES (1, 1, '2026-10-10 1
 
 -- RESERVATION active_slot_id
 -- can have multiple CANCELLED reservations for the same slot, but only one CONFIRMED
-INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 1, 'CANCELLED'); 
-INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 1, 'CANCELLED'); 
-INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 1, 'CONFIRMED'); 
+INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 13, 'CANCELLED'); 
+INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 13, 'CANCELLED'); 
+INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 13, 'CONFIRMED'); 
 -- fail:
--- INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 1, 'CONFIRMED'); 
+-- INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 13, 'CONFIRMED'); 
 
 -- IMAGE exclusive belonging
 -- should fail CHECK constraint (both non-null/null cases)
 INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 2, 'CONFIRMED'); -- Need another slot first...
-INSERT INTO EVENT (reservation_id, title) VALUES (2, 'Test Event');
+INSERT INTO EVENT (reservation_id, title) VALUES (LAST_INSERT_ID(), 'Test Event');
 INSERT INTO COMMENT (event_id, user_id, body) VALUES (1, 1, 'Test Comment');
 
 -- fail: both not null
