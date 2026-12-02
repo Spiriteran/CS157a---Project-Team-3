@@ -129,15 +129,18 @@
         if (!statsEl || !actionsEl) return;
 
         try {
+            // Backend returns { rows: [{ user_id, user_email, status, joined_time }] }
             const res = await fetch(`api/user/rsvp?event_id=${eventId}`);
             const data = await res.json();
-            const going = data.goingCount || 0;
-            const maybe = data.maybeCount || 0;
+            const rows = data.rows || [];
+            const user = await Auth.getMe();
+            const going = rows.filter(r => r.status === 'GOING').length;
+            const maybe = rows.filter(r => r.status === 'MAYBE').length;
             statsEl.textContent = `${going} going · ${maybe} maybe`;
 
-            const user = await Auth.getMe();
             if (user) {
-                const cur = (data.userStatus || '').toUpperCase();
+                const mine = rows.find(r => Number(r.user_id) === Number(user.userId));
+                const cur = mine ? String(mine.status).toUpperCase() : '';
                 actionsEl.innerHTML = `
                     <button class="rsvp-btn ${cur === 'GOING' ? 'active-going' : ''}" onclick="submitRsvp(${eventId}, 'GOING')">Going</button>
                     <button class="rsvp-btn ${cur === 'MAYBE' ? 'active-maybe' : ''}" onclick="submitRsvp(${eventId}, 'MAYBE')">Maybe</button>
@@ -153,11 +156,16 @@
 
     async function submitRsvp(eventId, status) {
         try {
-            await fetch('api/user/rsvp', {
+            const res = await fetch('api/user/rsvp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ eventId: eventId, status: status })
+                body: JSON.stringify({ event_id: eventId, status: status })
             });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.error || 'Failed to update RSVP.');
+                return;
+            }
             loadRsvp(eventId);
         } catch (err) {
             alert('Failed to update RSVP.');
@@ -185,9 +193,13 @@
         try {
             const res = await fetch(`api/user/comments?event_id=${eventId}`);
             const data = await res.json();
-            const comments = data.comments || [];
+            // Backend returns { rows: [{ comment_id, user_id, user_email, body, created_time }] }
+            const comments = (data.rows || []).map(c => ({
+                commentId: c.comment_id, userId: Number(c.user_id), userEmail: c.user_email,
+                body: c.body, createdTime: c.created_time
+            }));
             const user = await Auth.getMe();
-            const currentUserId = user ? user.userId : null;
+            const currentUserId = user ? Number(user.userId) : null;
 
             if (labelEl) {
                 labelEl.textContent = `Discussion (${comments.length})`;
@@ -242,10 +254,10 @@
             const res = await fetch('api/user/comments', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ eventId: eventId, body: body })
+                body: JSON.stringify({ event_id: eventId, body: body })
             });
             const data = await res.json();
-            if (data.success) {
+            if (res.ok) {
                 input.value = '';
                 loadComments(eventId);
             } else {
@@ -263,8 +275,10 @@
                 method: 'DELETE'
             });
             const data = await res.json();
-            if (data.success) {
+            if (res.ok) {
                 loadComments(eventId);
+            } else {
+                alert(data.error || 'Failed to delete comment.');
             }
         } catch (err) {
             alert('Failed to delete comment.');

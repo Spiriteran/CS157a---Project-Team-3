@@ -126,8 +126,12 @@
             const response = await fetch('api/user/comments?event_id=' + encodeURIComponent(eventId));
             const data = await response.json();
             const user = await Auth.getMe();
-            const currentUserId = user ? user.userId : null;
-            const comments = data.comments || [];
+            const currentUserId = user ? Number(user.userId) : null;
+            // Backend returns { rows: [{ comment_id, user_id, user_email, body, created_time }] }
+            const comments = (data.rows || []).map(c => ({
+                commentId: c.comment_id, userId: Number(c.user_id), userEmail: c.user_email,
+                body: c.body, createdTime: c.created_time
+            }));
 
             const badge = document.getElementById('count-badge-' + eventId);
             if (badge) {
@@ -177,10 +181,10 @@
         const res = await fetch('api/user/comments', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ eventId: Number(eventId), body: body })
+            body: JSON.stringify({ event_id: Number(eventId), body: body })
         });
         const data = await res.json();
-        if (data.success) {
+        if (res.ok) {
             await loadComments(eventId);
         } else {
             alert(data.error || 'Could not post comment.');
@@ -191,7 +195,7 @@
         if (!confirm('Delete this comment?')) return;
         const res = await fetch('api/user/comments?comment_id=' + commentId, { method: 'DELETE' });
         const data = await res.json();
-        if (data.success) {
+        if (res.ok) {
             await loadComments(eventId);
         } else {
             alert(data.error || 'Could not delete comment.');

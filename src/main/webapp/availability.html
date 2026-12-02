@@ -48,6 +48,29 @@
         </div>
     </section>
 
+    <!-- Shown when POST /api/reservations returns 403: the account is not yet eligible to reserve. -->
+    <section id="eligibility" class="card card-pad" style="margin-bottom:1.5rem;display:none;">
+        <h2 style="font-size:1.1rem;margin-bottom:.35rem;">Finish reservation setup</h2>
+        <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:1rem;">
+            Reserving requires a verified Reservation account with a billing address, a payment method, and two-factor sign-in.
+        </p>
+        <div class="controls">
+            <div class="field">
+                <label for="elig-billing">Billing address</label>
+                <input id="elig-billing" type="text" placeholder="123 Main St, San Jose, CA">
+            </div>
+            <div class="field">
+                <label for="elig-payment">Payment method (test stub)</label>
+                <input id="elig-payment" type="text" placeholder="e.g. VISA-TEST-4242">
+            </div>
+            <label style="font-size:.88rem;display:flex;gap:.4rem;align-items:center;">
+                <input id="elig-2fa" type="checkbox" checked> Enable two-factor sign-in
+            </label>
+            <button class="btn btn-primary" type="button" onclick="saveEligibility()">Save &amp; reserve</button>
+        </div>
+        <p id="elig-msg" class="err-state" style="display:none;margin-top:.8rem;"></p>
+    </section>
+
     <section id="schedule"></section>
 </main>
 
@@ -93,16 +116,88 @@
             inner += '<p class="empty-state">No time slots scheduled for this space.</p>';
         } else {
             data.rows.forEach(r => {
+                const canReserve = String(r.availability).toUpperCase() === 'AVAILABLE';
                 inner += `
                     <div class="slot-row">
                         <span class="slot-time">${formatDateTime(r.start_time)}
                             <small>until ${formatDateTime(r.end_time)}</small></span>
                         <span class="badge ${statusClass(r.availability)}">${esc(r.availability)}</span>
+                        ${canReserve ? `<button class="btn btn-primary btn-sm" onclick="reserveSlot(${r.slot_id})">Reserve</button>` : ''}
                     </div>`;
             });
         }
         inner += sqlDetails(data.sql);
         host.innerHTML = '<div class="card card-pad">' + inner + '</div>';
+    }
+
+    async function reserveSlot(slotId) {
+        const lockRes = await fetch('api/reservations/lock', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slot_id: slotId })
+        });
+        if (lockRes.status === 401) {
+            alert('Please sign in first to reserve a space.');
+            window.location.href = 'login.html';
+            return;
+        }
+        const res = await fetch('api/reservations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slot_id: slotId })
+        });
+        const data = await res.json();
+        if (res.status === 403) {
+            // Not eligible yet: collect billing/payment/2FA, then retry this slot.
+            pendingSlotId = slotId;
+            document.getElementById('eligibility').style.display = 'block';
+            document.getElementById('eligibility').scrollIntoView({ behavior: 'smooth' });
+            setEligMsg(data.error || 'Your account is not eligible to reserve yet.');
+            return;
+        }
+        if (!res.ok) {
+            alert(data.error || 'Could not complete reservation.');
+            return;
+        }
+        document.getElementById('eligibility').style.display = 'none';
+        alert('Reservation confirmed! (#' + data.reservation_id + ')');
+        loadAvailability();
+    }
+
+    let pendingSlotId = null;
+
+    function setEligMsg(msg) {
+        const el = document.getElementById('elig-msg');
+        el.textContent = msg;
+        el.style.display = msg ? 'block' : 'none';
+    }
+
+    // POST /api/reservations/eligibility stores billing, payment and 2FA on the USER row, then retries the reservation.
+    async function saveEligibility() {
+        const billing = document.getElementById('elig-billing').value.trim();
+        const payment = document.getElementById('elig-payment').value.trim();
+        if (!billing || !payment) {
+            setEligMsg('Billing address and payment method are required.');
+            return;
+        }
+        const res = await fetch('api/reservations/eligibility', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                billing_address: billing,
+                payment_method_stub: payment,
+                twofa_enabled: document.getElementById('elig-2fa').checked
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            setEligMsg(data.error || 'Could not save reservation details.');
+            return;
+        }
+        setEligMsg('');
+        if (pendingSlotId !== null) {
+            await reserveSlot(pendingSlotId);
+        }
     }
 
     window.addEventListener('DOMContentLoaded', populateSpaces);

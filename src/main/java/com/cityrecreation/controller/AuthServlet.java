@@ -96,16 +96,8 @@ public class AuthServlet extends HttpServlet {
         HttpSession session = req.getSession(false);
         Map<String, Object> out = new LinkedHashMap<>();
 
-        Integer userId = null;
-        if (session != null) {
-            Object raw = session.getAttribute(SESSION_USER_ID);
-            if (raw == null) {
-                raw = session.getAttribute("userId");
-            }
-            if (raw instanceof Integer) {
-                userId = (Integer) raw;
-            }
-        }
+        // Same key resolution as every other servlet (UserServlet.getSessionUserId).
+        Integer userId = session == null ? null : UserServlet.getSessionUserId(req);
 
         if (userId != null) {
             User user = userService.findById(userId);
@@ -332,8 +324,10 @@ public class AuthServlet extends HttpServlet {
         // Set both Bradley's SESSION_USER_ID and Andrew's userId/email/role so all servlets share one session
         session.setAttribute(SESSION_USER_ID, user.getUserId());
         session.setAttribute("userId", user.getUserId());
+        session.setAttribute("user_id", user.getUserId());
         session.setAttribute("email", user.getEmail());
         session.setAttribute("role", user.getRoleName());
+        session.setAttribute("role_name", user.getRoleName());
         session.removeAttribute("pending2faCode");
         session.removeAttribute("pending2faUserId");
     }

@@ -66,7 +66,11 @@
         try {
             const res = await fetch('api/user/favorites');
             const data = await res.json();
-            const list = data.favorites || [];
+            // Backend returns { rows: [{ space_id, space_name, space_type, access_mode, price, facility_name, city_name }] }
+            const list = (data.rows || []).map(r => ({
+                spaceId: r.space_id, spaceName: r.space_name, spaceType: r.space_type,
+                accessMode: r.access_mode, price: r.price, facilityName: r.facility_name, cityName: r.city_name
+            }));
 
             if (list.length === 0) {
                 host.innerHTML = `
@@ -113,9 +117,11 @@
             const res = await fetch('api/user/favorites?space_id=' + spaceId, {
                 method: 'DELETE'
             });
-            const data = await res.json();
-            if (data.success) {
+            if (res.ok) {
                 loadFavorites();
+            } else {
+                const data = await res.json();
+                alert(data.error || 'Failed to remove favorite.');
             }
         } catch (err) {
             alert('Failed to remove favorite.');

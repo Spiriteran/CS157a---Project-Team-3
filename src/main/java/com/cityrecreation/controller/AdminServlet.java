@@ -2,61 +2,250 @@ package com.cityrecreation.controller;
 
 import com.cityrecreation.util.DatabaseUtil;
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Small administrator surface for the records already modeled by schema.sql. */
-@WebServlet("/api/admin")
+/**
+ * Handles Admin FRs:
+ * - GET  /api/admin/users
+ * - POST /api/admin/users/role
+ * - POST /api/admin/facilities
+ * - POST /api/admin/spaces
+ * - POST /api/admin/slots  (with partial-overlap prevention)
+ * - POST /api/admin/slots/status
+ */
+@WebServlet("/api/admin/*")
 public class AdminServlet extends HttpServlet {
+
     private static final long serialVersionUID = 1L;
     private final Gson gson = new Gson();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        setup(resp); if (!isAdmin(req)) { send(resp, 403, error("Administrator access is required.")); return; }
-        try { Map<String, Object> result = new LinkedHashMap<>(); result.put("facilities", query("SELECT f.facility_id, f.name AS facility_name, c.name AS city_name, f.address, f.is_active FROM FACILITY f JOIN CITY c ON c.city_id = f.city_id ORDER BY f.name")); result.put("spaces", query("SELECT s.space_id, s.name AS space_name, f.name AS facility_name, s.space_type, s.access_mode, s.price, s.is_active FROM SPACE s JOIN FACILITY f ON f.facility_id = s.facility_id ORDER BY f.name, s.name")); result.put("reservations", query("SELECT r.reservation_id, r.status, u.email, sp.name AS space_name, ts.start_time, ts.end_time FROM RESERVATION r JOIN `USER` u ON u.user_id = r.user_id JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id JOIN SPACE sp ON sp.space_id = ts.space_id ORDER BY ts.start_time DESC")); result.put("events", query("SELECT e.event_id, e.title, e.description, e.visibility FROM EVENT e ORDER BY e.title")); result.put("slots", query("SELECT ts.slot_id, sp.name AS space_name, ts.start_time, ts.end_time, ts.status FROM TIME_SLOT ts JOIN SPACE sp ON sp.space_id = ts.space_id ORDER BY ts.start_time")); result.put("comments", query("SELECT c.comment_id, c.body, u.email, e.title FROM `COMMENT` c JOIN `USER` u ON u.user_id = c.user_id JOIN EVENT e ON e.event_id = c.event_id ORDER BY c.created_time DESC")); send(resp, 200, result); } catch (SQLException e) { e.printStackTrace(); send(resp, 500, error("Admin data could not be loaded.")); }
+        resp.setContentType("application/json; charset=UTF-8");
+        Integer adminId = requireAdmin(req, resp);
+        if (adminId == null) return;
+
+        String path = req.getPathInfo() == null ? "" : req.getPathInfo();
+        if (!"/users".equals(path)) {
+            sendError(resp, 404, "Unknown endpoint: " + path);
+            return;
+        }
+
+        String sql = "SELECT u.user_id, u.email, r.role_name, u.email_verified, u.twofa_enabled, u.phone_num "
+                   + "FROM USER u JOIN ROLE r ON r.role_id = u.role_id ORDER BY u.user_id";
+        List<Map<String, Object>> rows = new ArrayList<>();
+        try (Connection conn = DatabaseUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("user_id", rs.getInt("user_id"));
+                row.put("email", rs.getString("email"));
+                row.put("role_name", rs.getString("role_name"));
+                row.put("email_verified", rs.getBoolean("email_verified"));
+                row.put("twofa_enabled", rs.getBoolean("twofa_enabled"));
+                row.put("phone_num", rs.getString("phone_num"));
+                rows.add(row);
+            }
+            writeJson(resp, 200, Map.of("rows", rows));
+        } catch (SQLException e) {
+            sendError(resp, 500, "Database error: " + e.getMessage());
+        }
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        setup(resp); if (!isAdmin(req)) { send(resp, 403, error("Administrator access is required.")); return; }
-        Map<String, String> in = body(req);
-        try {
-            String action = in.get("action");
-            if ("create_facility".equals(action)) execute("INSERT INTO FACILITY (city_id, name, address, is_active) VALUES (?, ?, ?, TRUE)", in.get("cityId"), in.get("name"), in.get("address"));
-            else if ("create_space".equals(action)) execute("INSERT INTO SPACE (facility_id, name, space_type, access_mode, price, is_active) VALUES (?, ?, ?, ?, ?, TRUE)", in.get("facilityId"), in.get("name"), in.get("spaceType"), in.get("accessMode"), in.get("price"));
-            else if ("update_space".equals(action)) updateSpace(in);
-            else if ("deactivate_space".equals(action)) execute("UPDATE SPACE SET is_active = FALSE WHERE space_id = ?", in.get("spaceId"));
-            else if ("cancel_reservation".equals(action)) execute("UPDATE RESERVATION SET status = 'CANCELLED' WHERE reservation_id = ?", in.get("reservationId"));
-            else if ("delete_comment".equals(action)) execute("DELETE FROM `COMMENT` WHERE comment_id = ?", in.get("commentId"));
-            else if ("update_event".equals(action)) updateEvent(in);
-            else if ("update_slot".equals(action)) execute("UPDATE TIME_SLOT SET status = ? WHERE slot_id = ?", in.get("status"), in.get("slotId"));
-            else { send(resp, 400, error("Unknown admin action.")); return; }
-            send(resp, 200, ok("Administrator change saved."));
-        } catch (SQLException e) { e.printStackTrace(); send(resp, 409, error("Administrator change could not be saved.")); }
+        resp.setContentType("application/json; charset=UTF-8");
+        Integer adminId = requireAdmin(req, resp);
+        if (adminId == null) return;
+
+        String path = req.getPathInfo() == null ? "" : req.getPathInfo();
+        JsonObject body = UserServlet.readJsonBody(req);
+
+        try (Connection conn = DatabaseUtil.getConnection()) {
+            if ("/users/role".equals(path)) {
+                handleUpdateUserRole(conn, adminId, body, resp);
+            } else if ("/facilities".equals(path)) {
+                handleCreateFacility(conn, adminId, body, resp);
+            } else if ("/spaces".equals(path)) {
+                handleCreateSpace(conn, adminId, body, resp);
+            } else if ("/slots".equals(path)) {
+                handleCreateSlot(conn, adminId, body, resp);
+            } else if ("/slots/status".equals(path)) {
+                handleUpdateSlotStatus(conn, adminId, body, resp);
+            } else {
+                sendError(resp, 404, "Unknown endpoint: " + path);
+            }
+        } catch (SQLException e) {
+            sendError(resp, 500, "Database error: " + e.getMessage());
+        }
     }
 
-    private void updateSpace(Map<String, String> in) throws SQLException { try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement("UPDATE SPACE SET name = ?, space_type = ?, access_mode = ?, price = ? WHERE space_id = ?")) { p.setString(1, in.get("name")); p.setString(2, in.get("spaceType")); p.setString(3, in.get("accessMode")); p.setBigDecimal(4, new java.math.BigDecimal(in.get("price"))); p.setInt(5, Integer.parseInt(in.get("spaceId"))); p.executeUpdate(); } }
-    private void updateEvent(Map<String, String> in) throws SQLException { try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement("UPDATE EVENT SET title = ?, description = ?, visibility = ? WHERE event_id = ?")) { p.setString(1, in.get("title")); p.setString(2, in.get("description")); p.setString(3, in.get("visibility")); p.setInt(4, Integer.parseInt(in.get("eventId"))); p.executeUpdate(); } }
-    private void execute(String sql, String... values) throws SQLException { try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql)) { for (int i = 0; i < values.length; i++) { if (values[i] != null && values[i].matches("-?\\d+(\\.\\d+)?") && (sql.contains("_id") || sql.contains("price"))) p.setString(i + 1, values[i]); else p.setString(i + 1, values[i]); } p.executeUpdate(); } }
-    private List<Map<String, String>> query(String sql) throws SQLException { List<Map<String, String>> rows = new ArrayList<>(); try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql); ResultSet r = p.executeQuery()) { int n = r.getMetaData().getColumnCount(); while (r.next()) { Map<String, String> row = new LinkedHashMap<>(); for (int i = 1; i <= n; i++) row.put(r.getMetaData().getColumnLabel(i), r.getObject(i) == null ? "" : String.valueOf(r.getObject(i))); rows.add(row); } } return rows; }
-    private Map<String, String> body(HttpServletRequest req) throws IOException { Map<String, String> out = new LinkedHashMap<>(); Map<?, ?> json = gson.fromJson(req.getReader().lines().reduce("", (a, b) -> a + b), Map.class); if (json != null) for (Map.Entry<?, ?> e : json.entrySet()) out.put(String.valueOf(e.getKey()), e.getValue() == null ? "" : String.valueOf(e.getValue())); return out; }
-    private boolean isAdmin(HttpServletRequest req) { HttpSession s = req.getSession(false); return s != null && "ADMIN".equals(s.getAttribute("role")); }
-    private void setup(HttpServletResponse r) { r.setContentType("application/json"); r.setCharacterEncoding("UTF-8"); }
-    private Map<String, Object> ok(String m) { Map<String, Object> o = new LinkedHashMap<>(); o.put("ok", true); o.put("message", m); return o; }
-    private Map<String, Object> error(String m) { Map<String, Object> o = new LinkedHashMap<>(); o.put("ok", false); o.put("error", m); return o; }
-    private void send(HttpServletResponse r, int status, Map<String, ?> o) throws IOException { r.setStatus(status); r.getWriter().write(gson.toJson(o)); }
+    private void handleUpdateUserRole(Connection conn, int adminId, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        if (!body.has("user_id") || !body.has("role_id")) {
+            sendError(resp, 400, "user_id and role_id are required.");
+            return;
+        }
+        int targetUserId = body.get("user_id").getAsInt();
+        int roleId = body.get("role_id").getAsInt();
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE USER SET role_id = ? WHERE user_id = ?")) {
+            ps.setInt(1, roleId);
+            ps.setInt(2, targetUserId);
+            ps.executeUpdate();
+        }
+        logAction(conn, adminId, "UPDATE_USER_ROLE", "user_id=" + targetUserId + ", role_id=" + roleId);
+        writeJson(resp, 200, Map.of("ok", true));
+    }
+
+    private void handleCreateFacility(Connection conn, int adminId, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        int cityId = body.get("city_id").getAsInt();
+        String name = UserServlet.getStr(body, "name");
+        String address = UserServlet.getStr(body, "address");
+        String sql = "INSERT INTO FACILITY (city_id, name, address, latitude, longitude, is_active) "
+                   + "VALUES (?, ?, ?, ?, ?, TRUE)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, cityId);
+            ps.setString(2, name);
+            ps.setString(3, address);
+            if (body.has("latitude") && !body.get("latitude").isJsonNull())
+                ps.setBigDecimal(4, body.get("latitude").getAsBigDecimal());
+            else ps.setNull(4, Types.DECIMAL);
+            if (body.has("longitude") && !body.get("longitude").isJsonNull())
+                ps.setBigDecimal(5, body.get("longitude").getAsBigDecimal());
+            else ps.setNull(5, Types.DECIMAL);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                int id = keys.next() ? keys.getInt(1) : 0;
+                logAction(conn, adminId, "CREATE_FACILITY", "facility_id=" + id + ", name=" + name);
+                writeJson(resp, 201, Map.of("ok", true, "facility_id", id));
+            }
+        }
+    }
+
+    private void handleCreateSpace(Connection conn, int adminId, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        int facilityId = body.get("facility_id").getAsInt();
+        String name = UserServlet.getStr(body, "name");
+        String spaceType = UserServlet.getStr(body, "space_type");
+        String accessMode = UserServlet.getStr(body, "access_mode");
+        BigDecimal price = body.has("price") && !body.get("price").isJsonNull()
+                ? body.get("price").getAsBigDecimal() : BigDecimal.ZERO;
+
+        String sql = "INSERT INTO SPACE (facility_id, name, space_type, access_mode, price, is_active) "
+                   + "VALUES (?, ?, ?, ?, ?, TRUE)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, facilityId);
+            ps.setString(2, name);
+            ps.setString(3, spaceType);
+            ps.setString(4, accessMode);
+            ps.setBigDecimal(5, price);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                int id = keys.next() ? keys.getInt(1) : 0;
+                logAction(conn, adminId, "CREATE_SPACE", "space_id=" + id + ", name=" + name);
+                writeJson(resp, 201, Map.of("ok", true, "space_id", id));
+            }
+        }
+    }
+
+    private void handleCreateSlot(Connection conn, int adminId, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        int spaceId = body.get("space_id").getAsInt();
+        String startTime = UserServlet.getStr(body, "start_time");
+        String endTime = UserServlet.getStr(body, "end_time");
+        String status = UserServlet.getStr(body, "status");
+        if (status == null || status.isEmpty()) status = "AVAILABLE";
+
+        // Partial-overlap prevention
+        String overlapSql = "SELECT slot_id FROM TIME_SLOT WHERE space_id = ? AND start_time < ? AND end_time > ?";
+        try (PreparedStatement psChk = conn.prepareStatement(overlapSql)) {
+            psChk.setInt(1, spaceId);
+            psChk.setString(2, endTime);
+            psChk.setString(3, startTime);
+            try (ResultSet rs = psChk.executeQuery()) {
+                if (rs.next()) {
+                    sendError(resp, 409, "Time slot overlaps with existing slot_id=" + rs.getInt("slot_id"));
+                    return;
+                }
+            }
+        }
+
+        String sql = "INSERT INTO TIME_SLOT (space_id, start_time, end_time, status) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, spaceId);
+            ps.setString(2, startTime);
+            ps.setString(3, endTime);
+            ps.setString(4, status);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                int id = keys.next() ? keys.getInt(1) : 0;
+                logAction(conn, adminId, "CREATE_SLOT", "slot_id=" + id + ", space_id=" + spaceId);
+                writeJson(resp, 201, Map.of("ok", true, "slot_id", id));
+            }
+        }
+    }
+
+    private void handleUpdateSlotStatus(Connection conn, int adminId, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        int slotId = body.get("slot_id").getAsInt();
+        String status = UserServlet.getStr(body, "status");
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE TIME_SLOT SET status = ? WHERE slot_id = ?")) {
+            ps.setString(1, status);
+            ps.setInt(2, slotId);
+            ps.executeUpdate();
+        }
+        logAction(conn, adminId, "UPDATE_SLOT_STATUS", "slot_id=" + slotId + ", status=" + status);
+        writeJson(resp, 200, Map.of("ok", true));
+    }
+
+    private void logAction(Connection conn, int userId, String action, String details) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO SYSTEM_LOG (user_id, action, logged_at) VALUES (?, ?, NOW())")) {
+            ps.setInt(1, userId);
+            ps.setString(2, action + ": " + details);
+            ps.executeUpdate();
+        }
+    }
+
+    private Integer requireAdmin(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Integer userId = UserServlet.getSessionUserId(req);
+        if (userId == null) {
+            sendError(resp, 401, "Not logged in.");
+            return null;
+        }
+        Object role = req.getSession(false).getAttribute("role_name");
+        if (!"ADMIN".equals(role)) {
+            sendError(resp, 403, "Admin role required.");
+            return null;
+        }
+        return userId;
+    }
+
+    private void writeJson(HttpServletResponse resp, int status, Object payload) throws IOException {
+        resp.setStatus(status);
+        resp.getWriter().write(gson.toJson(payload));
+    }
+
+    private void sendError(HttpServletResponse resp, int status, String msg) throws IOException {
+        writeJson(resp, status, Map.of("error", msg));
+    }
 }

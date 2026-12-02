@@ -6,6 +6,7 @@
     <title>Explore Spaces | City Recreational Spaces Navigator</title>
     <link rel="stylesheet" href="css/app.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="js/auth.js"></script>
 </head>
 <body>
 
@@ -20,10 +21,7 @@
             <a href="events.html">Events</a>
         </nav>
         <div class="nav-spacer"></div>
-        <div class="nav-auth">
-            <a class="btn btn-ghost" href="login.html">Sign in</a>
-            <a class="btn btn-primary" href="register.html">Create account</a>
-        </div>
+        <div class="nav-auth"></div>
     </div>
 </header>
 
@@ -211,12 +209,34 @@
                         <span class="badge ${badge}">${esc(row['access_label'])}</span>
                         <span class="meta">${esc(price)}</span>
                     </div>
-                    <div style="margin-top:.6rem;font-size:.82rem;">
+                    <div style="margin-top:.6rem;font-size:.82rem;display:flex;gap:1rem;align-items:center;">
                         <a href="availability.html?space_id=${esc(row['space_id'])}"
                            onclick="event.stopPropagation()">Check availability &rarr;</a>
+                        <button type="button" class="btn btn-ghost" style="padding:.2rem .5rem;font-size:.78rem;"
+                                onclick="event.stopPropagation(); saveFavorite(${esc(row['space_id'])})">&#9734; Favorite</button>
                     </div>
                 </div>`;
         });
+    }
+
+    // FR-8: add a space to the signed-in user's favorites (POST /api/user/favorites)
+    async function saveFavorite(spaceId) {
+        const user = await Auth.getMe();
+        if (!user) {
+            window.location.href = 'login.html?next=explore.html';
+            return;
+        }
+        const res = await fetch('api/user/favorites', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ space_id: Number(spaceId) })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            alert('Saved to your favorites.');
+        } else {
+            alert(data.error || 'Could not save favorite.');
+        }
     }
 
     // FR-2: full detail for one space, in a modal
