@@ -3,11 +3,11 @@ package com.cityrecreation.controller;
 import com.cityrecreation.util.DatabaseUtil;
 import com.google.gson.Gson;
 
-import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Serves the five GUEST-level functional requirements of the City Recreational
+ * Serves the six GUEST-level functional requirements of the City Recreational
  * Spaces Navigator as JSON. Each requirement maps to one hand-written SELECT
  * (the same SQL kept in functional_requirements.sql), executed as a
  * PreparedStatement against the authoritative `city_recreation` schema.
@@ -62,10 +62,11 @@ public class FunctionalRequirementServlet extends HttpServlet {
     // ----- FR-3: Availability by time slot for a space -------------------
     private static final String SQL_FR3 =
             "SELECT ts.slot_id, ts.start_time, ts.end_time, "
-          + "       CASE WHEN r.reservation_id IS NOT NULL THEN 'OCCUPIED' "
+          + "       CASE WHEN r.reservation_id IS NOT NULL OR l.lock_id IS NOT NULL THEN 'OCCUPIED' "
           + "            ELSE ts.status END AS availability "
           + "FROM TIME_SLOT ts "
           + "LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' "
+          + "LEFT JOIN SLOT_LOCK l ON l.slot_id = ts.slot_id AND l.expires_at > NOW() "
           + "WHERE ts.space_id = ? "
           + "ORDER BY ts.start_time";
 
@@ -121,8 +122,8 @@ public class FunctionalRequirementServlet extends HttpServlet {
         try {
             fr = Integer.parseInt(frParam == null ? "" : frParam.trim());
         } catch (NumberFormatException e) {
-                    writeError(resp, HttpServletResponse.SC_BAD_REQUEST,
-                            "Missing or invalid 'fr' parameter (expected 1-6).");
+            writeError(resp, HttpServletResponse.SC_BAD_REQUEST,
+                    "Missing or invalid 'fr' parameter (expected 1-6).");
             return;
         }
 
@@ -160,15 +161,15 @@ public class FunctionalRequirementServlet extends HttpServlet {
                     title = "FR-5: Access-mode labels";
                     params = new Object[]{};
                     break;
-                case 6:
-                    String mapCity = req.getParameter("city");
-                    boolean filterCity = mapCity != null && !mapCity.trim().isEmpty();
+                case 6: {
+                    String mapCity = defaultStr(req.getParameter("city"), "San Jose");
                     sql = SQL_FR6_BASE
-                            + (filterCity ? " AND c.name = ?" : "")
+                            + " AND c.name = ?"
                             + " ORDER BY f.name, s.name";
                     title = "FR-6: Explore map facilities";
-                    params = filterCity ? new Object[]{mapCity.trim()} : new Object[]{};
+                    params = new Object[]{mapCity};
                     break;
+                }
                 default:
                     writeError(resp, HttpServletResponse.SC_BAD_REQUEST,
                             "'fr' must be between 1 and 6.");

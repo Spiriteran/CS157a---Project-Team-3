@@ -112,6 +112,22 @@ const Auth = {
                 navLinks.appendChild(favLink);
             }
 
+            if (navLinks) {
+                const extra = [];
+                if (user.roleName === 'RESERVATION_USER' || user.roleName === 'ADMIN') {
+                    extra.push(['reservations.html', 'Reservations'], ['my-events.html', 'My events']);
+                }
+                if (user.roleName === 'ADMIN') extra.push(['admin.html', 'Admin']);
+                extra.forEach(([href, label]) => {
+                    if (navLinks.querySelector('a[href="' + href + '"]')) return;
+                    const link = document.createElement('a');
+                    link.href = href;
+                    link.textContent = label;
+                    if (window.location.pathname.endsWith(href)) link.classList.add('active');
+                    navLinks.appendChild(link);
+                });
+            }
+
             if (authHost) {
                 const roleLabel = (user.roleName === 'GENERAL_USER') ? 'General'
                         : (user.roleName === 'RESERVATION_USER') ? 'Reservation'

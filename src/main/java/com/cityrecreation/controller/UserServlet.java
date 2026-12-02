@@ -5,11 +5,11 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.sql.Connection;
@@ -41,7 +41,7 @@ public class UserServlet extends HttpServlet {
     private final Gson gson = new Gson();
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, javax.servlet.ServletException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, jakarta.servlet.ServletException {
         resp.setContentType("application/json; charset=UTF-8");
         String path = req.getPathInfo() == null ? "" : req.getPathInfo();
 
@@ -74,7 +74,7 @@ public class UserServlet extends HttpServlet {
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, javax.servlet.ServletException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, jakarta.servlet.ServletException {
         resp.setContentType("application/json; charset=UTF-8");
         String path = req.getPathInfo() == null ? "" : req.getPathInfo();
 
@@ -117,7 +117,7 @@ public class UserServlet extends HttpServlet {
     }
 
     @Override
-    protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException, javax.servlet.ServletException {
+    protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException, jakarta.servlet.ServletException {
         resp.setContentType("application/json; charset=UTF-8");
         String path = req.getPathInfo() == null ? "" : req.getPathInfo();
         if ("/comments".equals(path)) {

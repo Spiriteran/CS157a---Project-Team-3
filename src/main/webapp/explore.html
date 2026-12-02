@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Explore Spaces | City Recreational Spaces Navigator</title>
     <link rel="stylesheet" href="css/app.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="css/vendor/leaflet.css">
     <script src="js/auth.js"></script>
 </head>
 <body>
@@ -19,6 +19,7 @@
         <nav class="nav-links">
             <a href="explore.html" class="active">Explore</a>
             <a href="events.html">Events</a>
+            <a href="discussions.html">Discussions</a>
         </nav>
         <div class="nav-spacer"></div>
         <div class="nav-auth"></div>
@@ -59,19 +60,28 @@
                 <h2 style="font-size:1.1rem;margin-bottom:1rem;">All active spaces &amp; access modes <span class="badge slate">FR-5</span></h2>
                 <div id="spaces-result"></div>
             </section>
+
+            <section class="card card-pad" style="margin-top:1.5rem;">
+                <h2 style="font-size:1.1rem;margin-bottom:.45rem;">Community discussions</h2>
+                <p class="card-copy">Read what people are saying about public events and shared spaces.</p>
+                <a class="btn btn-ghost btn-block" href="discussions.html">View all discussions</a>
+            </section>
         </div>
 
-        <!-- Right: live facility map -->
+        <!-- Right: city and facility map -->
         <div>
             <div class="card map-card">
-                <div class="map-head">
+                <div class="map-toolbar">
                     <div>
-                        <h2>Facilities map <span class="badge slate">FR-6</span></h2>
-                        <p id="map-status" class="result-meta">Loading facilities...</p>
+                        <strong>Explore by city</strong>
+                        <p id="map-status" class="map-caption">Loading San Jose facilities...</p>
                     </div>
-                    <button class="btn btn-ghost" type="button" onclick="resetMapView()">Reset view</button>
+                    <div class="map-city-buttons" role="group" aria-label="Choose map city">
+                        <button class="btn btn-ghost active" type="button" data-city="san-jose">San Jose</button>
+                        <button class="btn btn-ghost" type="button" data-city="fremont">Fremont</button>
+                    </div>
                 </div>
-                <div id="facility-map" aria-label="Map of recreational facilities"></div>
+                <div id="city-map" aria-label="Map showing the selected city and its recreational facilities"></div>
             </div>
         </div>
     </div>
@@ -95,25 +105,208 @@
     </div>
 </footer>
 
+<script src="js/vendor/leaflet.js"></script>
 <script src="js/fr-api.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+    const CITY_MAPS = {
+        'san-jose': { name: 'San Jose', center: [37.3382, -121.8863], zoom: 12 },
+        'fremont': { name: 'Fremont', center: [37.5483, -121.9886], zoom: 12 }
+    };
+    let cityMap = null;
+    let cityMarker = null;
+    let facilityMarkers = null;
+    let currentCity = 'san-jose';
+    let mapTilesLoaded = false;
+    let mapTileErrors = 0;
+
+    function initMap() {
+        const status = document.getElementById('map-status');
+        if (!window.L) {
+            status.textContent = 'Using the built-in facility map.';
+            return;
+        }
+
+        const city = CITY_MAPS[currentCity];
+        cityMap = L.map('city-map').setView(city.center, city.zoom);
+        const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(cityMap);
+        tiles.on('tileload', () => { mapTilesLoaded = true; });
+        tiles.on('tileerror', () => {
+            mapTileErrors += 1;
+            if (!mapTilesLoaded && mapTileErrors >= 2 && cityMap) {
+                cityMap.remove();
+                cityMap = null;
+                cityMarker = null;
+                facilityMarkers = null;
+                renderStaticMap(currentCity, []);
+                loadMap(currentCity);
+            }
+        });
+        facilityMarkers = L.layerGroup().addTo(cityMap);
+        cityMarker = L.marker(city.center)
+            .addTo(cityMap)
+            .bindPopup(city.name + ' city center')
+            .openPopup();
+    }
+
+    function showCityMap(cityKey) {
+        currentCity = CITY_MAPS[cityKey] ? cityKey : 'san-jose';
+        const city = CITY_MAPS[currentCity];
+        const status = document.getElementById('map-status');
+
+        document.querySelectorAll('.map-city-buttons button').forEach(button => {
+            button.classList.toggle('active', button.dataset.city === currentCity);
+        });
+
+        if (!cityMap) {
+            loadMap(currentCity);
+            return;
+        }
+
+        cityMap.setView(city.center, city.zoom);
+        cityMarker.setLatLng(city.center)
+            .setPopupContent(city.name + ' city center')
+            .openPopup();
+        loadMap(currentCity);
+    }
+
+    async function loadMap(cityKey) {
+        const city = CITY_MAPS[cityKey];
+        const status = document.getElementById('map-status');
+        status.textContent = 'Loading ' + city.name + ' facilities...';
+
+        const data = await fetchFr(6, { city: city.name });
+        if (data.error) {
+            status.textContent = data.error;
+            return;
+        }
+
+        if (!cityMap || !facilityMarkers) {
+            renderStaticMap(cityKey, data.rows || []);
+            return;
+        }
+
+        facilityMarkers.clearLayers();
+
+        const facilities = new Map();
+        (data.rows || []).forEach(row => {
+            const key = String(row.facility_id);
+            if (!facilities.has(key)) {
+                facilities.set(key, { row, spaces: [] });
+            }
+            facilities.get(key).spaces.push(row);
+        });
+
+        facilities.forEach(facility => {
+            const row = facility.row;
+            const lat = Number(row.latitude);
+            const lng = Number(row.longitude);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+            const spaces = facility.spaces.map(space =>
+                '<li><a href="availability.html?space_id=' +
+                encodeURIComponent(space.space_id) + '">' +
+                esc(space.space_name) + '</a></li>'
+            ).join('');
+
+            const popup =
+                '<div class="map-popup">' +
+                '<strong>' + esc(row.facility_name) + '</strong>' +
+                '<div>' + esc(row.address) + ', ' +
+                esc(row.city_name) + ', ' + esc(row.state) + '</div>' +
+                '<div><b>Spaces:</b></div><ul>' + spaces + '</ul>' +
+                '</div>';
+
+            L.marker([lat, lng], {
+                icon: L.divIcon({
+                    className: 'facility-marker-wrap',
+                    html: '<span class="facility-marker"></span>',
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                })
+            }).bindPopup(popup).addTo(facilityMarkers);
+        });
+
+        status.textContent = facilities.size + ' mapped facilit' +
+            (facilities.size === 1 ? 'y' : 'ies') + ' in ' + city.name;
+        cityMap.setView(city.center, city.zoom);
+    }
+
+    // Fallback for computers that cannot load the external Leaflet library.
+    // It still shows the selected city center and database facility markers.
+    function renderStaticMap(cityKey, rows) {
+        const city = CITY_MAPS[cityKey];
+        const host = document.getElementById('city-map');
+        host.innerHTML = '';
+
+        const map = document.createElement('div');
+        map.className = 'static-map';
+        map.innerHTML = '<div class="static-map-title">' + esc(city.name) + ' facilities</div>';
+
+        const center = document.createElement('button');
+        center.type = 'button';
+        center.className = 'static-city-marker';
+        center.style.left = '50%';
+        center.style.top = '50%';
+        center.title = city.name + ' city center';
+        map.appendChild(center);
+
+        const info = document.createElement('div');
+        info.className = 'static-map-info';
+        info.innerHTML = '<strong>' + esc(city.name) + ' city center</strong>' +
+            '<div>Select a red marker to view facility spaces.</div>';
+        map.appendChild(info);
+
+        const facilities = new Map();
+        rows.forEach(row => {
+            const key = String(row.facility_id);
+            if (!facilities.has(key)) facilities.set(key, { row, spaces: [] });
+            facilities.get(key).spaces.push(row);
+        });
+
+        facilities.forEach(facility => {
+            const row = facility.row;
+            const latitude = Number(row.latitude);
+            const longitude = Number(row.longitude);
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+
+            const marker = document.createElement('button');
+            marker.type = 'button';
+            marker.className = 'static-facility-marker';
+            marker.style.left = Math.max(8, Math.min(92,
+                50 + (longitude - city.center[1]) * 700)) + '%';
+            marker.style.top = Math.max(10, Math.min(90,
+                50 - (latitude - city.center[0]) * 700)) + '%';
+            marker.title = row.facility_name;
+            marker.addEventListener('click', () => {
+                const spaces = facility.spaces.map(space =>
+                    '<li><a href="availability.html?space_id=' +
+                    encodeURIComponent(space.space_id) + '">' +
+                    esc(space.space_name) + '</a></li>'
+                ).join('');
+                info.innerHTML = '<strong>' + esc(row.facility_name) + '</strong>' +
+                    '<div>' + esc(row.address) + '</div><ul>' + spaces + '</ul>';
+            });
+            map.appendChild(marker);
+        });
+
+        host.appendChild(map);
+        document.getElementById('map-status').textContent =
+            facilities.size + ' mapped facilit' +
+            (facilities.size === 1 ? 'y' : 'ies') + ' in ' + city.name;
+    }
+
+    document.querySelectorAll('.map-city-buttons button').forEach(button => {
+        button.addEventListener('click', () => showCityMap(button.dataset.city));
+    });
+
     const ACCESS_BADGE = {
         'OPEN_PLAY': 'green',
         'PAY_TO_PLAY': 'amber',
         'RESERVATION_ONLY': 'slate'
     };
-    const DEFAULT_MAP_CENTER = [37.3382, -121.8863];
-    const DEFAULT_MAP_ZOOM = 12;
-    const COURT_ICON = L.divIcon({
-        className: 'court-marker-wrap',
-        html: '<span class="court-marker"></span>',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14]
-    });
-    let facilityMap;
-    let facilityMarkers;
-    const markerUseCount = {};
 
     // FR-1: search & filter facilities
     async function runSearch() {
@@ -124,72 +317,6 @@
             space_type: document.getElementById('type').value
         });
         renderTable(el, data);
-        loadMap();
-    }
-
-    function initMap() {
-        facilityMap = L.map('facility-map').setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(facilityMap);
-        facilityMarkers = L.layerGroup().addTo(facilityMap);
-    }
-
-    async function loadMap() {
-        const status = document.getElementById('map-status');
-        status.textContent = 'Loading facilities...';
-        // The map shows every active facility. The search fields continue to
-        // filter the results table on the left.
-        const data = await fetchFr(6);
-        facilityMarkers.clearLayers();
-        Object.keys(markerUseCount).forEach(key => delete markerUseCount[key]);
-        if (data.error) {
-            status.textContent = data.error;
-            return;
-        }
-        if (!data.rows || data.rows.length === 0) {
-            status.textContent = 'No mapped facilities found for this search.';
-            facilityMap.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
-            return;
-        }
-        const bounds = [];
-        data.rows.forEach(row => {
-            const baseLat = Number(row.latitude);
-            const baseLng = Number(row.longitude);
-            if (!Number.isFinite(baseLat) || !Number.isFinite(baseLng)) return;
-            const key = baseLat + ',' + baseLng;
-            const duplicateNumber = markerUseCount[key] || 0;
-            markerUseCount[key] = duplicateNumber + 1;
-            // Keep courts at the same facility separately clickable while
-            // keeping them visually close to the facility's real location.
-            const lat = baseLat + duplicateNumber * 0.00018;
-            const lng = baseLng + duplicateNumber * 0.00018;
-            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-            bounds.push([lat, lng]);
-            const popup = `<div class="map-popup"><strong>${esc(row.facility_name)}</strong>`
-                + `<div>${esc(row.address)}, ${esc(row.city_name)}, ${esc(row.state)}</div>`
-                + `<div><b>Space:</b> ${esc(row.space_name)}</div>`
-                + `<div><b>Type:</b> ${esc(row.space_type)}</div>`
-                + `<div style="margin-top:.6rem;"><a class="btn btn-primary btn-block" href="availability.html?space_id=${esc(row.space_id)}">Check availability</a></div></div>`;
-            L.marker([lat, lng], { icon: COURT_ICON })
-                .bindPopup(popup)
-                .bindTooltip(esc(row.facility_name), {
-                    permanent: true,
-                    direction: 'top',
-                    offset: [0, -12],
-                    className: 'facility-label',
-                    interactive: true
-                })
-                .addTo(facilityMarkers);
-        });
-        status.textContent = data.rowCount + ' mapped facilit' + (data.rowCount === 1 ? 'y' : 'ies');
-        if (bounds.length === 1) facilityMap.setView(bounds[0], 15);
-        else if (bounds.length > 1) facilityMap.fitBounds(bounds, { padding: [24, 24] });
-    }
-
-    function resetMapView() {
-        facilityMap.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
     }
 
     // FR-5: all active spaces with access-mode labels, as cards
@@ -204,7 +331,6 @@
                 <div class="tile" onclick="showDetails(${esc(row['space_id'])})">
                     <h3>${esc(row['space_name'])}</h3>
                     <div class="meta">${esc(row['facility_name'])}</div>
-                    <div class="meta location">${esc(row['address'])}, ${esc(row['city_name'])}, ${esc(row['state'])}</div>
                     <div style="margin-top:.6rem;display:flex;justify-content:space-between;align-items:center;">
                         <span class="badge ${badge}">${esc(row['access_label'])}</span>
                         <span class="meta">${esc(price)}</span>
@@ -273,6 +399,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
         initMap();
+        showCityMap('san-jose');
         runSearch();
         loadSpaces();
     });
