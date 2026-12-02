@@ -56,8 +56,8 @@ LEFT JOIN   SLOT_LOCK l
         ON  l.slot_id = ts.slot_id
        AND  l.expires_at > NOW()
 WHERE   ts.space_id   = 1
-  AND   ts.start_time >= '2026-10-01 00:00:00'
-  AND   ts.start_time <  '2026-10-02 00:00:00'
+  AND   ts.start_time >= CURDATE() + INTERVAL 7 DAY
+  AND   ts.start_time <  CURDATE() + INTERVAL 9 DAY
 ORDER BY ts.start_time;
 
 

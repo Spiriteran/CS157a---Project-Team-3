@@ -211,16 +211,21 @@ INSERT INTO `CITY` (`name`, `state`, `is_active`) VALUES
 ('Milpitas', 'CA', TRUE), ('Fremont', 'CA', TRUE), ('Los Gatos', 'CA', TRUE), ('Campbell', 'CA', TRUE);
 
 INSERT INTO `USER` (`role_id`, `email`, `password_hash`, `phone_num`, `email_verified`, `twofa_enabled`) VALUES
-(1, 'user1@example.com', 'hashedpwd1', '555-0001', TRUE, TRUE),
-(2, 'user2@example.com', 'hashedpwd2', '555-0002', TRUE, TRUE),
-(2, 'user3@example.com', 'hashedpwd3', '555-0003', TRUE, FALSE),
-(3, 'admin1@example.com', 'hashedpwd4', '555-0004', TRUE, TRUE),
-(1, 'user4@example.com', 'hashedpwd5', '555-0005', FALSE, FALSE),
-(1, 'user5@example.com', 'hashedpwd6', '555-0006', TRUE, FALSE),
-(2, 'user6@example.com', 'hashedpwd7', '555-0007', TRUE, TRUE),
-(3, 'mod1@example.com', 'hashedpwd8', '555-0008', TRUE, TRUE),
-(2, 'manager1@example.com', 'hashedpwd9', '555-0009', TRUE, TRUE),
-(1, 'organizer1@example.com', 'hashedpwd10', '555-0010', TRUE, TRUE);
+(1, 'user1@example.com', '120000$VdLEoBNLHA4dTfqCELZmEQ==$b3IueQ6aUs5iBM12XTYAzNLY45pNzmFXkP4kc1fp/pA=', '555-0001', TRUE, TRUE),
+(2, 'user2@example.com', '120000$MLd8Yn9c9O0kUGbtSmQPrw==$cQphYYWRlwIelL/WpZ+QcJa6yXzbTupg3OAwadZlU/A=', '555-0002', TRUE, TRUE),
+(2, 'user3@example.com', '120000$nAhsw+YlX+AlCf03a5o5sA==$w5GOElcoBRl2hbEQA9KdUSnVvfWeVXzGqWm47S0GHHs=', '555-0003', TRUE, FALSE),
+(3, 'admin1@example.com', '120000$KC6zCaQM6KOizX/HOLR8vw==$OGB0UxiPjJf8YRzgmoT+Ew+RVpLhdSj346heLnqsLBc=', '555-0004', TRUE, TRUE),
+(1, 'user4@example.com', '120000$IL7AYg5bbXOmZDxexYNikw==$tXhrIHmkPI1AVkPLauVM7UJ1d8h0xAilvbv0tHZmsUA=', '555-0005', FALSE, FALSE),
+(1, 'user5@example.com', '120000$XR81kpT84TaKD1f2Elrfpg==$edydX9RCiyVVJIP4d+dkh5SLO6Jjqu+dLEeIFitKctU=', '555-0006', TRUE, FALSE),
+(2, 'user6@example.com', '120000$zx0SUvP8F0cYtKlqAH91fQ==$D8zGO9e/HGwZD/pHROaZq5niB7b6C4YCYL8n9RYvj28=', '555-0007', TRUE, TRUE),
+(3, 'mod1@example.com', '120000$dOtmF8IuFLsiqMXKUiCH9A==$iFwxLMuUNt9WLGJH8v76tgSjeXOIZmU6r2ovVQ1w5fQ=', '555-0008', TRUE, TRUE),
+(2, 'manager1@example.com', '120000$yJoCSsevUzV9k+YzsFhWmg==$m40gzmPC0tDnak2wNyQ1Fst5E4VzcxIfY0E6PiSlFBc=', '555-0009', TRUE, TRUE),
+(1, 'organizer1@example.com', '120000$8F3w+jUPdxiSkl1VQa1xYg==$2cPhkz5FJV9Em9z6Cac8VGwZiUO6AoqsG0Gb53ov83g=', '555-0010', TRUE, TRUE);
+
+-- billing and payment stubs for reservation eligibility
+UPDATE `USER` SET `billing_address` = '200 Market St, San Jose, CA', `payment_method_stub` = 'visa-4242' WHERE `user_id` = 2;
+UPDATE `USER` SET `billing_address` = '300 Admin Way, San Jose, CA', `payment_method_stub` = 'mc-5555' WHERE `user_id` = 4;
+UPDATE `USER` SET `billing_address` = '400 Manager Rd, Santa Clara, CA', `payment_method_stub` = 'amex-3782' WHERE `user_id` = 9;
 
 INSERT INTO `PREFERENCE` (`user_id`, `default_city_id`, `default_sport`, `map_radius`, `notify_pref`, `calendar_view`) VALUES
 (1, 1, 'Basketball', 10, 'EMAIL', 'MONTH'),
@@ -258,17 +263,35 @@ INSERT INTO `SPACE` (`facility_id`, `name`, `space_type`, `access_mode`, `price`
 (7, 'Baseball Diamond A', 'Baseball Field', 'RESERVATION_ONLY', 30.00, TRUE),
 (8, 'Lap Pool Lane 1', 'Pool', 'PAY_TO_PLAY', 5.00, TRUE);
 
+-- space 11 is fremont, space 12 is vasona
+INSERT INTO `SPACE` (`facility_id`, `name`, `space_type`, `access_mode`, `price`, `is_active`) VALUES
+(9, 'Fremont Court 1', 'Basketball Court', 'RESERVATION_ONLY', 12.00, TRUE),
+(10, 'Vasona Field 1', 'Soccer Field', 'OPEN_PLAY', 0.00, TRUE);
+
 INSERT INTO `TIME_SLOT` (`space_id`, `start_time`, `end_time`, `status`) VALUES
-(1, '2026-10-01 08:00:00', '2026-10-01 09:00:00', 'RESERVED'),
-(1, '2026-10-01 09:00:00', '2026-10-01 10:00:00', 'AVAILABLE'),
-(2, '2026-10-01 10:00:00', '2026-10-01 11:00:00', 'RESERVED'),
-(3, '2026-10-01 12:00:00', '2026-10-01 14:00:00', 'RESERVED'),
-(5, '2026-10-01 15:00:00', '2026-10-01 16:00:00', 'AVAILABLE'),
-(6, '2026-10-02 08:00:00', '2026-10-02 10:00:00', 'RESERVED'),
-(7, '2026-10-02 11:00:00', '2026-10-02 12:00:00', 'AVAILABLE'),
-(8, '2026-10-02 13:00:00', '2026-10-02 15:00:00', 'RESERVED'),
-(9, '2026-10-03 09:00:00', '2026-10-03 12:00:00', 'RESERVED'),
-(10, '2026-10-03 06:00:00', '2026-10-03 07:00:00', 'AVAILABLE');
+(1, TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '09:00:00'), 'AVAILABLE'),
+(1, TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '09:00:00'), TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '10:00:00'), 'AVAILABLE'),
+(2, TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '11:00:00'), 'AVAILABLE'),
+(3, TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '14:00:00'), 'AVAILABLE'),
+(5, TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '15:00:00'), TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '16:00:00'), 'AVAILABLE'),
+(6, TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '10:00:00'), 'AVAILABLE'),
+(7, TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '11:00:00'), TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '12:00:00'), 'AVAILABLE'),
+(8, TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '13:00:00'), TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '15:00:00'), 'AVAILABLE'),
+(9, TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '09:00:00'), TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '12:00:00'), 'AVAILABLE'),
+(10, TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '06:00:00'), TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '07:00:00'), 'AVAILABLE');
+
+-- test slots on space 1: slot 11 past, 12 closed, 13 open
+INSERT INTO `TIME_SLOT` (`space_id`, `start_time`, `end_time`, `status`) VALUES
+(1, TIMESTAMP(CURDATE() - INTERVAL 7 DAY, '10:00:00'), TIMESTAMP(CURDATE() - INTERVAL 7 DAY, '11:00:00'), 'AVAILABLE'),
+(1, TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '13:00:00'), 'CLOSED'),
+(1, TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '14:00:00'), TIMESTAMP(CURDATE() + INTERVAL 9 DAY, '15:00:00'), 'AVAILABLE');
+
+-- slots 14-17 for the new fremont and vasona spaces
+INSERT INTO `TIME_SLOT` (`space_id`, `start_time`, `end_time`, `status`) VALUES
+(11, TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '11:00:00'), 'AVAILABLE'),
+(11, TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '11:00:00'), 'AVAILABLE'),
+(12, TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '13:00:00'), 'AVAILABLE'),
+(12, TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 8 DAY, '13:00:00'), 'AVAILABLE');
 
 -- each lock on a distinct slot (unique(slot_id))
 INSERT INTO `SLOT_LOCK` (`user_id`, `slot_id`, `created_at`, `expires_at`) VALUES
