@@ -75,11 +75,6 @@ def test_demotion_serializes_with_concurrent_confirm():
     blocked_sql("R-02 (rev 2), DEM-01", "no locking eligibility read or demotion statements yet")
 
 
-@pytest.mark.sub("FR29-d")
-def test_concurrent_overlapping_slot_creates():
-    """Two admins add overlapping slots to one space at once: exactly one succeeds, the other gets 409."""
-    blocked_sql("A-08, A-04/A-05 (rev 2)", "no space-row lock statement yet")
-
 
 @pytest.mark.sub("FR27-d")
 def test_concurrent_first_uploads_respect_cap():

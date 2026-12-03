@@ -445,6 +445,12 @@ def test_private_event_invite_flow(new):
         assert s == 404
     s, _ = stranger.post("api/events/rsvp", {"event_id": int(eid), "status": "GOING"})
     assert s == 404
+    # E-01i: inviting someone who already answered GOING never resets them to INVITED
+    s, _ = host.post("api/events/invite", {"event_id": int(eid), "email": email})
+    assert s == 409
+    s, people = host.get(f"api/events/participants?event_id={eid}")
+    mine = [r for r in people["rows"] if r.get("status") in ("GOING", "INVITED", "MAYBE", "DECLINED")]
+    assert [r["status"] for r in mine] == ["GOING"]
 
 
 @pytest.mark.FR14

@@ -100,13 +100,18 @@ def test_admin_facility_edit_and_reactivate(new):
             fid, old_name = r.get_attribute("data-testid").rsplit("-", 1)[1], name
             break
     assert fid, "an active facility shown on the map is needed"
+    status, fr6 = guest.get("api/fr?fr=6")
+    orig = next(r for r in fr6["rows"] if str(r["facility_id"]) == fid)
+    city_label = f"{orig['city_name']}, {orig['state']}"
+    lat, lng = str(orig["latitude"]), str(orig["longitude"])
 
     new_name = f"{old_name} E2E{random.randrange(1000)}"
     p.get_by_test_id("facility-edit-id").select_option(fid)
+    p.get_by_test_id("facility-edit-city").select_option(label=city_label)
     p.get_by_test_id("facility-edit-name").fill(new_name)
     p.get_by_test_id("facility-edit-address").fill("1 Test Way")
-    p.get_by_test_id("facility-edit-lat").fill("37.335480")
-    p.get_by_test_id("facility-edit-lng").fill("-121.893028")
+    p.get_by_test_id("facility-edit-lat").fill(lat)
+    p.get_by_test_id("facility-edit-lng").fill(lng)
     p.get_by_test_id("facility-save").click()
     p.wait_for_load_state("networkidle")
     assert "saved" in _flash(p)
@@ -116,6 +121,7 @@ def test_admin_facility_edit_and_reactivate(new):
 
     # out-of-range coordinates are refused; nothing changes
     p.get_by_test_id("facility-edit-id").select_option(fid)
+    p.get_by_test_id("facility-edit-city").select_option(label=city_label)
     p.get_by_test_id("facility-edit-name").fill("Should Not Save")
     p.get_by_test_id("facility-edit-lat").fill("123")
     p.get_by_test_id("facility-edit-lng").fill("0")
@@ -139,9 +145,11 @@ def test_admin_facility_edit_and_reactivate(new):
 
     # restore the original name so later tests and the map see the seed name
     p.get_by_test_id("facility-edit-id").select_option(fid)
+    p.get_by_test_id("facility-edit-city").select_option(label=city_label)
     p.get_by_test_id("facility-edit-name").fill(old_name)
-    p.get_by_test_id("facility-edit-lat").fill("37.335480")
-    p.get_by_test_id("facility-edit-lng").fill("-121.893028")
+    p.get_by_test_id("facility-edit-address").fill(orig["address"] or "")
+    p.get_by_test_id("facility-edit-lat").fill(lat)
+    p.get_by_test_id("facility-edit-lng").fill(lng)
     p.get_by_test_id("facility-save").click()
     p.wait_for_load_state("networkidle")
 
@@ -236,3 +244,60 @@ def test_admin_deletes_event_reservation_survives(new):
     flows.login_seed(general, "general")
     status, _ = general.post("api/admin-console", {"action": "delete_event", "eventId": "1"})
     assert status == 403
+
+
+def _post_raw(base, cookie, path, body):
+    import json
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(base + path, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "Cookie": cookie})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+@pytest.mark.FR29
+@pytest.mark.sub("FR29-d")
+def test_concurrent_overlapping_slot_creates(new):
+    """M-SLOT-1 (team SQL A-08): two simultaneous overlapping creates on one space give exactly one 201
+    and one 409; simultaneous creates on two different spaces both succeed. Repeated 5 times."""
+    import datetime
+    import threading
+    admin = new()
+    flows.login_seed(admin, "admin")
+    cookie = "; ".join(f"{c['name']}={c['value']}" for c in admin.context.cookies())
+    status, data = admin.get("api/admin-console")
+    spaces = [r for r in data["spaces"] if r["is_active"] in ("true", "1")][:2]
+    assert len(spaces) == 2
+    day = datetime.date.today() + datetime.timedelta(days=400 + random.randrange(300))
+
+    def race(bodies):
+        barrier, out = threading.Barrier(len(bodies)), [None] * len(bodies)
+
+        def go(i):
+            barrier.wait()
+            out[i] = _post_raw(admin.base, cookie, "api/admin/slots", bodies[i])
+        threads = [threading.Thread(target=go, args=(i,)) for i in range(len(bodies))]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        return sorted(out)
+
+    for k in range(5):
+        h = 6 + 2 * k
+        same = int(spaces[0]["space_id"])
+        a = {"space_id": same, "start_time": f"{day} {h:02d}:00", "end_time": f"{day} {h + 1:02d}:00", "status": "AVAILABLE"}
+        b = {"space_id": same, "start_time": f"{day} {h:02d}:30", "end_time": f"{day} {h + 1:02d}:30", "status": "AVAILABLE"}
+        assert race([a, b]) == [201, 409]
+        other = int(spaces[1]["space_id"])
+        c = dict(a, space_id=other, start_time=f"{day + datetime.timedelta(days=1)} {h:02d}:00",
+                 end_time=f"{day + datetime.timedelta(days=1)} {h + 1:02d}:00")
+        d = dict(c, space_id=same, start_time=f"{day + datetime.timedelta(days=1)} {h:02d}:00",
+                 end_time=f"{day + datetime.timedelta(days=1)} {h + 1:02d}:00")
+        assert race([c, d]) == [201, 201]
+    assert _post_raw(admin.base, cookie, "api/admin/slots",
+                     {"space_id": 999999, "start_time": f"{day} 20:00", "end_time": f"{day} 21:00"}) == 404

@@ -99,4 +99,16 @@ final class HumanSql {
             "DELETE FROM EVENT\n"
                     + "WHERE event_id = ?";
 
+    /** A-08, answer file SQL_R4b_SUPPLIED_20261203.sql line 16. */
+    static final String LOCK_SPACE_SQL =
+            "SELECT space_id\n"
+                    + "FROM SPACE\n"
+                    + "WHERE space_id = ?\n"
+                    + "FOR UPDATE";
+
+    /** E-01i, answer file SQL_R4b_SUPPLIED_20261203.sql line 22. */
+    static final String INVITE_SQL =
+            "INSERT IGNORE INTO EVENT_PARTICIPANT (user_id, event_id, joined_time, status)\n"
+                    + "VALUES (?, ?, NOW(), 'INVITED')";
+
 }

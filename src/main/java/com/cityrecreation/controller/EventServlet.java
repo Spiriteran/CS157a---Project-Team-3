@@ -364,11 +364,18 @@ public class EventServlet extends HttpServlet {
             sendError(resp, 409, "That person is already invited or attending.");
             return;
         }
-        try (PreparedStatement ps = conn.prepareStatement(UPSERT_RSVP_SQL)) {
+        // E-01i (team SQL): adds INVITED only if the pair does not exist, so an RSVP given in the meantime is
+        // never overwritten. The invitee and the event were both confirmed to exist above (INSERT IGNORE
+        // would otherwise turn a missing foreign key into "0 rows").
+        int added;
+        try (PreparedStatement ps = conn.prepareStatement(HumanSql.INVITE_SQL)) {
             ps.setInt(1, invitee.getUserId());
             ps.setInt(2, eventId);
-            ps.setString(3, "INVITED");
-            ps.executeUpdate();
+            added = ps.executeUpdate();
+        }
+        if (added == 0) {
+            sendError(resp, 409, "That person is already invited or attending.");
+            return;
         }
         AdminServlet.logAction(conn, viewer.getUserId(), "EVENT_INVITE", "event_id=" + eventId + ", invitee_id=" + invitee.getUserId());
         writeJson(resp, 201, Map.of("ok", true, "status", "INVITED",
