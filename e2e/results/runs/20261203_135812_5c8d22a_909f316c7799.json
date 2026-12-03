@@ -1,0 +1,50 @@
+{
+  "generated": "2026-12-03T13:58:20",
+  "build": {
+    "git_revision": "5c8d22a",
+    "git_dirty": true,
+    "war": "target/spaces-navigator.war",
+    "war_sha256": "909f316c7799ab5a1a404a8b8f2ee94c8b874b12d39e522b28301d068fc76ab4",
+    "readonly_base_url": "http://localhost:8081/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": true,
+    "effective_db": {
+      "dev_backup": "<private>/city_recreation_20261203_132951_pre_demo_e2e.sql",
+      "dev_backup_sha256": "1ee768e6e98f46961d8998d8d328567cc2a8b7f6fea8810e52877605be648c72",
+      "require_explicit": true,
+      "catalog": "city_recreation_cand",
+      "user": "<redacted>",
+      "url": "jdbc:mysql://localhost:3306/city_recreation_cand?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+    },
+    "selection": "",
+    "args": [
+      "test_admin_r4.py"
+    ],
+    "keyword": "facility",
+    "browser": {
+      "headless": false,
+      "slow_mo_ms": 0,
+      "channel": "chrome",
+      "screenshots": null,
+      "trace": false
+    }
+  },
+  "results": [
+    {
+      "test": "test_admin_r4.py::test_admin_facility_edit_and_reactivate",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-e"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "FAIL",
+      "case": "Edit a facility's name and address; deactivate it (its spaces leave guest search); reactivate it.",
+      "detail": "acility-edit-lng\").fill(\"0\")\n        p.get_by_test_id(\"facility-save\").click()\n        p.wait_for_load_state(\"networkidle\")\n        assert \"Latitude\" in _flash(p)\n        assert p.get_by_test_id(f\"facility-row-{fid}\").locator(\"td\").nth(1).inner_text() == new_name\n    \n        p.get_by_test_id(f\"facility-toggle-{fid}\").click()\n        p.wait_for_load_state(\"networkidle\")\n>       assert p.get_by_test_id(f\"facility-status-{fid}\").inner_text() == \"Inactive\"\nE       AssertionError: assert 'Active' == 'Inactive'\nE         \nE         - Inactive\nE         + Active\n\ntest_admin_r4.py:124: AssertionError"
+    }
+  ]
+}

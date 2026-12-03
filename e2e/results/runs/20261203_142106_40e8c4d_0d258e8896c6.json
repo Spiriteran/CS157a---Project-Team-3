@@ -1,0 +1,1046 @@
+{
+  "generated": "2026-12-03T14:21:58",
+  "build": {
+    "git_revision": "40e8c4d",
+    "git_dirty": false,
+    "war": "<home>/cs157a-evidence/wars/spaces-navigator_0d258e88.war",
+    "war_sha256": "0d258e8896c66bad55713ec8aa81931fe3fe277b18f5fcc04479abe53d4d025a",
+    "readonly_base_url": "http://localhost:8080/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": false,
+    "effective_db": null,
+    "selection": "readonly",
+    "args": [
+      "."
+    ],
+    "keyword": "",
+    "browser": {
+      "headless": false,
+      "slow_mo_ms": 0,
+      "channel": "chrome",
+      "screenshots": null,
+      "trace": false
+    }
+  },
+  "results": [
+    {
+      "test": "test_aggregation.py::test_subfeature_needs_a_test_and_every_test_passing",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_aggregation.py::test_fr_passes_only_when_every_subfeature_passes",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_aggregation.py::test_no_non_pass_status_counts_as_pass[XFAIL]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_aggregation.py::test_no_non_pass_status_counts_as_pass[BLOCKED_SQL]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_aggregation.py::test_no_non_pass_status_counts_as_pass[BLOCKED_DECISION]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_aggregation.py::test_no_non_pass_status_counts_as_pass[BLOCKED_ENVIRONMENT]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_aggregation.py::test_no_non_pass_status_counts_as_pass[NOT_RUN]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_aggregation.py::test_manifest_tool_counts_untested_subfeature_as_not_run",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_aggregation.py::test_catalog_ids_are_unique_and_well_formed",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_pending.py::test_fee_filters",
+      "frs": [
+        "FR01",
+        "FR06"
+      ],
+      "subs": [
+        "FR01-f",
+        "FR01-g",
+        "FR06-e"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Entry-fee and booking filters on search and map (scenarios S1-S5).",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: P1 approved; schema and seed not yet written by a person (handoff PAY-00/PAY-01)')"
+    },
+    {
+      "test": "test_pending.py::test_fee_details",
+      "frs": [
+        "FR02"
+      ],
+      "subs": [
+        "FR02-b"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Details show entry fee, booking mode and fee, notes and the informational link.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: P1 approved; schema and seed not yet written by a person (handoff PAY-00/PAY-01)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-none--]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-none--]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-optional-free]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-optional-paid]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-required-free]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-required-paid]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-optional-free]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-optional-paid]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-required-free]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-required-paid]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_confirm_shows_mock_fee",
+      "frs": [
+        "FR22"
+      ],
+      "subs": [
+        "FR22-c"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Confirm step shows the booking fee and the saved card stub, and charges nothing.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no booking fee attribute yet (handoff PAY-00/PAY-01)')"
+    },
+    {
+      "test": "test_pending.py::test_admin_edits_fee_attributes",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-d"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Admin sets entry fee, booking mode and booking fee with validation.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: P1 approved; schema and seed not yet written by a person (handoff PAY-00/PAY-01)')"
+    },
+    {
+      "test": "test_pending.py::test_demotion_cancels_outstanding_bookings",
+      "frs": [
+        "FR31"
+      ],
+      "subs": [
+        "FR31-d",
+        "FR31-e",
+        "FR31-f",
+        "FR31-g"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Demote a user with two future bookings (one with event, images, RSVPs), a live hold and a",
+      "detail": "('e2e/conftest.py', 405, \"Skipped: BLOCKED_SQL: no statements list a user's outstanding reservations or release all holds (handoff DEM-01/DEM-02)\")"
+    },
+    {
+      "test": "test_pending.py::test_demotion_serializes_with_concurrent_confirm",
+      "frs": [
+        "FR31"
+      ],
+      "subs": [
+        "FR31-h"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "A confirm racing with a demotion of the same user is either cancelled by the demotion or refused",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no locking eligibility read or demotion statements yet (handoff R-02 (rev 2), DEM-01)')"
+    },
+    {
+      "test": "test_pending.py::test_concurrent_first_uploads_respect_cap",
+      "frs": [
+        "FR27"
+      ],
+      "subs": [
+        "FR27-d"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Simultaneous first uploads to an empty event or comment never exceed the image cap.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no image statements yet (handoff N-03, N-05a/b (rev 2))')"
+    },
+    {
+      "test": "test_pending.py::test_private_event_images_hidden",
+      "frs": [
+        "FR07"
+      ],
+      "subs": [
+        "FR07-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "An outsider cannot list or fetch images of a private event or its comments.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements list or look up IMAGE rows (handoff H-14)')"
+    },
+    {
+      "test": "test_pending.py::test_pages_navigate_without_json_api",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "NOT_RUN",
+      "case": "Every page works through server-rendered JSP and form posts; no page calls /api/* with fetch.",
+      "detail": "('e2e/test_pending.py', 16, 'Skipped: PENDING: Servlet/JSP migration in progress: M0 done, M1 1 of 6 pages (discussions); see ROUTE_MIGRATION_PLAN.md')"
+    },
+    {
+      "test": "test_pending.py::test_fresh_seed_meets_course_minimums",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "NOT_RUN",
+      "case": "A fresh load gives valid demo data: row counts per table, eligible owners, real image files,",
+      "detail": "('e2e/test_pending.py', 16, 'Skipped: PENDING: seed rework is human work (HUMAN_SQL_ASSIGNMENT.md batch 5)')"
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[home]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[explore]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[events]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[discussions]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[login]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[register]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[availability.html?space_id=1]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_insecure_legacy_auth_routes_disabled[api/user/register]",
+      "frs": [
+        "FR09"
+      ],
+      "subs": [
+        "FR09-a"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "The old plain sign-up/sign-in routes answer 410 and create nothing.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_insecure_legacy_auth_routes_disabled[api/user/login]",
+      "frs": [
+        "FR09"
+      ],
+      "subs": [
+        "FR09-a"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "The old plain sign-up/sign-in routes answer 410 and create nothing.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[post-api/booking]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "subs": [
+        "FR17-a",
+        "FR31-c"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[post-api/reservations/lock]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "subs": [
+        "FR17-a",
+        "FR31-c"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[post-api/account/upgrade/start]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "subs": [
+        "FR17-a",
+        "FR31-c"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[get-api/admin/users]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "subs": [
+        "FR17-a",
+        "FR31-c"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[get-api/admin-console]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "subs": [
+        "FR17-a",
+        "FR31-c"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[get-api/events/mine]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "subs": [
+        "FR17-a",
+        "FR31-c"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[post-api/images?event_id=1]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "subs": [
+        "FR17-a",
+        "FR31-c"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_search_partial_name_case_insensitive",
+      "frs": [
+        "FR01"
+      ],
+      "subs": [
+        "FR01-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Typing part of a name in any case narrows results to names containing it.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_search_city_and_type_filters",
+      "frs": [
+        "FR01"
+      ],
+      "subs": [
+        "FR01-b",
+        "FR01-c"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "City and type filters return only matching spaces; an unmatched combination is empty.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_search_availability_rejects_past_and_open_play",
+      "frs": [
+        "FR01",
+        "FR03"
+      ],
+      "subs": [
+        "FR01-d",
+        "FR01-e"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "'Has open slots' keeps only reservable spaces with future AVAILABLE slots; past dates find none.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_space_details_show_type_access_and_price",
+      "frs": [
+        "FR02",
+        "FR05"
+      ],
+      "subs": [
+        "FR02-a",
+        "FR05-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "A space's details include its type, access mode and price.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_availability_page_hides_past_slots",
+      "frs": [
+        "FR03"
+      ],
+      "subs": [
+        "FR03-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "The availability page lists no slot that has already started.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_open_play_space_offers_no_reserve_button",
+      "frs": [
+        "FR05"
+      ],
+      "subs": [
+        "FR05-b"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "An OPEN_PLAY space says it is walk-up only and shows no Reserve button.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_events_listed",
+      "frs": [
+        "FR04"
+      ],
+      "subs": [
+        "FR04-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Events page shows exactly the public events (FR-4 query).",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_guest_cannot_read_private_event_data",
+      "frs": [
+        "FR07"
+      ],
+      "subs": [
+        "FR07-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Every non-public event id answers 404 on details, participants and comments for a guest.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_participants_hide_emails_from_guests",
+      "frs": [
+        "FR07"
+      ],
+      "subs": [
+        "FR07-b"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Public attendee lists give display names only: no e-mail addresses or user ids.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_guest_sees_no_rsvp_or_comment_controls",
+      "frs": [
+        "FR07",
+        "FR14",
+        "FR15"
+      ],
+      "subs": [
+        "FR07-c"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "A guest gets no RSVP buttons and no comment form.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_map_pins_link_to_spaces",
+      "frs": [
+        "FR06"
+      ],
+      "subs": [
+        "FR06-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Map shows San Jose pins whose popups link to a space page.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_map_city_without_spaces_says_so",
+      "frs": [
+        "FR06"
+      ],
+      "subs": [
+        "FR06-b"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Choosing a city with no mapped spaces shows an explanatory message, not an error.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_images_endpoint_reports_pending_sql",
+      "frs": [
+        "FR27"
+      ],
+      "subs": [
+        "FR27-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Image listing for a public event answers 501 BLOCKED_SQL until IMAGE statements exist (H-14).",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_discussions_page_is_server_rendered_without_emails",
+      "frs": [
+        "FR07",
+        "FR15"
+      ],
+      "subs": [
+        "FR07-b"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "The JSP discussions board renders on the server: no /api calls, no e-mail addresses, every public",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_fr_api_no_longer_returns_statement_text",
+      "frs": [
+        "FR05",
+        "FR06"
+      ],
+      "subs": [
+        "FR05-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "The FR data route no longer sends query text to the browser, and no page offers 'Show SQL'.",
+      "detail": ""
+    },
+    {
+      "test": "test_restored.py::test_fremont_map_marker",
+      "frs": [
+        "FR06"
+      ],
+      "subs": [
+        "FR06-c"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Legacy test_fremont_map_marker: Fremont shows a pin that links to a space.",
+      "detail": ""
+    },
+    {
+      "test": "test_restored.py::test_map_event_links_go_to_public_events",
+      "frs": [
+        "FR06"
+      ],
+      "subs": [
+        "FR06-d"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Map popups that list events link only to public events.",
+      "detail": ""
+    },
+    {
+      "test": "test_restored.py::test_member_pages_send_guests_to_sign_in[reservations.html]",
+      "frs": [
+        "FR07"
+      ],
+      "subs": [
+        "FR07-e"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "A guest opening a member page is sent to login.html (same-site next) or shown only a",
+      "detail": ""
+    },
+    {
+      "test": "test_restored.py::test_member_pages_send_guests_to_sign_in[my-events.html]",
+      "frs": [
+        "FR07"
+      ],
+      "subs": [
+        "FR07-e"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "A guest opening a member page is sent to login.html (same-site next) or shown only a",
+      "detail": ""
+    },
+    {
+      "test": "test_restored.py::test_member_pages_send_guests_to_sign_in[favorites.html]",
+      "frs": [
+        "FR07"
+      ],
+      "subs": [
+        "FR07-e"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "A guest opening a member page is sent to login.html (same-site next) or shown only a",
+      "detail": ""
+    },
+    {
+      "test": "test_restored.py::test_member_pages_send_guests_to_sign_in[profile.html]",
+      "frs": [
+        "FR07"
+      ],
+      "subs": [
+        "FR07-e"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "A guest opening a member page is sent to login.html (same-site next) or shown only a",
+      "detail": ""
+    },
+    {
+      "test": "test_restored.py::test_image_file_validation",
+      "frs": [
+        "FR27"
+      ],
+      "subs": [
+        "FR27-c"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "ImageStore: real decoding (JPEG/PNG), WebP refused, 5 MB and pixel limits, path safety, cleanup.",
+      "detail": ""
+    }
+  ]
+}

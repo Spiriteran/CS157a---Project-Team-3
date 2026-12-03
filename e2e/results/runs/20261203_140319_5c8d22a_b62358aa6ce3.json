@@ -1,0 +1,50 @@
+{
+  "generated": "2026-12-03T14:03:31",
+  "build": {
+    "git_revision": "5c8d22a",
+    "git_dirty": true,
+    "war": "target/spaces-navigator.war",
+    "war_sha256": "b62358aa6ce3a0476b7dec91deb3caa5dc07259bb3448877b8af25329fb03090",
+    "readonly_base_url": "http://localhost:8081/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": true,
+    "effective_db": {
+      "dev_backup": "<private>/city_recreation_20261203_132951_pre_demo_e2e.sql",
+      "dev_backup_sha256": "1ee768e6e98f46961d8998d8d328567cc2a8b7f6fea8810e52877605be648c72",
+      "require_explicit": true,
+      "catalog": "city_recreation_cand",
+      "user": "<redacted>",
+      "url": "jdbc:mysql://localhost:3306/city_recreation_cand?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+    },
+    "selection": "",
+    "args": [
+      "test_admin_r4.py::test_admin_deletes_event_reservation_survives"
+    ],
+    "keyword": "",
+    "browser": {
+      "headless": false,
+      "slow_mo_ms": 0,
+      "channel": "chrome",
+      "screenshots": null,
+      "trace": false
+    }
+  },
+  "results": [
+    {
+      "test": "test_admin_r4.py::test_admin_deletes_event_reservation_survives",
+      "frs": [
+        "FR32"
+      ],
+      "subs": [
+        "FR32-e"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Admin deletes a seed event that has images and RSVPs from the console; it leaves the events page,",
+      "detail": ""
+    }
+  ]
+}

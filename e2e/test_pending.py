@@ -75,11 +75,6 @@ def test_demotion_serializes_with_concurrent_confirm():
     blocked_sql("R-02 (rev 2), DEM-01", "no locking eligibility read or demotion statements yet")
 
 
-@pytest.mark.sub("FR29-d")
-def test_concurrent_overlapping_slot_creates():
-    """Two admins add overlapping slots to one space at once: exactly one succeeds, the other gets 409."""
-    blocked_sql("A-08, A-04/A-05 (rev 2)", "no space-row lock statement yet")
-
 
 @pytest.mark.sub("FR27-d")
 def test_concurrent_first_uploads_respect_cap():
@@ -95,22 +90,7 @@ def test_private_event_images_hidden():
     blocked_sql("H-14", "no statements list or look up IMAGE rows")
 
 
-@pytest.mark.sub("FR28-e")
-def test_admin_facility_edit_and_reactivate():
-    """Edit a facility, deactivate it (its spaces disappear for guests), reactivate it."""
-    blocked_sql("H-16", "no statements update FACILITY rows")
 
-
-@pytest.mark.sub("FR28-f")
-def test_admin_space_reactivate():
-    """A deactivated space can be made active again and is bookable afterwards."""
-    blocked_sql("H-17", "no statement reactivates a SPACE")
-
-
-@pytest.mark.sub("FR32-e")
-def test_admin_deletes_event_reservation_survives():
-    """Admin deletes an event with comments, images and RSVPs; the reservation stays CONFIRMED."""
-    blocked_sql("H-18", "no statement deletes an EVENT by id for an admin")
 
 
 # ---- cross-cutting -------------------------------------------------------------------------

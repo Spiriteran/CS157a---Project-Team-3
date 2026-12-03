@@ -1,6 +1,8 @@
 """FR acceptance tests that change data. They run only against the isolated test database
 (see conftest.check_isolation); without it each is reported BLOCKED_ENVIRONMENT.
 Persistence is checked by reloading pages or reading back through the application."""
+import re
+
 import pytest
 
 import flows
@@ -119,9 +121,44 @@ def test_upgrade_rejects_wrong_code_and_other_phone(new):
 
 @pytest.mark.FR11
 @pytest.mark.sub("FR11-b")
-def test_phone_change_after_registration_blocked():
-    """Adding or changing a phone after registration needs a new UPDATE statement."""
-    blocked_sql("H-4", "no human-written statement stores a new phone number")
+def test_phone_change_after_registration(new):
+    """Change the phone on the profile: code goes to the new number; wrong code, a non-U.S. number and
+    the same number are refused; the new number persists after reload and a fresh sign-in (team SQL N-02)."""
+    c = new()
+    email, phone = flows.register(c)
+    c.login(email, flows.PASSWORD)
+    p = c.open("profile.html")
+    p.get_by_test_id("phone-new").fill("12")
+    p.get_by_test_id("phone-send-code").click()
+    p.get_by_test_id("phone-msg").filter(has_text="U.S. phone").wait_for()
+    p.get_by_test_id("phone-new").fill(phone)
+    p.get_by_test_id("phone-send-code").click()
+    p.get_by_test_id("phone-msg").filter(has_text="already").wait_for()
+
+    newer = flows.unique_phone()
+    while newer == phone:
+        newer = flows.unique_phone()
+    p.get_by_test_id("phone-new").fill(newer)
+    p.get_by_test_id("phone-send-code").click()
+    p.get_by_test_id("phone-demo-code").filter(has_text="Demo code").wait_for()
+    code = re.search(r"(\d{4,6})", p.get_by_test_id("phone-demo-code").inner_text()).group(1)
+    p.get_by_test_id("phone-code").fill("000000" if code != "000000" else "111111")
+    p.get_by_test_id("phone-verify").click()
+    p.get_by_test_id("phone-msg").filter(has_text="not valid").wait_for()
+    assert c.me()["phoneNum"] == phone                       # unchanged after a wrong code
+    p.get_by_test_id("phone-code").fill(code)
+    p.get_by_test_id("phone-verify").click()
+    p.get_by_test_id("phone-msg").filter(has_text="updated").wait_for()
+
+    p = c.open("profile.html")                               # persisted
+    assert p.get_by_test_id("profile-phone").inner_text() == newer
+    fresh = new()
+    fresh.login(email, flows.PASSWORD)
+    assert fresh.me()["phoneNum"] == newer
+
+    guest = new()
+    status, _ = guest.post("api/account/phone/start", {"phone": newer})
+    assert status == 401
 
 
 @pytest.mark.FR19
@@ -330,11 +367,47 @@ def test_cancel_deletes_event_and_restores_slot(new):
     assert any(x["slot_id"] == slot["slot_id"] for x in flows.open_slots(host, space["space_id"]))
 
 
+# Seed public events that have event-level IMAGE rows, with their hosts (seed passwords).
+IMAGE_EVENTS = [("admin1@example.com", "hashedpwd4", "Little League Match"),
+                ("user3@example.com", "hashedpwd3", "Morning 5v5 Basketball"),
+                ("user2@example.com", "hashedpwd2", "Youth Soccer Scrimmage")]
+
+
 @pytest.mark.FR25
 @pytest.mark.sub("FR25-c")
-def test_cancel_with_event_images():
-    """Cancelling an event that has event-level images needs an IMAGE delete statement."""
-    blocked_sql("H-1", "no statement deletes IMAGE rows by event_id")
+def test_cancel_with_event_images(new):
+    """Cancelling a reservation whose event has images removes the event, its images, comments and
+    RSVPs, keeps the reservation as CANCELLED and frees the slot (team SQL N-04a/b, N-01)."""
+    target = None
+    for email, password, title in IMAGE_EVENTS:
+        owner = new()
+        owner.login(email, password)
+        status, body = owner.get("api/my-events")
+        row = next((r for r in body.get("rows", []) if r.get("title") == title), None)
+        if row:
+            target = (owner, row)
+            break
+    if target is None:
+        pytest.skip("BLOCKED_ENVIRONMENT: every seed event with images was already cancelled on this database")
+    owner, row = target
+    guest = new()
+    assert row["title"] in guest.open("events").content()
+
+    admin = new()
+    flows.login_seed(admin, "admin")
+    status, out = admin.post("api/admin-console", {"action": "cancel_reservation",
+                                                   "reservationId": row["reservation_id"]})
+    assert status == 200, out
+
+    assert row["title"] not in guest.open("events").content()          # event and its images gone
+    status, body = owner.get("api/my-events")
+    assert all(r["reservation_id"] != row["reservation_id"] for r in body["rows"])   # no longer CONFIRMED
+    status, data = admin.get("api/admin-console")
+    kept = [r for r in data["reservations"] if str(r["reservation_id"]) == str(row["reservation_id"])]
+    assert kept and kept[0]["status"] == "CANCELLED"                    # history kept
+    status, again = admin.post("api/admin-console", {"action": "cancel_reservation",
+                                                     "reservationId": row["reservation_id"]})
+    assert status == 404                                                 # not cancelled twice
 
 
 # ---------------------------------------------------------------- events, privacy, invitations
@@ -372,6 +445,12 @@ def test_private_event_invite_flow(new):
         assert s == 404
     s, _ = stranger.post("api/events/rsvp", {"event_id": int(eid), "status": "GOING"})
     assert s == 404
+    # E-01i: inviting someone who already answered GOING never resets them to INVITED
+    s, _ = host.post("api/events/invite", {"event_id": int(eid), "email": email})
+    assert s == 409
+    s, people = host.get(f"api/events/participants?event_id={eid}")
+    mine = [r for r in people["rows"] if r.get("status") in ("GOING", "INVITED", "MAYBE", "DECLINED")]
+    assert [r["status"] for r in mine] == ["GOING"]
 
 
 @pytest.mark.FR14
@@ -428,12 +507,6 @@ def test_admin_creates_facility_and_space_that_persist(new):
     p = c.open("admin.html")
     p.get_by_text(name + " Court").first.wait_for()
 
-
-@pytest.mark.FR28
-@pytest.mark.sub("FR28-b")
-def test_admin_city_management():
-    """Create, rename and deactivate cities."""
-    blocked_sql("H-15", "no statements write CITY rows")
 
 
 @pytest.mark.FR29
@@ -511,8 +584,4 @@ def test_admin_moderates_comment(new):
     assert all(c["comment_id"] != cid for c in comments["rows"])
 
 
-@pytest.mark.FR32
-@pytest.mark.sub("FR32-c")
-def test_log_viewer():
-    """Admin reads LOGIN, BOOKING and admin-change log entries."""
-    blocked_sql("H-19", "no statement reads LOG rows for a viewer")
+

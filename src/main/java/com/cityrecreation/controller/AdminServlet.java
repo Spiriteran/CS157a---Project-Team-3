@@ -218,6 +218,33 @@ public class AdminServlet extends HttpServlet {
             return;
         }
 
+        // A-08 (team SQL) locks the space row first, so two admins adding slots to the same space run one
+        // after the other: the second overlap check sees the first one's committed slot. One transaction:
+        // A-08, A-04, A-05, A-07, commit. Any refusal or error rolls back.
+        conn.setAutoCommit(false);
+        try {
+            try (PreparedStatement lock = conn.prepareStatement(HumanSql.LOCK_SPACE_SQL)) {
+                lock.setInt(1, spaceId);
+                try (ResultSet rs = lock.executeQuery()) {
+                    if (!rs.next()) {
+                        conn.rollback();
+                        sendError(resp, 404, "Space not found.");
+                        return;
+                    }
+                }
+            }
+            createSlotLocked(conn, adminId, spaceId, startTime, endTime, status, resp);
+        } catch (SQLException | RuntimeException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(true);
+        }
+    }
+
+    /** Runs after A-08 on the same transaction; commits on success, rolls back on overlap. */
+    private void createSlotLocked(Connection conn, int adminId, int spaceId, String startTime, String endTime,
+                                  String status, HttpServletResponse resp) throws SQLException, IOException {
         // Partial-overlap prevention
         String overlapSql = "SELECT slot_id FROM TIME_SLOT WHERE space_id = ? AND start_time < ? AND end_time > ?";
         try (PreparedStatement psChk = conn.prepareStatement(overlapSql)) {
@@ -226,6 +253,7 @@ public class AdminServlet extends HttpServlet {
             psChk.setString(3, startTime);
             try (ResultSet rs = psChk.executeQuery()) {
                 if (rs.next()) {
+                    conn.rollback();
                     sendError(resp, 409, "Time slot overlaps with existing slot_id=" + rs.getInt("slot_id"));
                     return;
                 }
@@ -242,6 +270,7 @@ public class AdminServlet extends HttpServlet {
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 int id = keys.next() ? keys.getInt(1) : 0;
                 logAction(conn, adminId, "CREATE_SLOT", "slot_id=" + id + ", space_id=" + spaceId);
+                conn.commit();
                 writeJson(resp, 201, Map.of("ok", true, "slot_id", id));
             }
         }

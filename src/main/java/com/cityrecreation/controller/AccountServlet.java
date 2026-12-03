@@ -87,6 +87,8 @@ public class AccountServlet extends HttpServlet {
                 case "/upgrade/start": start(req, resp, user, body); break;
                 case "/upgrade/verify": verify(req, resp, user, body); break;
                 case "/billing": billing(resp, user, body); break;
+                case "/phone/start": phoneStart(req, resp, user, body); break;
+                case "/phone/verify": phoneVerify(req, resp, user, body); break;
                 default: send(resp, 404, err("Unknown endpoint: " + path));
             }
         } catch (SQLException e) {
@@ -195,6 +197,83 @@ public class AccountServlet extends HttpServlet {
         out.put("message", "You are now a reservation user. Two-factor sign-in is on.");
         out.put("user", AuthServlet.sanitizeUser(updated));
         send(resp, 200, out);
+    }
+
+    /** FR-11: change the phone number. A simulated code is "sent" to the NEW number; it must be entered to save. */
+    private void phoneStart(HttpServletRequest req, HttpServletResponse resp, User user, JsonObject body) throws IOException {
+        String phone = UserServlet.getStr(body, "phone");
+        if (!isUsPhone(phone)) { send(resp, 400, err("Enter a U.S. phone number such as 408-555-0123.")); return; }
+        if (user.getPhoneNum() != null && digits(phone).equals(digits(user.getPhoneNum()))) {
+            send(resp, 409, err("That is already the phone number on file."));
+            return;
+        }
+        HttpSession session = req.getSession(true);
+        String code = AuthServlet.newCode();
+        session.setAttribute("phoneUserId", user.getUserId());
+        session.setAttribute("phoneNew", phone.trim());
+        session.setAttribute("phoneCode", code);
+        session.setAttribute("phoneIssuedAt", System.currentTimeMillis());
+        session.setAttribute("phoneAttempts", 0);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("code", code);
+        out.put("message", "A demo code was sent to the new number ending in "
+                + digits(phone).substring(Math.max(0, digits(phone).length() - 4)) + ".");
+        send(resp, 200, out);
+    }
+
+    private void phoneVerify(HttpServletRequest req, HttpServletResponse resp, User user, JsonObject body)
+            throws IOException, SQLException {
+        HttpSession session = req.getSession(false);
+        Object pending = session == null ? null : session.getAttribute("phoneUserId");
+        if (pending == null || (Integer) pending != user.getUserId()) {
+            send(resp, 400, err("Ask for a code for the new number first."));
+            return;
+        }
+        int attempts = (Integer) session.getAttribute("phoneAttempts") + 1;
+        session.setAttribute("phoneAttempts", attempts);
+        long issued = (Long) session.getAttribute("phoneIssuedAt");
+        if (attempts > MAX_ATTEMPTS || System.currentTimeMillis() - issued > CODE_TTL_MS) {
+            clearPhone(session);
+            send(resp, 400, err("That code expired. Start again."));
+            return;
+        }
+        if (!String.valueOf(session.getAttribute("phoneCode")).equals(UserServlet.getStr(body, "code"))) {
+            send(resp, 400, err("That code is not valid."));
+            return;
+        }
+        String phone = String.valueOf(session.getAttribute("phoneNew"));
+        try (Connection conn = DatabaseUtil.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                int n;
+                try (PreparedStatement ps = conn.prepareStatement(HumanSql.SAVE_PHONE_SQL)) {   // N-02
+                    ps.setString(1, phone);
+                    ps.setInt(2, user.getUserId());
+                    n = ps.executeUpdate();
+                }
+                if (n == 0) {
+                    conn.rollback();
+                    send(resp, 404, err("Account not found."));
+                    return;
+                }
+                AdminServlet.logAction(conn, user.getUserId(), "PHONE_CHANGE", "user_id=" + user.getUserId());
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+        clearPhone(session);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("message", "Phone number updated.");
+        out.put("phone", phone);
+        send(resp, 200, out);
+    }
+
+    private static void clearPhone(HttpSession session) {
+        for (String k : new String[]{"phoneUserId", "phoneNew", "phoneCode", "phoneIssuedAt", "phoneAttempts"}) session.removeAttribute(k);
     }
 
     private void billing(HttpServletResponse resp, User user, JsonObject body) throws IOException, SQLException {

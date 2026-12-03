@@ -1,0 +1,50 @@
+{
+  "generated": "2026-12-03T14:00:37",
+  "build": {
+    "git_revision": "5c8d22a",
+    "git_dirty": true,
+    "war": "target/spaces-navigator.war",
+    "war_sha256": "d9c9fac28fda9521fbec375ffff62f4a78d5b0f830295cc1e03e03ba1af55a3d",
+    "readonly_base_url": "http://localhost:8081/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": true,
+    "effective_db": {
+      "dev_backup": "<private>/city_recreation_20261203_132951_pre_demo_e2e.sql",
+      "dev_backup_sha256": "1ee768e6e98f46961d8998d8d328567cc2a8b7f6fea8810e52877605be648c72",
+      "require_explicit": true,
+      "catalog": "city_recreation_cand",
+      "user": "<redacted>",
+      "url": "jdbc:mysql://localhost:3306/city_recreation_cand?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+    },
+    "selection": "",
+    "args": [
+      "test_isolated.py::test_phone_change_after_registration"
+    ],
+    "keyword": "",
+    "browser": {
+      "headless": false,
+      "slow_mo_ms": 0,
+      "channel": "chrome",
+      "screenshots": null,
+      "trace": false
+    }
+  },
+  "results": [
+    {
+      "test": "test_isolated.py::test_phone_change_after_registration",
+      "frs": [
+        "FR11"
+      ],
+      "subs": [
+        "FR11-b"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Change the phone on the profile: code goes to the new number; wrong code, a non-U.S. number and",
+      "detail": ""
+    }
+  ]
+}

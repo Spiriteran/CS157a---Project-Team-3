@@ -140,6 +140,7 @@ public class BookingServlet extends HttpServlet {
             try {
                 Reply reply = work.run(conn);
                 conn.commit();
+                ReservationServlet.filesAfterCommit();
                 send(resp, reply.status, reply.payload);
             } catch (ReservationServlet.Refusal e) {
                 conn.rollback();

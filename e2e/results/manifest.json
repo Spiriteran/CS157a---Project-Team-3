@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-03T13:35:40",
+  "generated": "2026-12-03T14:10:23",
   "build": {
-    "git_revision": "5c8d22a",
+    "git_revision": "ddc2556",
     "git_dirty": true,
     "war": "target/spaces-navigator.war",
-    "war_sha256": "191a04e256f92d0bd43eb391147123c41a583aa7bfbe86604f1b423246404b0a",
-    "readonly_base_url": "http://localhost:8080/spaces-navigator/",
+    "war_sha256": "b62358aa6ce3a0476b7dec91deb3caa5dc07259bb3448877b8af25329fb03090",
+    "readonly_base_url": "http://localhost:8081/spaces-navigator/",
     "isolated_db": null,
     "isolated_user": null,
     "dev_db_opt_in": true,
@@ -13,9 +13,9 @@
       "dev_backup": "<private>/city_recreation_20261203_132951_pre_demo_e2e.sql",
       "dev_backup_sha256": "1ee768e6e98f46961d8998d8d328567cc2a8b7f6fea8810e52877605be648c72",
       "require_explicit": true,
-      "catalog": "city_recreation",
+      "catalog": "city_recreation_cand",
       "user": "<redacted>",
-      "url": "jdbc:mysql://localhost:3306/city_recreation?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      "url": "jdbc:mysql://localhost:3306/city_recreation_cand?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
     },
     "selection": "full",
     "args": [
@@ -31,6 +31,82 @@
     }
   },
   "results": [
+    {
+      "test": "test_admin_r4.py::test_admin_city_management",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-b"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Create a city, rename it, deactivate and reactivate it; invalid input and non-admins are refused.",
+      "detail": ""
+    },
+    {
+      "test": "test_admin_r4.py::test_admin_facility_edit_and_reactivate",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-e"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Edit a facility's name and address; deactivate it (its spaces leave guest search); reactivate it.",
+      "detail": ""
+    },
+    {
+      "test": "test_admin_r4.py::test_admin_space_reactivate",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-f"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Deactivate a space (it leaves guest search) and reactivate it (it is back).",
+      "detail": ""
+    },
+    {
+      "test": "test_admin_r4.py::test_log_viewer",
+      "frs": [
+        "FR32"
+      ],
+      "subs": [
+        "FR32-c",
+        "FR32-d"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Admin changes are logged and visible in the log viewer; prefix, user and limit filters work;",
+      "detail": ""
+    },
+    {
+      "test": "test_admin_r4.py::test_admin_deletes_event_reservation_survives",
+      "frs": [
+        "FR32"
+      ],
+      "subs": [
+        "FR32-e"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Admin deletes a seed event that has images and RSVPs from the console; it leaves the events page,",
+      "detail": ""
+    },
     {
       "test": "test_aggregation.py::test_subfeature_needs_a_test_and_every_test_passing",
       "frs": [],
@@ -228,7 +304,7 @@
       "detail": ""
     },
     {
-      "test": "test_isolated.py::test_phone_change_after_registration_blocked",
+      "test": "test_isolated.py::test_phone_change_after_registration",
       "frs": [
         "FR11"
       ],
@@ -238,9 +314,9 @@
       "kinds": [
         "isolated"
       ],
-      "status": "BLOCKED_SQL",
-      "case": "Adding or changing a phone after registration needs a new UPDATE statement.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no human-written statement stores a new phone number (handoff H-4)')"
+      "status": "PASS",
+      "case": "Change the phone on the profile: code goes to the new number; wrong code, a non-U.S. number and",
+      "detail": ""
     },
     {
       "test": "test_isolated.py::test_billing_validation",
@@ -430,9 +506,9 @@
       "kinds": [
         "isolated"
       ],
-      "status": "BLOCKED_SQL",
-      "case": "Cancelling an event that has event-level images needs an IMAGE delete statement.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement deletes IMAGE rows by event_id (handoff H-1)')"
+      "status": "PASS",
+      "case": "Cancelling a reservation whose event has images removes the event, its images, comments and",
+      "detail": ""
     },
     {
       "test": "test_isolated.py::test_private_event_invite_flow",
@@ -507,21 +583,6 @@
       "detail": ""
     },
     {
-      "test": "test_isolated.py::test_admin_city_management",
-      "frs": [
-        "FR28"
-      ],
-      "subs": [
-        "FR28-b"
-      ],
-      "kinds": [
-        "isolated"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Create, rename and deactivate cities.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements write CITY rows (handoff H-15)')"
-    },
-    {
       "test": "test_isolated.py::test_admin_slot_creation_validation_and_overlap",
       "frs": [
         "FR29"
@@ -581,21 +642,6 @@
       "status": "PASS",
       "case": "Admin deletes another user's comment from the console.",
       "detail": ""
-    },
-    {
-      "test": "test_isolated.py::test_log_viewer",
-      "frs": [
-        "FR32"
-      ],
-      "subs": [
-        "FR32-c"
-      ],
-      "kinds": [
-        "isolated"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Admin reads LOGIN, BOOKING and admin-change log entries.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement reads LOG rows for a viewer (handoff H-19)')"
     },
     {
       "test": "test_journeys.py::test_j01_guest_to_member",
@@ -1161,51 +1207,6 @@
       "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements list or look up IMAGE rows (handoff H-14)')"
     },
     {
-      "test": "test_pending.py::test_admin_facility_edit_and_reactivate",
-      "frs": [
-        "FR28"
-      ],
-      "subs": [
-        "FR28-e"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Edit a facility, deactivate it (its spaces disappear for guests), reactivate it.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements update FACILITY rows (handoff H-16)')"
-    },
-    {
-      "test": "test_pending.py::test_admin_space_reactivate",
-      "frs": [
-        "FR28"
-      ],
-      "subs": [
-        "FR28-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "A deactivated space can be made active again and is bookable afterwards.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement reactivates a SPACE (handoff H-17)')"
-    },
-    {
-      "test": "test_pending.py::test_admin_deletes_event_reservation_survives",
-      "frs": [
-        "FR32"
-      ],
-      "subs": [
-        "FR32-e"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Admin deletes an event with comments, images and RSVPs; the reservation stays CONFIRMED.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement deletes an EVENT by id for an admin (handoff H-18)')"
-    },
-    {
       "test": "test_pending.py::test_pages_navigate_without_json_api",
       "frs": [],
       "subs": [],
@@ -1714,9 +1715,9 @@
       "kinds": [
         "readonly"
       ],
-      "status": "PASS",
+      "status": "FAIL",
       "case": "Legacy test_fremont_map_marker: Fremont shows a pin that links to a space.",
-      "detail": ""
+      "detail": "\", None\n        ) or inspect.stack(0)\n    \n        parsed_st = _extract_stack_trace_information_from_stack(st, is_internal, title)\n        self._api_zone.set(parsed_st)\n        try:\n            return await cb()\n        except Exception as error:\n>           raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nE           playwright._impl._errors.TimeoutError: Locator.click: Timeout 10000ms exceeded.\nE           Call log:\nE             - waiting for get_by_test_id(\"map-pin\").first\n\n/opt/anaconda3/lib/python3.12/site-packages/playwright/_impl/_connection.py:563: TimeoutError"
     },
     {
       "test": "test_restored.py::test_map_event_links_go_to_public_events",
@@ -2071,21 +2072,6 @@
       "status": "PASS",
       "case": "Legacy test_admin_edit_does_not_run_stored_script, extended to every page that shows the title.",
       "detail": ""
-    },
-    {
-      "test": "test_restored.py::test_bookings_and_admin_changes_logged",
-      "frs": [
-        "FR32"
-      ],
-      "subs": [
-        "FR32-d"
-      ],
-      "kinds": [
-        "isolated"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Legacy test_system_log_records_*: needs a human-written statement that reads SYSTEM_LOG.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement reads LOG rows, so log entries cannot be checked through the app (handoff H-19)')"
     }
   ]
 }

@@ -14,7 +14,7 @@ import subprocess
 import pytest
 
 import flows
-from conftest import SEED, blocked_sql
+from conftest import SEED
 
 XSS_TITLES = ["');window.__xss=1;//", "<img src=x onerror=\"window.__xss=1\">", "&#39;);window.__xss=1;//"]
 INELIGIBLE_SEED = {"user3": ("user3@example.com", "hashedpwd3"), "user6": ("user6@example.com", "hashedpwd7")}
@@ -422,9 +422,4 @@ def test_stored_script_never_runs(new, title):
         host.post("api/booking", {"action": "cancel", "reservationId": str(rid)})
 
 
-@pytest.mark.isolated
-@pytest.mark.FR32
-@pytest.mark.sub("FR32-d")
-def test_bookings_and_admin_changes_logged():
-    """Legacy test_system_log_records_*: needs a human-written statement that reads SYSTEM_LOG."""
-    blocked_sql("H-19", "no statement reads LOG rows, so log entries cannot be checked through the app")
+
