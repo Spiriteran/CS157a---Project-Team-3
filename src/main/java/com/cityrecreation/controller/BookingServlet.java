@@ -31,7 +31,8 @@ public class BookingServlet extends HttpServlet {
         if (userId == null) { send(resp, 401, error("Sign in to manage reservations.")); return; }
         try {
             Map<String, Object> result = new LinkedHashMap<>();
-            result.put("role", role(req));
+            com.cityrecreation.model.User me = Authz.currentUser(req);
+            result.put("role", me == null ? "" : me.getRoleName());
             result.put("reservations", queryReservations(userId));
             String spaceId = req.getParameter("space_id");
             if (spaceId != null && !spaceId.trim().isEmpty()) result.put("slots", querySlots(Integer.parseInt(spaceId)));
@@ -48,12 +49,21 @@ public class BookingServlet extends HttpServlet {
         try {
             String action = input.get("action");
             if (!canReserve(req)) { send(resp, 403, error("A reservation-user account is required.")); return; }
-            if ("lock".equals(action)) lock(resp, userId, Integer.parseInt(input.get("slotId")));
+            if ("lock".equals(action)) {
+                int slotId = Integer.parseInt(input.get("slotId"));
+                requireReservableSpace(parseSpace(input.get("spaceId")), slotId);
+                lock(resp, userId, slotId);
+            }
             else if ("confirm".equals(action)) confirm(resp, userId, Integer.parseInt(input.get("lockId")));
-            else if ("update".equals(action)) update(resp, userId, Integer.parseInt(input.get("reservationId")), Integer.parseInt(input.get("slotId")));
+            else if ("update".equals(action)) {
+                int slotId = Integer.parseInt(input.get("slotId"));
+                requireReservableSpace(parseSpace(input.get("spaceId")), slotId);
+                update(resp, userId, Integer.parseInt(input.get("reservationId")), slotId);
+            }
             else if ("cancel".equals(action)) cancel(resp, userId, Integer.parseInt(input.get("reservationId")));
             else send(resp, 400, error("Unknown reservation action."));
         } catch (NumberFormatException e) { send(resp, 400, error("Reservation ids must be numbers.")); }
+        catch (ReservationServlet.Refusal e) { send(resp, e.status, error(e.getMessage())); }
         catch (SQLException e) { e.printStackTrace(); send(resp, 409, error("The slot is no longer available.")); }
     }
 
@@ -108,7 +118,8 @@ public class BookingServlet extends HttpServlet {
         inTransaction(resp, conn -> {
             int[] cancelled = ReservationServlet.cancelAndFree(conn, reservationId, userId);
             if (cancelled == null) throw new ReservationServlet.Refusal(404, "Reservation not found.");
-            AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + reservationId + ", slot_id=" + cancelled[0]);
+            AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + reservationId + ", slot_id=" + cancelled[0]
+                    + (cancelled[2] > 0 ? ", removed_event_id=" + cancelled[2] : ""));
             return new Reply(200, ok("Reservation cancelled."));
         });
     }
@@ -140,7 +151,35 @@ public class BookingServlet extends HttpServlet {
         }
     }
 
-    private List<Map<String, String>> querySlots(int spaceId) throws SQLException {
+    private static int parseSpace(String v) throws ReservationServlet.Refusal {
+        try {
+            return Integer.parseInt(v);
+        } catch (RuntimeException e) {
+            throw new ReservationServlet.Refusal(400, "Choose a space first.");
+        }
+    }
+
+    /**
+     * Refuses booking on spaces whose access mode does not allow reservations, and on slots that are
+     * not currently open in the chosen space. Uses the existing FR-2 query and the open-slot query below.
+     * OPEN_PLAY is walk-in only (decision D9). PAY_TO_PLAY keeps its current behavior until the team
+     * decides its policy (open question Q-2).
+     */
+    static void requireReservableSpace(int spaceId, int slotId) throws SQLException, ReservationServlet.Refusal {
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> space = (List<Map<String, Object>>) FunctionalRequirementServlet
+                .runQuery(FunctionalRequirementServlet.SQL_FR2, new Object[]{spaceId}).get("rows");
+        if (space.isEmpty()) throw new ReservationServlet.Refusal(404, "Space not found.");
+        if ("OPEN_PLAY".equals(space.get(0).get("access_mode"))) {
+            throw new ReservationServlet.Refusal(409, "Open-play spaces are first come, first served on site and cannot be reserved.");
+        }
+        for (Map<String, String> slot : querySlots(spaceId)) {
+            if (String.valueOf(slotId).equals(slot.get("slot_id"))) return;
+        }
+        throw new ReservationServlet.Refusal(409, "That time slot is not open for booking in this space.");
+    }
+
+    static List<Map<String, String>> querySlots(int spaceId) throws SQLException {
         String sql = "SELECT ts.slot_id, ts.start_time, ts.end_time, ts.status FROM TIME_SLOT ts LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' JOIN SPACE sp ON sp.space_id = ts.space_id JOIN FACILITY f ON f.facility_id = sp.facility_id LEFT JOIN SLOT_LOCK l ON l.slot_id = ts.slot_id AND l.expires_at > NOW() WHERE ts.space_id = ? AND ts.status = 'AVAILABLE' AND ts.start_time > NOW() AND sp.is_active = TRUE AND f.is_active = TRUE AND r.reservation_id IS NULL AND l.lock_id IS NULL ORDER BY ts.start_time";
         return query(sql, new String[]{String.valueOf(spaceId)});
     }
@@ -150,7 +189,7 @@ public class BookingServlet extends HttpServlet {
         return query(sql, new String[]{String.valueOf(userId)});
     }
 
-    private List<Map<String, String>> query(String sql, String[] params) throws SQLException {
+    private static List<Map<String, String>> query(String sql, String[] params) throws SQLException {
         List<Map<String, String>> rows = new ArrayList<>();
         try (Connection conn = DatabaseUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             for (int i = 0; i < params.length; i++) ps.setString(i + 1, params[i]);
@@ -162,7 +201,8 @@ public class BookingServlet extends HttpServlet {
     private Map<String, String> body(HttpServletRequest req) throws IOException { return ReservationServlet.readFields(req); }
     private Integer userId(HttpServletRequest req) { HttpSession s = req.getSession(false); return s == null ? null : (Integer) s.getAttribute("userId"); }
     private String role(HttpServletRequest req) { HttpSession s = req.getSession(false); return s == null ? "" : String.valueOf(s.getAttribute("role")); }
-    private boolean canReserve(HttpServletRequest req) { return "RESERVATION_USER".equals(role(req)) || "ADMIN".equals(role(req)); }
+    /** Role read from the database, not the session, so a revoked role stops working at once. */
+    private boolean canReserve(HttpServletRequest req) { return Authz.hasReservationRole(Authz.currentUser(req)); }
     private Map<String, Object> ok(String message) { Map<String, Object> out = new LinkedHashMap<>(); out.put("ok", true); out.put("message", message); return out; }
     private Map<String, Object> error(String message) { Map<String, Object> out = new LinkedHashMap<>(); out.put("ok", false); out.put("error", message); return out; }
     private void send(HttpServletResponse resp, int status, Map<String, ?> payload) throws IOException { resp.setStatus(status); resp.getWriter().write(gson.toJson(payload)); }

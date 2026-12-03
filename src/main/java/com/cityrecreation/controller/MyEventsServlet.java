@@ -24,6 +24,9 @@ public class MyEventsServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final Gson gson = new Gson();
 
+    /** Existing statement, moved verbatim into a constant so cancellation can reuse it. */
+    static final String DELETE_OWN_EVENT_SQL = "DELETE e FROM EVENT e JOIN RESERVATION r ON r.reservation_id = e.reservation_id WHERE e.event_id = ? AND r.user_id = ?";
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         setup(resp); Integer userId = userId(req);
@@ -59,11 +62,11 @@ public class MyEventsServlet extends HttpServlet {
     }
 
     private void delete(int userId, Map<String, String> in) throws SQLException {
-        String sql = "DELETE e FROM EVENT e JOIN RESERVATION r ON r.reservation_id = e.reservation_id WHERE e.event_id = ? AND r.user_id = ?";
+        String sql = DELETE_OWN_EVENT_SQL;
         try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql)) { p.setInt(1, Integer.parseInt(in.get("eventId"))); p.setInt(2, userId); if (p.executeUpdate() != 1) throw new SQLException("event not deleted"); }
     }
 
-    private List<Map<String, String>> queryReservations(int userId) throws SQLException { String sql = "SELECT r.reservation_id, ts.start_time, ts.end_time, sp.name AS space_name, f.name AS facility_name, e.event_id, e.title, e.description, e.visibility FROM RESERVATION r JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id JOIN SPACE sp ON sp.space_id = ts.space_id JOIN FACILITY f ON f.facility_id = sp.facility_id LEFT JOIN EVENT e ON e.reservation_id = r.reservation_id WHERE r.user_id = ? AND r.status = 'CONFIRMED' ORDER BY ts.start_time DESC"; List<Map<String, String>> rows = new ArrayList<>(); try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql)) { p.setInt(1, userId); try (ResultSet rs = p.executeQuery()) { int n = rs.getMetaData().getColumnCount(); while (rs.next()) { Map<String, String> row = new LinkedHashMap<>(); for (int i = 1; i <= n; i++) row.put(rs.getMetaData().getColumnLabel(i), rs.getObject(i) == null ? "" : String.valueOf(rs.getObject(i))); rows.add(row); } } } return rows; }
+    static List<Map<String, String>> queryReservations(int userId) throws SQLException { String sql = "SELECT r.reservation_id, ts.start_time, ts.end_time, sp.name AS space_name, f.name AS facility_name, e.event_id, e.title, e.description, e.visibility FROM RESERVATION r JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id JOIN SPACE sp ON sp.space_id = ts.space_id JOIN FACILITY f ON f.facility_id = sp.facility_id LEFT JOIN EVENT e ON e.reservation_id = r.reservation_id WHERE r.user_id = ? AND r.status = 'CONFIRMED' ORDER BY ts.start_time DESC"; List<Map<String, String>> rows = new ArrayList<>(); try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql)) { p.setInt(1, userId); try (ResultSet rs = p.executeQuery()) { int n = rs.getMetaData().getColumnCount(); while (rs.next()) { Map<String, String> row = new LinkedHashMap<>(); for (int i = 1; i <= n; i++) row.put(rs.getMetaData().getColumnLabel(i), rs.getObject(i) == null ? "" : String.valueOf(rs.getObject(i))); rows.add(row); } } } return rows; }
     private Map<String, String> body(HttpServletRequest req) throws IOException { Map<String, String> out = new LinkedHashMap<>(); Map<?, ?> json = gson.fromJson(req.getReader().lines().reduce("", (a, b) -> a + b), Map.class); if (json != null) for (Map.Entry<?, ?> e : json.entrySet()) out.put(String.valueOf(e.getKey()), e.getValue() == null ? "" : String.valueOf(e.getValue())); return out; }
     private Integer userId(HttpServletRequest req) { HttpSession s = req.getSession(false); return s == null ? null : (Integer) s.getAttribute("userId"); }
     private void setup(HttpServletResponse r) { r.setContentType("application/json"); r.setCharacterEncoding("UTF-8"); }

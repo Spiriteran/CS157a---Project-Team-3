@@ -36,6 +36,11 @@ public class ReservationServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final Gson gson = new Gson();
 
+    /** Existing statement, moved verbatim into a constant so AccountServlet can reuse it. */
+    static final String UPDATE_ELIGIBILITY_SQL =
+            "UPDATE USER SET twofa_enabled = ?, billing_address = ?, payment_method_stub = ? "
+          + "WHERE user_id = ?";
+
     // ----- booking rules shared with BookingServlet and AdminConsoleServlet -----
 
     /** A rule violation, carrying the HTTP status to answer with. */
@@ -136,7 +141,7 @@ public class ReservationServlet extends HttpServlet {
      * Cancels a confirmed reservation and frees its slot. A null ownerId means any owner (admin).
      * Returns {slotId, ownerId}, or null when there was nothing to cancel.
      */
-    static int[] cancelAndFree(Connection conn, int reservationId, Integer ownerId) throws SQLException {
+    static int[] cancelAndFree(Connection conn, int reservationId, Integer ownerId) throws SQLException, Refusal {
         int slotId;
         int owner;
         try (PreparedStatement ps = conn.prepareStatement(
@@ -149,9 +154,48 @@ public class ReservationServlet extends HttpServlet {
             }
         }
         if (ownerId != null && ownerId != owner) return null;
+        int removedEventId = deleteEventOf(conn, reservationId, owner);
         update(conn, "UPDATE RESERVATION SET status = 'CANCELLED' WHERE reservation_id = ?", reservationId);
         freeSlot(conn, slotId, owner);
-        return new int[] {slotId, owner};
+        return new int[] {slotId, owner, removedEventId};
+    }
+
+    /**
+     * Removes the event hosted on a reservation together with its comments (and their images)
+     * and participants, on the caller's transaction. Returns the event id, or 0 when there was none.
+     *
+     * Uses only existing statements: the owner's events come from MyEventsServlet.queryReservations,
+     * comments and participants from JdbcGeneralUserService, and the deletes are the existing
+     * comment, comment-image, participant and own-event deletes. No existing statement deletes
+     * images attached directly to an event (IMAGE.event_id); if the event has any, the event
+     * delete hits the foreign key and the whole cancellation rolls back (human SQL handoff H-1).
+     */
+    static int deleteEventOf(Connection conn, int reservationId, int owner) throws SQLException, Refusal {
+        int eventId = 0;
+        for (Map<String, String> r : MyEventsServlet.queryReservations(owner)) {
+            if (String.valueOf(reservationId).equals(r.get("reservation_id")) && !r.get("event_id").isEmpty()) {
+                eventId = Integer.parseInt(r.get("event_id"));
+            }
+        }
+        if (eventId == 0) return 0;
+        com.cityrecreation.service.GeneralUserService users =
+                com.cityrecreation.service.ServiceRegistry.getGeneralUserService();
+        for (com.cityrecreation.model.Comment c : users.getEventComments(eventId)) {
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, c.getCommentId());
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, c.getCommentId());
+        }
+        for (com.cityrecreation.model.EventParticipant p : users.getEventParticipants(eventId)) {
+            update(conn, EventServlet.DELETE_RSVP_SQL, p.getUserId(), eventId);
+        }
+        try {
+            if (update(conn, MyEventsServlet.DELETE_OWN_EVENT_SQL, eventId, owner) != 1) {
+                throw new Refusal(409, "The event on this reservation could not be removed.");
+            }
+        } catch (java.sql.SQLIntegrityConstraintViolationException e) {
+            throw new Refusal(409, "This reservation's event has images attached, and removing event images "
+                    + "is not available yet. The reservation was not cancelled.");
+        }
+        return eventId;
     }
 
     /** Reads a flat JSON object as strings, keeping numbers as written (a Map parse turns 5 into "5.0"). */
@@ -264,16 +308,20 @@ public class ReservationServlet extends HttpServlet {
 
     private void handleEligibility(Connection conn, int userId, JsonObject body, HttpServletResponse resp)
             throws SQLException, IOException {
-        boolean twofa = body.has("twofa_enabled") && body.get("twofa_enabled").getAsBoolean();
+        // 2FA is granted only by the simulated challenge in AccountServlet; keep the stored value.
+        com.cityrecreation.model.User current =
+                com.cityrecreation.service.ServiceRegistry.getGeneralUserService().findById(userId);
+        boolean twofa = current != null && current.isTwofaEnabled();
         String billing = UserServlet.getStr(body, "billing_address");
         String payment = UserServlet.getStr(body, "payment_method_stub");
-        if (billing == null || billing.isEmpty() || payment == null || payment.isEmpty()) {
-            sendError(resp, 400, "billing_address and payment_method_stub are required.");
+        String problem = AccountServlet.billingProblem(billing, payment);
+        if (problem != null) {
+            sendError(resp, 400, problem);
             return;
         }
-        String sql = "UPDATE USER SET twofa_enabled = ?, billing_address = ?, payment_method_stub = ? "
-                   + "WHERE user_id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        billing = billing.trim();
+        payment = payment.trim().toUpperCase();
+        try (PreparedStatement ps = conn.prepareStatement(UPDATE_ELIGIBILITY_SQL)) {
             ps.setBoolean(1, twofa);
             ps.setString(2, billing);
             ps.setString(3, payment);
@@ -290,6 +338,13 @@ public class ReservationServlet extends HttpServlet {
             return;
         }
         int slotId = body.get("slot_id").getAsInt();
+        try {
+            if (!body.has("space_id")) throw new Refusal(400, "space_id is required.");
+            BookingServlet.requireReservableSpace(body.get("space_id").getAsInt(), slotId);
+        } catch (Refusal e) {
+            sendError(resp, e.status, e.getMessage());
+            return;
+        }
         beginBooking(conn);
         try {
             requireEligible(conn, userId);
@@ -338,10 +393,14 @@ public class ReservationServlet extends HttpServlet {
         try {
             int[] cancelled = cancelAndFree(conn, resId, userId);
             if (cancelled != null) {
-                AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + resId + ", slot_id=" + cancelled[0]);
+                AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + resId + ", slot_id=" + cancelled[0]
+                        + (cancelled[2] > 0 ? ", removed_event_id=" + cancelled[2] : ""));
             }
             conn.commit();
             writeJson(resp, 200, Map.of("ok", true, "updated", cancelled == null ? 0 : 1));
+        } catch (Refusal e) {
+            conn.rollback();
+            sendError(resp, e.status, e.getMessage());
         } catch (SQLException e) {
             conn.rollback();
             throw e;

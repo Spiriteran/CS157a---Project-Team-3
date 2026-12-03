@@ -27,10 +27,15 @@ public class AdminConsoleServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final Gson gson = new Gson();
 
+    // Existing statements, moved verbatim into constants so other servlets can reuse them.
+    static final String DELETE_COMMENT_IMAGES_SQL = "DELETE FROM IMAGE WHERE comment_id = ?";
+    static final String DELETE_COMMENT_SQL = "DELETE FROM `COMMENT` WHERE comment_id = ?";
+    static final String ALL_EVENTS_SQL = "SELECT e.event_id, e.title, e.description, e.visibility FROM EVENT e ORDER BY e.title";
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         setup(resp); if (!isAdmin(req)) { send(resp, 403, error("Administrator access is required.")); return; }
-        try { Map<String, Object> result = new LinkedHashMap<>(); result.put("facilities", query("SELECT f.facility_id, f.name AS facility_name, c.name AS city_name, f.address, f.is_active FROM FACILITY f JOIN CITY c ON c.city_id = f.city_id ORDER BY f.name")); result.put("spaces", query("SELECT s.space_id, s.name AS space_name, f.name AS facility_name, s.space_type, s.access_mode, s.price, s.is_active FROM SPACE s JOIN FACILITY f ON f.facility_id = s.facility_id ORDER BY f.name, s.name")); result.put("reservations", query("SELECT r.reservation_id, r.status, u.email, sp.name AS space_name, ts.start_time, ts.end_time FROM RESERVATION r JOIN `USER` u ON u.user_id = r.user_id JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id JOIN SPACE sp ON sp.space_id = ts.space_id ORDER BY ts.start_time DESC")); result.put("events", query("SELECT e.event_id, e.title, e.description, e.visibility FROM EVENT e ORDER BY e.title")); result.put("slots", query("SELECT ts.slot_id, sp.name AS space_name, ts.start_time, ts.end_time, ts.status FROM TIME_SLOT ts JOIN SPACE sp ON sp.space_id = ts.space_id ORDER BY ts.start_time")); result.put("comments", query("SELECT c.comment_id, c.body, u.email, e.title FROM `COMMENT` c JOIN `USER` u ON u.user_id = c.user_id JOIN EVENT e ON e.event_id = c.event_id ORDER BY c.created_time DESC")); send(resp, 200, result); } catch (SQLException e) { e.printStackTrace(); send(resp, 500, error("Admin data could not be loaded.")); }
+        try { Map<String, Object> result = new LinkedHashMap<>(); result.put("facilities", query("SELECT f.facility_id, f.name AS facility_name, c.name AS city_name, f.address, f.is_active FROM FACILITY f JOIN CITY c ON c.city_id = f.city_id ORDER BY f.name")); result.put("spaces", query("SELECT s.space_id, s.name AS space_name, f.name AS facility_name, s.space_type, s.access_mode, s.price, s.is_active FROM SPACE s JOIN FACILITY f ON f.facility_id = s.facility_id ORDER BY f.name, s.name")); result.put("reservations", query("SELECT r.reservation_id, r.status, u.email, sp.name AS space_name, ts.start_time, ts.end_time FROM RESERVATION r JOIN `USER` u ON u.user_id = r.user_id JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id JOIN SPACE sp ON sp.space_id = ts.space_id ORDER BY ts.start_time DESC")); result.put("events", query(ALL_EVENTS_SQL)); result.put("slots", query("SELECT ts.slot_id, sp.name AS space_name, ts.start_time, ts.end_time, ts.status FROM TIME_SLOT ts JOIN SPACE sp ON sp.space_id = ts.space_id ORDER BY ts.start_time")); result.put("comments", query("SELECT c.comment_id, c.body, u.email, e.title FROM `COMMENT` c JOIN `USER` u ON u.user_id = c.user_id JOIN EVENT e ON e.event_id = c.event_id ORDER BY c.created_time DESC")); send(resp, 200, result); } catch (SQLException e) { e.printStackTrace(); send(resp, 500, error("Admin data could not be loaded.")); }
     }
 
     @Override
@@ -85,14 +90,15 @@ public class AdminConsoleServlet extends HttpServlet {
                 int reservationId = Integer.parseInt(in.get("reservationId"));
                 int[] cancelled = ReservationServlet.cancelAndFree(c, reservationId, null);
                 if (cancelled == null) throw new ReservationServlet.Refusal(404, "No confirmed reservation with that id.");
-                details = "reservation_id=" + reservationId + ", slot_id=" + cancelled[0] + ", owner_id=" + cancelled[1];
+                details = "reservation_id=" + reservationId + ", slot_id=" + cancelled[0] + ", owner_id=" + cancelled[1]
+                        + (cancelled[2] > 0 ? ", removed_event_id=" + cancelled[2] : "");
                 break;
             }
             case "delete_comment": {
                 int commentId = Integer.parseInt(in.get("commentId"));
                 // attached images reference the comment, so they go first
-                ReservationServlet.update(c, "DELETE FROM IMAGE WHERE comment_id = ?", commentId);
-                changed(ReservationServlet.update(c, "DELETE FROM `COMMENT` WHERE comment_id = ?", commentId));
+                ReservationServlet.update(c, DELETE_COMMENT_IMAGES_SQL, commentId);
+                changed(ReservationServlet.update(c, DELETE_COMMENT_SQL, commentId));
                 details = "comment_id=" + commentId;
                 break;
             }
@@ -124,9 +130,10 @@ public class AdminConsoleServlet extends HttpServlet {
         }
     }
 
-    private List<Map<String, String>> query(String sql) throws SQLException { List<Map<String, String>> rows = new ArrayList<>(); try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql); ResultSet r = p.executeQuery()) { int n = r.getMetaData().getColumnCount(); while (r.next()) { Map<String, String> row = new LinkedHashMap<>(); for (int i = 1; i <= n; i++) row.put(r.getMetaData().getColumnLabel(i), r.getObject(i) == null ? "" : String.valueOf(r.getObject(i))); rows.add(row); } } return rows; }
+    static List<Map<String, String>> query(String sql) throws SQLException { List<Map<String, String>> rows = new ArrayList<>(); try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql); ResultSet r = p.executeQuery()) { int n = r.getMetaData().getColumnCount(); while (r.next()) { Map<String, String> row = new LinkedHashMap<>(); for (int i = 1; i <= n; i++) row.put(r.getMetaData().getColumnLabel(i), r.getObject(i) == null ? "" : String.valueOf(r.getObject(i))); rows.add(row); } } return rows; }
     private Map<String, String> body(HttpServletRequest req) throws IOException { return ReservationServlet.readFields(req); }
-    private boolean isAdmin(HttpServletRequest req) { HttpSession s = req.getSession(false); return s != null && "ADMIN".equals(s.getAttribute("role")); }
+    /** Role read from the database, not the session. */
+    private boolean isAdmin(HttpServletRequest req) { return Authz.isAdmin(Authz.currentUser(req)); }
     private void setup(HttpServletResponse r) { r.setContentType("application/json"); r.setCharacterEncoding("UTF-8"); }
     private Map<String, Object> ok(String m) { Map<String, Object> o = new LinkedHashMap<>(); o.put("ok", true); o.put("message", m); return o; }
     private Map<String, Object> error(String m) { Map<String, Object> o = new LinkedHashMap<>(); o.put("ok", false); o.put("error", m); return o; }

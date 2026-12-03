@@ -50,7 +50,7 @@ public class FunctionalRequirementServlet extends HttpServlet {
           + "ORDER BY f.name";
 
     // ----- FR-2: View full details for one space -------------------------
-    private static final String SQL_FR2 =
+    static final String SQL_FR2 =
             "SELECT s.space_id, s.name AS space_name, s.space_type, s.access_mode, "
           + "       s.price, f.name AS facility_name, f.address, "
           + "       c.name AS city_name, c.state "
@@ -60,7 +60,7 @@ public class FunctionalRequirementServlet extends HttpServlet {
           + "WHERE s.space_id = ?";
 
     // ----- FR-3: Availability by time slot for a space -------------------
-    private static final String SQL_FR3 =
+    static final String SQL_FR3 =
             "SELECT ts.slot_id, ts.start_time, ts.end_time, "
           + "       CASE WHEN r.reservation_id IS NOT NULL OR l.lock_id IS NOT NULL THEN 'OCCUPIED' "
           + "            ELSE ts.status END AS availability "
@@ -71,7 +71,7 @@ public class FunctionalRequirementServlet extends HttpServlet {
           + "ORDER BY ts.start_time";
 
     // ----- FR-4: Public events (never PRIVATE, never cancelled) ----------
-    private static final String SQL_FR4 =
+    static final String SQL_FR4 =
             "SELECT e.event_id, e.title, e.description, f.name AS facility_name, "
           + "       sp.name AS space_name, ts.start_time, ts.end_time "
           + "FROM EVENT e "
@@ -83,7 +83,7 @@ public class FunctionalRequirementServlet extends HttpServlet {
           + "ORDER BY ts.start_time";
 
     // ----- FR-5: Access-mode labels for every active space ---------------
-    private static final String SQL_FR5 =
+    static final String SQL_FR5 =
             "SELECT s.space_id, s.name AS space_name, f.name AS facility_name, "
           + "       f.address, c.name AS city_name, c.state, "
           + "       s.access_mode, "
@@ -190,7 +190,7 @@ public class FunctionalRequirementServlet extends HttpServlet {
     }
 
     /** Executes a parameterized query and returns {columns, rows}. */
-    private Map<String, Object> runQuery(String sql, Object[] params) throws SQLException {
+    static Map<String, Object> runQuery(String sql, Object[] params) throws SQLException {
         Map<String, Object> result = new LinkedHashMap<>();
         List<String> columns = new ArrayList<>();
         List<Map<String, Object>> rows = new ArrayList<>();

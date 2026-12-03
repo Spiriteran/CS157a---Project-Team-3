@@ -45,7 +45,7 @@ public class AuthServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private static final String SESSION_USER_ID = "SESSION_USER_ID";
     private final Gson gson = new Gson();
-    private final SecureRandom random = new SecureRandom();
+    private static final SecureRandom random = new SecureRandom();
     private final GeneralUserService userService = ServiceRegistry.getGeneralUserService();
 
     @Override
@@ -125,6 +125,8 @@ public class AuthServlet extends HttpServlet {
 
         User user = userService.authenticate(email, password);
         if (user == null) {
+            User known = userService.findByEmail(email);
+            if (known != null) logLogin(known.getUserId(), "LOGIN_FAILED");
             sendError(resp, HttpServletResponse.SC_UNAUTHORIZED, "Invalid email or password.");
             return;
         }
@@ -157,6 +159,7 @@ public class AuthServlet extends HttpServlet {
         }
 
         establishSession(req, user);
+        logLogin(user.getUserId(), "LOGIN");
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
         out.put("message", "Logged in successfully.");
@@ -183,14 +186,16 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
-        if (role.isEmpty()) {
-            role = "GENERAL_USER";
-        } else if (!"GENERAL_USER".equals(role) && !"RESERVATION_USER".equals(role)) {
-            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, "Choose a valid account type.");
+        // Every public account starts as GENERAL_USER. A client-supplied role is never trusted;
+        // reservation access is earned later through the simulated-2FA upgrade (AccountServlet).
+        boolean wantsReservation = "RESERVATION_USER".equals(role);
+        if (!phone.isEmpty() && !AccountServlet.isUsPhone(phone)) {
+            sendError(resp, HttpServletResponse.SC_BAD_REQUEST,
+                    "Enter a U.S. phone number such as 408-555-0123, or leave it blank.");
             return;
         }
 
-        User user = userService.register(normalizedEmail, password, phone, role);
+        User user = userService.register(normalizedEmail, password, phone, "GENERAL_USER");
         if (user == null) {
             sendError(resp, HttpServletResponse.SC_CONFLICT, "An account with that email already exists.");
             return;
@@ -203,6 +208,8 @@ public class AuthServlet extends HttpServlet {
         out.put("requiresEmailVerification", true);
         out.put("email", user.getEmail());
         out.put("code", code);
+        out.put("roleName", user.getRoleName());
+        out.put("offerReservationUpgrade", wantsReservation);
         out.put("message", "Account created! A demo verification email was sent to " + user.getEmail() + ".");
         resp.getWriter().write(gson.toJson(out));
     }
@@ -282,6 +289,7 @@ public class AuthServlet extends HttpServlet {
         }
 
         establishSession(req, user);
+        logLogin(user.getUserId(), "LOGIN_2FA");
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
@@ -319,10 +327,21 @@ public class AuthServlet extends HttpServlet {
         return code;
     }
 
-    private void establishSession(HttpServletRequest req, User user) {
+    /** Records a sign-in event through the existing SYSTEM_LOG writer; never blocks sign-in. */
+    private void logLogin(int userId, String action) {
+        try (java.sql.Connection conn = com.cityrecreation.util.DatabaseUtil.getConnection()) {
+            AdminServlet.logAction(conn, userId, action, "user_id=" + userId);
+        } catch (java.sql.SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    static void establishSession(HttpServletRequest req, User user) {
         HttpSession session = req.getSession(true);
+        // New session id at every privilege change (sign-in, 2FA, role upgrade) to stop session fixation.
+        req.changeSessionId();
         // Set both Bradley's SESSION_USER_ID and Andrew's userId/email/role so all servlets share one session
-        session.setAttribute(SESSION_USER_ID, user.getUserId());
+        session.setAttribute("SESSION_USER_ID", user.getUserId());
         session.setAttribute("userId", user.getUserId());
         session.setAttribute("user_id", user.getUserId());
         session.setAttribute("email", user.getEmail());
@@ -332,11 +351,11 @@ public class AuthServlet extends HttpServlet {
         session.removeAttribute("pending2faUserId");
     }
 
-    private String newCode() {
+    static String newCode() {
         return String.valueOf(1000 + random.nextInt(9000));
     }
 
-    private Map<String, Object> sanitizeUser(User user) {
+    static Map<String, Object> sanitizeUser(User user) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("userId", user.getUserId());
         m.put("roleId", user.getRoleId());
@@ -345,6 +364,9 @@ public class AuthServlet extends HttpServlet {
         m.put("phoneNum", user.getPhoneNum());
         m.put("emailVerified", user.isEmailVerified());
         m.put("twofaEnabled", user.isTwofaEnabled());
+        m.put("billingOnFile", user.getBillingAddress() != null && !user.getBillingAddress().trim().isEmpty());
+        m.put("paymentOnFile", user.getPaymentMethodStub() != null && !user.getPaymentMethodStub().trim().isEmpty());
+        m.put("paymentMethodStub", user.getPaymentMethodStub());
         return m;
     }
 

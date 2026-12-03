@@ -106,7 +106,15 @@ public class AdminServlet extends HttpServlet {
         }
         int targetUserId = body.get("user_id").getAsInt();
         int roleId = body.get("role_id").getAsInt();
-        try (PreparedStatement ps = conn.prepareStatement("UPDATE USER SET role_id = ? WHERE user_id = ?")) {
+        if (roleId < 1 || roleId > 3) {
+            sendError(resp, 400, "role_id must be 1 (general), 2 (reservation) or 3 (admin).");
+            return;
+        }
+        if (targetUserId == adminId && roleId != 3) {
+            sendError(resp, 409, "You cannot remove your own administrator role.");
+            return;
+        }
+        try (PreparedStatement ps = conn.prepareStatement(UPDATE_USER_ROLE_SQL)) {
             ps.setInt(1, roleId);
             ps.setInt(2, targetUserId);
             ps.executeUpdate();
@@ -225,6 +233,9 @@ public class AdminServlet extends HttpServlet {
         writeJson(resp, 200, Map.of("ok", true));
     }
 
+    /** Existing statement, moved verbatim into a constant so the reservation upgrade can reuse it. */
+    static final String UPDATE_USER_ROLE_SQL = "UPDATE USER SET role_id = ? WHERE user_id = ?";
+
     static final String SLOT_STATUS_MESSAGE =
             "Status must be AVAILABLE, OPEN_PLAY or CLOSED. Reserved is derived from reservations.";
     private static final int LOG_ACTION_LIMIT = 255; // SYSTEM_LOG.action VARCHAR(255)
@@ -253,8 +264,7 @@ public class AdminServlet extends HttpServlet {
             sendError(resp, 401, "Not logged in.");
             return null;
         }
-        Object role = req.getSession(false).getAttribute("role_name");
-        if (!"ADMIN".equals(role)) {
+        if (!Authz.isAdmin(Authz.currentUser(req))) {   // role from the database, not the session
             sendError(resp, 403, "Admin role required.");
             return null;
         }

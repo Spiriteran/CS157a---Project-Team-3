@@ -96,10 +96,11 @@ public class UserServlet extends HttpServlet {
 
         JsonObject body = readJsonBody(req);
         try (Connection conn = DatabaseUtil.getConnection()) {
-            if ("/register".equals(path)) {
-                handleRegister(conn, req, resp, body);
-            } else if ("/login".equals(path)) {
-                handleLogin(conn, req, resp, body);
+            if ("/register".equals(path) || "/login".equals(path)) {
+                // Disabled: these routes accepted a client-chosen role_id (admin escalation),
+                // stored plain-text passwords and compared them as plain text. The handlers and
+                // their SQL are left unchanged but unreachable; use /api/auth/register and /api/auth/login.
+                sendError(resp, 410, "This endpoint was removed. Use /api/auth/register or /api/auth/login.");
             } else if ("/preferences".equals(path)) {
                 Integer userId = getSessionUserId(req);
                 if (userId == null) { sendError(resp, 401, "Not logged in."); return; }
@@ -262,8 +263,51 @@ public class UserServlet extends HttpServlet {
         }
     }
 
-    private void handleUpdatePreferences(Connection conn, int userId, HttpServletResponse resp, JsonObject body)
+    static final java.util.Set<String> NOTIFY_PREFS = java.util.Set.of("NONE", "EMAIL", "SMS");
+    static final java.util.Set<String> CALENDAR_VIEWS = java.util.Set.of("DAY", "WEEK", "MONTH");
+    static final java.util.Set<String> SPORTS = java.util.Set.of("Soccer", "Basketball", "Tennis", "Pickleball",
+            "Baseball", "Volleyball", "Swimming", "Badminton", "Track", "General");
+
+    /** Accepts snake_case (API) and camelCase (older profile page) names; returns snake_case. */
+    static JsonObject normalizePreferences(JsonObject in) {
+        JsonObject out = new JsonObject();
+        String[][] names = {{"default_city_id", "defaultCityId"}, {"default_sport", "defaultSport"},
+                {"map_radius", "mapRadius"}, {"notify_pref", "notifyPref"}, {"calendar_view", "calendarView"}};
+        for (String[] n : names) {
+            if (in.has(n[0])) out.add(n[0], in.get(n[0]));
+            else if (in.has(n[1])) out.add(n[0], in.get(n[1]));
+        }
+        return out;
+    }
+
+    /** Null when the preferences are valid, otherwise the message to show. */
+    static String preferenceProblem(JsonObject p) {
+        try {
+            if (p.has("default_city_id") && !p.get("default_city_id").isJsonNull()
+                    && p.get("default_city_id").getAsInt() < 1) return "Choose a listed city.";
+            if (!p.has("map_radius") || p.get("map_radius").isJsonNull()) return "Map radius is required.";
+            double r = p.get("map_radius").getAsDouble();
+            if (r != Math.floor(r) || r < 1 || r > 50) return "Map radius must be a whole number from 1 to 50 miles.";
+        } catch (RuntimeException e) {
+            return "City and map radius must be numbers.";
+        }
+        String sport = getStr(p, "default_sport");
+        if (sport != null && !SPORTS.contains(sport)) return "Choose a listed sport.";
+        String notify = getStr(p, "notify_pref");
+        if (notify == null || !NOTIFY_PREFS.contains(notify)) return "Notification preference must be NONE, EMAIL or SMS.";
+        String view = getStr(p, "calendar_view");
+        if (view == null || !CALENDAR_VIEWS.contains(view)) return "Calendar view must be DAY, WEEK or MONTH.";
+        return null;
+    }
+
+    private void handleUpdatePreferences(Connection conn, int userId, HttpServletResponse resp, JsonObject rawBody)
             throws SQLException, IOException {
+        JsonObject body = normalizePreferences(rawBody);
+        String problem = preferenceProblem(body);
+        if (problem != null) {
+            sendError(resp, 400, problem);
+            return;
+        }
         String sql = "INSERT INTO PREFERENCE (user_id, default_city_id, default_sport, map_radius, notify_pref, calendar_view) "
                    + "VALUES (?, ?, ?, ?, ?, ?) "
                    + "ON DUPLICATE KEY UPDATE "
@@ -284,6 +328,8 @@ public class UserServlet extends HttpServlet {
             ps.setString(6, getStr(body, "calendar_view") != null ? getStr(body, "calendar_view") : "MONTH");
             ps.executeUpdate();
             writeJson(resp, 200, Map.of("ok", true));
+        } catch (java.sql.SQLIntegrityConstraintViolationException e) {
+            sendError(resp, 400, "Choose a listed city.");   // foreign key on default_city_id
         }
     }
 
@@ -323,13 +369,20 @@ public class UserServlet extends HttpServlet {
             sendError(resp, 400, "space_id is required.");
             return;
         }
-        int spaceId = body.get("space_id").getAsInt();
+        int spaceId;
+        try {
+            spaceId = body.get("space_id").getAsInt();
+        } catch (RuntimeException e) {
+            sendError(resp, 400, "space_id must be a number.");
+            return;
+        }
         try (PreparedStatement ps = conn.prepareStatement(
                 "INSERT IGNORE INTO USER_FAVORITE (user_id, space_id, created_at) VALUES (?, ?, NOW())")) {
             ps.setInt(1, userId);
             ps.setInt(2, spaceId);
-            ps.executeUpdate();
-            writeJson(resp, 200, Map.of("ok", true));
+            int added = ps.executeUpdate();
+            // INSERT IGNORE turns a duplicate or an unknown space into 0 rows; tell them apart for the UI.
+            writeJson(resp, 200, Map.of("ok", true, "added", added));
         }
     }
 
