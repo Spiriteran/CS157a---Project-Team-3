@@ -1,0 +1,81 @@
+"""Subfeature catalog: the independently testable operations inside each FR.
+
+Rule (enforced by audit/tools/make_test_manifest.py and checked by test_aggregation.py):
+- A subfeature is PASS only if it has at least one test and every test tagged with it PASSED.
+- An FR is PASS only if every one of its subfeatures is PASS.
+- SKIPPED/BLOCKED_*/XFAIL/NOT_RUN never count toward PASS; any FAIL makes the FR FAIL.
+"""
+
+CATALOG = {
+    "FR01": {"a": "partial name match", "b": "city filter", "c": "type filter",
+             "d": "availability/date filter", "e": "past date and bad date handled"},
+    "FR02": {"a": "details modal: type, access, price, facility"},
+    "FR03": {"a": "only future slots listed", "b": "closed/occupied slots not reservable"},
+    "FR04": {"a": "exactly the public events listed"},
+    "FR05": {"a": "access-mode labels", "b": "OPEN_PLAY: no booking UI", "c": "OPEN_PLAY: booking API refuses"},
+    "FR06": {"a": "pins link to availability", "b": "city select incl. empty city", "c": "Fremont marker",
+             "d": "event links to public events"},
+    "FR07": {"a": "private event 404 for guests", "b": "no e-mails/ids to guests", "c": "no RSVP/comment controls for guests",
+             "d": "signed-in stranger gets 404", "e": "member pages require sign-in"},
+    "FR08": {"a": "new accounts start GENERAL_USER", "b": "duplicate e-mail and bad phone refused"},
+    "FR09": {"a": "legacy auth routes disabled", "b": "session id renewed at sign-in", "c": "sign-out ends session",
+             "d": "off-site next rejected", "e": "same-site next kept", "f": "contexts independent"},
+    "FR10": {"a": "upgrade with phone code", "b": "wrong code / other phone refused", "c": "2FA asked at later sign-in"},
+    "FR11": {"a": "profile shows role and 2FA", "b": "phone change after registration"},
+    "FR12": {"a": "preferences persist", "b": "invalid preferences refused"},
+    "FR13": {"a": "add, list, remove", "b": "no duplicates", "c": "no cross-account change"},
+    "FR14": {"a": "RSVP to public event", "b": "RSVP transitions", "c": "private RSVP needs invitation"},
+    "FR15": {"a": "post comment", "b": "length limit", "c": "comments always enabled (hosts cannot disable)"},
+    "FR16": {"a": "delete own comment", "b": "others' comment refused"},
+    "FR17": {"a": "signed-out booking refused", "b": "general user refused on both routes", "c": "no booking UI for general users"},
+    "FR18": {"a": "seeded ineligible users refused", "b": "missing billing refused, then allowed"},
+    "FR19": {"a": "billing validation", "b": "setup form then reserve"},
+    "FR20": {"a": "hold a slot", "b": "past and closed slots refused"},
+    "FR21": {"a": "held slot refused to others", "b": "race: exactly one wins"},
+    "FR22": {"a": "confirm and persist", "b": "someone else's lock refused"},
+    "FR23": {"a": "history lists own reservations"},
+    "FR24": {"a": "move with space/date/time picker", "b": "others' reservation refused", "c": "started reservation cannot move"},
+    "FR25": {"a": "cancel removes event, comments, RSVPs and frees slot", "b": "cancel warning dialog",
+             "c": "cancel with event images", "d": "intruder cannot cancel"},
+    "FR26": {"a": "create public/private event", "b": "one event per reservation", "c": "edit visibility",
+             "d": "invite by exact e-mail", "e": "invite errors: duplicate, self, unknown", "f": "invitee sees and RSVPs"},
+    "FR27": {"a": "endpoint gated and reports pending SQL", "b": "upload, list, retrieve, delete", "c": "file validation"},
+    "FR28": {"a": "facility and space create persist", "b": "city management", "c": "deactivated space hidden"},
+    "FR29": {"a": "slot create validation and overlap", "b": "RESERVED not writable by admin", "c": "admin changes slot status"},
+    "FR30": {"a": "admin cancel frees slot"},
+    "FR31": {"a": "role change takes effect", "b": "self-demotion refused", "c": "non-admins refused"},
+    "FR32": {"a": "admin deletes comment", "b": "stored script never runs", "c": "log viewer", "d": "bookings and admin changes logged"},
+}
+
+
+def all_ids():
+    return [f"{fr}-{k}" for fr, subs in CATALOG.items() for k in subs]
+
+
+STATUS_RANK = ["FAIL", "XFAIL", "BLOCKED_SQL", "BLOCKED_DECISION", "BLOCKED_ENVIRONMENT", "NOT_RUN", "PASS"]
+
+
+def subfeature_status(statuses):
+    """statuses: list of per-test statuses for one subfeature."""
+    if not statuses:
+        return "NOT_RUN"
+    if "FAIL" in statuses:
+        return "FAIL"
+    if all(s == "PASS" for s in statuses):
+        return "PASS"
+    blocking = [s for s in statuses if s != "PASS"]
+    return min(blocking, key=STATUS_RANK.index)
+
+
+def fr_status(sub_statuses):
+    """sub_statuses: {sub_id: status}. PASS only if every subfeature passed."""
+    vals = list(sub_statuses.values())
+    if not vals:
+        return "NOT_RUN"
+    if "FAIL" in vals:
+        return "FAIL"
+    if all(v == "PASS" for v in vals):
+        return "PASS"
+    if any(v == "PASS" for v in vals):
+        return "PARTIAL"
+    return min(vals, key=STATUS_RANK.index)

@@ -32,3 +32,17 @@ New issues found in this session:
 |---|---|---|
 | N-01 | The e2e suite took 5 min 20 s once and 46 s on other runs. The slow run happened while Tomcat was redeploying. | Watch |
 | N-02 | Seed users `user6` and `user3` are RESERVATION_USER but have no billing (user3 also has no 2FA). They cannot book; this is correct behavior, but surprising in a demo. | Note for demo script |
+
+## Found and fixed in the verification-gate pass (2026-12-02, app code only, no SQL changed)
+
+| ID | Issue | FR | Fix | Test | State |
+|---|---|---|---|---|---|
+| B-22 | `POST /api/reservations/lock` checked slot/space before role, so a general user got 409 (and learned whether a slot belongs to a space) instead of 403 | FR-17 | `ReservationServlet.doPost`: role gate before any validation | `test_general_user_cannot_hold_or_book` | **Fixed, verified** |
+| B-23 | `GET /api/discussions?event_id=N` returned each comment author's full e-mail to guests | FR-07 | `DiscussionServlet.comments`: authors mapped to `EventAccess.displayName` in Java; query text unchanged | `test_public_participants_hide_emails_from_guests` (extended) | **Fixed, verified** |
+| B-24 | `POST /api/reservations/cancel` on someone else's reservation answered `200 {"updated":0}` (nothing was cancelled) | FR-25 | answers 404 like `/api/booking` cancel | `test_intruder_cannot_cancel` | **Fixed, verified** |
+| B-25 | `reservations.html` showed an error box to guests instead of sending them to sign in | FR-07 | 401 → `login.html?next=reservations.html` | `test_member_pages_send_guests_to_sign_in` | **Fixed, verified** |
+| B-26 | Image uploads were accepted on magic bytes alone; WebP accepted with no decoder | FR-27 | `ImageStore.requireDecodes`: full ImageIO decode, header pixel limit (40 MP); WebP refused (D-14) | `ImageStoreCheck` (17 checks) via `test_image_file_validation` | **Fixed (file layer); IMAGE rows still BLOCKED_SQL H-14** |
+| T-01 | Test bug: `api/booking` returns ids as strings; tests compared them to the numeric `reservationId`. J02 and the edit test failed, and `test_admin_cancels_reservation` passed vacuously | — | `flows._ids` normalizes ids; the admin-cancel test now also checks that the slot reopens | J02, edit, admin cancel | **Fixed** |
+| T-02 | Test bug: the slot-overlap test used a fixed date (2027-06-01), so it failed when re-run against the same database | — | random far-future date | `test_admin_slot_creation_validation_and_overlap` | **Fixed** |
+| N-03 | `CommunityServlet` (`/api/community`, Andrew's) was dropped in agent merge `b9a5ae1`; `origin/main` pages still call it | — | none: superseded in `bradley-dev` by UserServlet/EventServlet | — | **Note** (see CONTRIBUTION_FINDINGS.md) |
+| N-04 | The dev DB `city_recreation` now contains test users, slots, spaces, events and reservations from the approved dev-DB runs. Backups: `~/cs157a-backups/city_recreation_20261202_232100_pre_e2e.sql`, `…_232751_pre_devrun.sql` | — | restore from a backup before a demo if a clean seed is wanted | — | **Owner decision** |

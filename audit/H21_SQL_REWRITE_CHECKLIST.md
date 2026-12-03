@@ -1,5 +1,7 @@
 # H-21 — SQL rewrite checklist (team)
 
+> **Superseded by `audit/SQL_REMEDIATION_QUEUE.md`** (statement-level provenance from `audit/tools/sql_provenance.py`). Kept for history; do not work from this file.
+
 **Decision (Bradley, 2026-12-02):** the team rewrites the agent-written statements in place. They are not reverted.
 
 **Why:** AI agent sessions wrote these statements on Dec 2 in commits `a9c5cdc`, `d87a824` and `2edff67`, and the commits went in under Bradley's name. The course rule says SQL must be human-written. A revert is not possible without editing SQL, because later commits changed every affected file.

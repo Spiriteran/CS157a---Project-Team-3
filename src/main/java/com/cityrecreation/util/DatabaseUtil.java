@@ -11,6 +11,10 @@ import java.sql.SQLException;
  * build runs against different machines without code edits:
  *   DB_URL, DB_USER, DB_PASSWORD
  * Defaults target a local MySQL 8 instance with the `city_recreation` schema.
+ *
+ * Fail-closed mode: when DB_REQUIRE_EXPLICIT=1 (the e2e test Tomcat sets it), the defaults are
+ * never used. If DB_URL or DB_USER is missing, every connection attempt fails instead of
+ * silently reaching the development database.
  */
 public class DatabaseUtil {
 
@@ -34,8 +38,17 @@ public class DatabaseUtil {
         return (v == null || v.isEmpty()) ? fallback : v;
     }
 
+    static final boolean REQUIRE_EXPLICIT = "1".equals(System.getenv("DB_REQUIRE_EXPLICIT"));
+
     public static Connection getConnection() throws SQLException {
+        if (REQUIRE_EXPLICIT && (isBlank(System.getenv("DB_URL")) || isBlank(System.getenv("DB_USER")))) {
+            throw new SQLException("DB_REQUIRE_EXPLICIT=1 but DB_URL or DB_USER is not set; refusing default database.");
+        }
         return DriverManager.getConnection(URL, USER, PASSWORD);
+    }
+
+    private static boolean isBlank(String v) {
+        return v == null || v.trim().isEmpty();
     }
 
     private DatabaseUtil() {

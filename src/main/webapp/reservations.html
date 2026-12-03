@@ -74,6 +74,8 @@ async function holdSlot(slotId) {
 }
 async function loadReservations() {
     const response = await fetch('api/booking', { credentials: 'same-origin' });
+    // FR-07: a guest is sent to sign in, like my-events.html (was: an error box on the page).
+    if (response.status === 401) { location.href = 'login.html?next=reservations.html'; return; }
     const data = await response.json();
     const host = document.getElementById('my-reservations');
     if (data.error) { host.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>'; return; }

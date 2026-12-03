@@ -10,14 +10,15 @@ pytestmark = [pytest.mark.isolated]
 
 
 @pytest.fixture
-def new(clients, isolated_base):
-    return lambda: clients(isolated_base)
+def new(clients, isolated_ready):
+    return lambda: clients(isolated_ready)
 
 
 # ---------------------------------------------------------------- accounts
 
 @pytest.mark.FR08
 @pytest.mark.smoke
+@pytest.mark.sub("FR08-a")
 def test_register_starts_general_even_when_reservation_wanted(new):
     """New accounts are GENERAL_USER, including when the reservation box is ticked."""
     c = new()
@@ -27,6 +28,7 @@ def test_register_starts_general_even_when_reservation_wanted(new):
 
 
 @pytest.mark.FR08
+@pytest.mark.sub("FR08-b")
 def test_register_rejects_duplicate_and_bad_phone(new):
     """Duplicate e-mail is refused (409); a non-U.S. phone is refused (400); neither signs in."""
     c = new()
@@ -40,6 +42,7 @@ def test_register_rejects_duplicate_and_bad_phone(new):
 
 
 @pytest.mark.FR09
+@pytest.mark.sub("FR09-b", "FR09-c")
 def test_sign_in_renews_session_and_sign_out_ends_it(new):
     """Session id changes at sign-in; after sign-out /me is anonymous."""
     c = new()
@@ -54,6 +57,7 @@ def test_sign_in_renews_session_and_sign_out_ends_it(new):
 
 
 @pytest.mark.FR09
+@pytest.mark.sub("FR09-d")
 def test_login_rejects_offsite_next(new):
     """login.html?next=https://evil.example stays on this site after sign-in."""
     c = new()
@@ -77,6 +81,7 @@ def test_login_rejects_offsite_next(new):
 @pytest.mark.FR18
 @pytest.mark.FR19
 @pytest.mark.FR11
+@pytest.mark.sub("FR10-a", "FR10-c", "FR11-a")
 def test_upgrade_to_reservation_user_persists_and_requires_2fa(new):
     """Phone + code upgrade sets RESERVATION_USER and 2FA; a later sign-in asks for the 2FA code."""
     c = new()
@@ -97,6 +102,7 @@ def test_upgrade_to_reservation_user_persists_and_requires_2fa(new):
 
 
 @pytest.mark.FR10
+@pytest.mark.sub("FR10-b")
 def test_upgrade_rejects_wrong_code_and_other_phone(new):
     """Wrong code and a phone that is not on file are refused; role stays GENERAL_USER."""
     c = new()
@@ -112,12 +118,14 @@ def test_upgrade_rejects_wrong_code_and_other_phone(new):
 
 
 @pytest.mark.FR11
+@pytest.mark.sub("FR11-b")
 def test_phone_change_after_registration_blocked():
     """Adding or changing a phone after registration needs a new UPDATE statement."""
     blocked_sql("H-4", "no human-written statement stores a new phone number")
 
 
 @pytest.mark.FR19
+@pytest.mark.sub("FR19-a")
 def test_billing_validation(new):
     """Billing needs 5-255 characters and a stub like VISA-4242; full card numbers are refused."""
     c = new()
@@ -131,6 +139,7 @@ def test_billing_validation(new):
 # ---------------------------------------------------------------- preferences and favorites
 
 @pytest.mark.FR12
+@pytest.mark.sub("FR12-a", "FR12-b")
 def test_preferences_save_validate_and_persist(new):
     """Saved preferences survive a reload; out-of-range radius and unknown values are refused."""
     c = new()
@@ -153,6 +162,7 @@ def test_preferences_save_validate_and_persist(new):
 
 
 @pytest.mark.FR13
+@pytest.mark.sub("FR13-a", "FR13-b", "FR13-c")
 def test_favorites_add_view_remove_no_duplicates(new):
     """Favorite from Explore, see it on Favorites, adding again adds nothing, then remove it."""
     c = new()
@@ -177,6 +187,7 @@ def test_favorites_add_view_remove_no_duplicates(new):
 # ---------------------------------------------------------------- booking
 
 @pytest.mark.FR17
+@pytest.mark.sub("FR17-b", "FR17-c")
 def test_general_user_cannot_hold_or_book(new):
     """A general user gets 403 from both booking routes and no Reserve buttons."""
     c = new()
@@ -195,6 +206,7 @@ def test_general_user_cannot_hold_or_book(new):
 @pytest.mark.FR20
 @pytest.mark.FR22
 @pytest.mark.FR23
+@pytest.mark.sub("FR20-a", "FR22-a", "FR23-a")
 def test_hold_confirm_and_list(new):
     """Hold, confirm, and see the reservation in history after reload; slot leaves the open list."""
     c = new()
@@ -212,6 +224,7 @@ def test_hold_confirm_and_list(new):
 
 @pytest.mark.FR20
 @pytest.mark.FR21
+@pytest.mark.sub("FR21-a", "FR22-b")
 def test_second_user_cannot_take_held_slot(new):
     """While A holds a slot, B's hold and confirm are refused (409)."""
     a, b = new(), new()
@@ -229,6 +242,7 @@ def test_second_user_cannot_take_held_slot(new):
 
 @pytest.mark.FR05
 @pytest.mark.FR20
+@pytest.mark.sub("FR05-c")
 def test_open_play_space_cannot_be_booked(new):
     """Booking an OPEN_PLAY space is refused on both routes."""
     c = new()
@@ -252,6 +266,7 @@ def test_pay_to_play_policy():
 
 
 @pytest.mark.FR24
+@pytest.mark.sub("FR24-a")
 def test_edit_reservation_by_space_date_time(new):
     """Move a reservation with the space/date/time picker; the old slot reopens."""
     c = new()
@@ -275,6 +290,7 @@ def test_edit_reservation_by_space_date_time(new):
 
 
 @pytest.mark.FR24
+@pytest.mark.sub("FR24-b")
 def test_cannot_move_someone_elses_reservation(new):
     """Moving another user's reservation id answers 404."""
     a, b = new(), new()
@@ -290,6 +306,7 @@ def test_cannot_move_someone_elses_reservation(new):
 
 @pytest.mark.FR25
 @pytest.mark.FR26
+@pytest.mark.sub("FR25-a", "FR25-b")
 def test_cancel_deletes_event_and_restores_slot(new):
     """Cancelling (after the confirm dialog) frees the slot and removes the event, RSVPs and comments."""
     host, guest = new(), new()
@@ -314,6 +331,7 @@ def test_cancel_deletes_event_and_restores_slot(new):
 
 
 @pytest.mark.FR25
+@pytest.mark.sub("FR25-c")
 def test_cancel_with_event_images():
     """Cancelling an event that has event-level images needs an IMAGE delete statement."""
     blocked_sql("H-1", "no statement deletes IMAGE rows by event_id")
@@ -324,6 +342,7 @@ def test_cancel_with_event_images():
 @pytest.mark.FR26
 @pytest.mark.FR07
 @pytest.mark.FR14
+@pytest.mark.sub("FR07-d", "FR14-c", "FR26-d", "FR26-e", "FR26-f")
 def test_private_event_invite_flow(new):
     """Host invites by exact e-mail; invitee sees it and RSVPs; a stranger gets 404."""
     host, invitee, stranger = new(), new(), new()
@@ -358,6 +377,7 @@ def test_private_event_invite_flow(new):
 @pytest.mark.FR14
 @pytest.mark.FR15
 @pytest.mark.FR16
+@pytest.mark.sub("FR14-a", "FR15-a", "FR15-b", "FR16-a", "FR16-b")
 def test_rsvp_comment_and_delete_own_only(new):
     """RSVP to a public event, comment, delete own comment; another user's delete is refused."""
     a, b = new(), new()
@@ -380,15 +400,10 @@ def test_rsvp_comment_and_delete_own_only(new):
     assert s == 400
 
 
-@pytest.mark.FR15
-def test_comments_enable_disable():
-    """'Comments when enabled' needs a stored per-event setting the schema does not have."""
-    blocked_decision("Q-8", "comment enable/disable flag needs a schema change and human SQL")
-
-
 # ---------------------------------------------------------------- images
 
 @pytest.mark.FR27
+@pytest.mark.sub("FR27-b")
 def test_image_upload():
     """Upload JPEG/PNG/WebP up to 5 MB, 5 per event and 3 per comment."""
     blocked_sql("H-14", "no statements insert, list, count or delete IMAGE rows")
@@ -397,6 +412,7 @@ def test_image_upload():
 # ---------------------------------------------------------------- admin
 
 @pytest.mark.FR28
+@pytest.mark.sub("FR28-a")
 def test_admin_creates_facility_and_space_that_persist(new):
     """Admin creates a facility with coordinates and a space; both appear after reload."""
     c = new()
@@ -414,28 +430,34 @@ def test_admin_creates_facility_and_space_that_persist(new):
 
 
 @pytest.mark.FR28
+@pytest.mark.sub("FR28-b")
 def test_admin_city_management():
     """Create, rename and deactivate cities."""
     blocked_sql("H-15", "no statements write CITY rows")
 
 
 @pytest.mark.FR29
+@pytest.mark.sub("FR29-a")
 def test_admin_slot_creation_validation_and_overlap(new):
     """Admin adds a future slot; past, reversed and overlapping slots are refused."""
     c = new()
     flows.login_seed(c, "admin")
+    import datetime, random
     base = {"space_id": 1, "status": "AVAILABLE"}
     s, _ = c.post("api/admin/slots", {**base, "start_time": "2020-01-01 10:00", "end_time": "2020-01-01 11:00"})
     assert s == 400
-    s, _ = c.post("api/admin/slots", {**base, "start_time": "2027-06-01 11:00", "end_time": "2027-06-01 10:00"})
+    # a random far-future day, so reruns against the same database do not collide
+    day = datetime.date.today() + datetime.timedelta(days=1500 + random.randrange(5000))
+    s, _ = c.post("api/admin/slots", {**base, "start_time": f"{day} 11:00", "end_time": f"{day} 10:00"})
     assert s == 400
-    s, _ = c.post("api/admin/slots", {**base, "start_time": "2027-06-01 10:00", "end_time": "2027-06-01 11:00"})
+    s, _ = c.post("api/admin/slots", {**base, "start_time": f"{day} 10:00", "end_time": f"{day} 11:00"})
     assert s == 201
-    s, _ = c.post("api/admin/slots", {**base, "start_time": "2027-06-01 10:30", "end_time": "2027-06-01 11:30"})
+    s, _ = c.post("api/admin/slots", {**base, "start_time": f"{day} 10:30", "end_time": f"{day} 11:30"})
     assert s == 409
 
 
 @pytest.mark.FR30
+@pytest.mark.sub("FR30-a")
 def test_admin_cancels_reservation(new):
     """Admin cancels a user's reservation; the user sees it cancelled."""
     user, admin = new(), new()
@@ -446,11 +468,13 @@ def test_admin_cancels_reservation(new):
     s, body = flows.book(user, space["space_id"], slot["slot_id"])
     s, out = admin.post("api/admin-console", {"action": "cancel_reservation", "reservationId": str(body["reservationId"])})
     assert out.get("ok"), out
-    r = [x for x in flows.my_reservations(user) if x["reservation_id"] == body["reservationId"]]
+    r = [x for x in flows.my_reservations(user) if x["reservation_id"] == int(body["reservationId"])]
     assert not r or r[0]["status"] != "CONFIRMED"
+    assert slot["slot_id"] in {x["slot_id"] for x in flows.open_slots(user, space["space_id"])}
 
 
 @pytest.mark.FR31
+@pytest.mark.sub("FR31-a", "FR31-b")
 def test_admin_role_change_refreshes_user_permissions(new):
     """Admin promotes a user from the Users panel; the user's next request uses the new role."""
     user, admin = new(), new()
@@ -470,6 +494,7 @@ def test_admin_role_change_refreshes_user_permissions(new):
 
 
 @pytest.mark.FR32
+@pytest.mark.sub("FR32-a")
 def test_admin_moderates_comment(new):
     """Admin deletes another user's comment from the console."""
     a, admin = new(), new()
@@ -487,6 +512,7 @@ def test_admin_moderates_comment(new):
 
 
 @pytest.mark.FR32
+@pytest.mark.sub("FR32-c")
 def test_log_viewer():
     """Admin reads LOGIN, BOOKING and admin-change log entries."""
     blocked_sql("H-19", "no statement reads LOG rows for a viewer")

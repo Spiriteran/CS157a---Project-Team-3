@@ -7,7 +7,7 @@ Nothing is pushed, no PR is open, and nothing is merged. Each of those needs Bra
 | Ref | Commit | Notes |
 |---|---|---|
 | `origin/main` | `000e250` (spiriteran) | Ancestor of `bradley-dev`; local `main` is `9df1bea`, one commit behind |
-| `bradley-dev` (local) | `9fd82be` | 20 commits ahead of `origin/main`; this session added `5b04643`, `1cdf97d`, `79fcc92` and `9fd82be` |
+| `bradley-dev` (local) | `b6f18f4` + uncommitted verification-gate work | ahead of `origin/main`; the deployed WAR was built from this working tree |
 | `Bradley` (local and origin) | `da2644f` | Base of `bradley-dev`; untouched |
 
 ## Candidate: `bradley-dev` → `main`
@@ -15,7 +15,7 @@ Nothing is pushed, no PR is open, and nothing is merged. Each of those needs Bra
 **Eligible now: No.**
 
 1. **SQL provenance (H-21).** The range `origin/main..bradley-dev` contains agent-written SQL (`a9c5cdc`, `2edff67`, `b9a5ae1`, `d87a824`). The course rule requires SQL to be human-written. This cannot go to main until a person reviews or rewrites those statements.
-2. **Unverified behavior (H-13).** Every data-changing FR is BLOCKED_ENVIRONMENT. The rule "isolate verified commits onto a candidate branch" cannot be applied usefully yet. The verified pieces (guest privacy, legacy-route shutdown, search, map) depend on servlets that `a9c5cdc` introduced, so cherry-picking them onto `main` would carry that SQL along.
+2. **Unverified behavior.** Data-changing tests now run against the owner's dev DB (D-15); see TEST_MANIFEST.md for per-FR status. FRs that are still PARTIAL or BLOCKED_SQL (images H-14, cities H-15, logs H-19, phone change H-4) block a claim of completeness. The verified pieces (guest privacy, legacy-route shutdown, search, map) depend on servlets that `a9c5cdc` introduced, so cherry-picking them onto `main` would carry that SQL along.
 
 **When both are cleared:**
 - Cut `candidate/fr-verified` from `origin/main`.
@@ -24,13 +24,24 @@ Nothing is pushed, no PR is open, and nothing is merged. Each of those needs Bra
 
 The PR body should list the FR statuses from `FR_DECISION_REGISTER.md` and the handoff items still open.
 
-## Attribution and reachability (checked at `9fd82be`)
+## Verified commits and dependencies (2026-12-02)
 
-| Contributor work | Ref | In `bradley-dev`? | Preserved |
-|---|---|---|---|
-| Rishil Patel: interactive map polish | `origin/feature/interactive-map` `ce60d40` | Yes, merged in `1cdf97d` with original commit and author kept; CSS conflict resolved by keeping both sides' rules | Yes |
-| PR #1 / #2 / #3 heads | `553dd94`, `48d8850`, `3d6665f` | Yes | Yes |
-| Andrew Song / spiriteran: `Andrew` branch | `origin/Andrew` `e51b9ed`, local `Andrew` `1bdc9d0` | **No.** Not in `main` or `bradley-dev` (AdminServlet/CommunityServlet versions, schema table removals, discussions page) | Yes: both refs untouched and reachable |
-| spiriteran: UI and features in main | `000e250` | Yes (ancestor) | Yes |
+| Commit | Content | Verified by | Depends on | Eligible alone? |
+|---|---|---|---|---|
+| `ce60d40` (Rishil) | map polish | readonly map tests | `3d6665f` (in main) | **Yes in principle.** No SQL. Rishil can open it from `origin/feature/interactive-map` |
+| `5b04643` | accounts/events security on existing queries | full run | `a9c5cdc`, `d87a824` servlets (GENERATED SQL) | No |
+| `79fcc92` | front end + ImageStore | full run | `5b04643` | No (inherits) |
+| `9fd82be`, `813484c`, `b6f18f4` | tests and docs | n/a | — | Docs could go alone, but they describe code that is not in main |
+| working tree (this pass) | B-22..B-26 fixes, fail-closed DB mode, `/api/health/db`, restored tests | full run on WAR `473da7ea…` | all of the above | No |
 
-This session deleted no branch, rewrote no history and amended only its own unpushed commit (`9fd82be`). Where Bradley's code duplicates a feature from the `Andrew` branch (admin console, discussions), it is an alternative implementation; Andrew's version stays on its branch for the team to compare. No commit carries an AI co-author line.
+Every app-code commit after `origin/main` depends on servlets whose SQL is classified GENERATED in
+`audit/sql_provenance.json`. None is eligible until those statements are in the human-replacement
+ledger (`audit/sql_authorship.json`, currently empty). No candidate branch was cut: it would not be
+retestable without the same SQL.
+
+## Attribution and reachability
+
+Superseded by `CONTRIBUTION_FINDINGS.md`. Correction to the earlier table: Andrew's branch commits are
+not ancestors of `main` or `bradley-dev`, but their content **is** in both. It reached `origin/main`
+as the squashed commit `000e250` (spiriteran, the same e-mail as Andrew Song). His CommunityServlet
+was later dropped in the agent merge `b9a5ae1`. No history was changed.

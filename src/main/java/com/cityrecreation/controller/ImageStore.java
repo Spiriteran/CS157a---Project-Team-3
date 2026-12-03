@@ -12,8 +12,11 @@ import java.util.UUID;
  * File handling for event and comment images. Contains no SQL: the IMAGE rows themselves
  * wait on human-written statements (handoff H-14), so ImageServlet refuses uploads until then.
  *
- * Rules: JPEG, PNG or WebP only, recognised from the file's own bytes (not its name or the
- * browser's Content-Type); at most 5 MB; stored under a random name in a directory outside the
+ * Rules: JPEG or PNG only, recognised from the file's own bytes (not its name or the
+ * browser's Content-Type) and then fully decoded with javax.imageio, so a renamed or truncated
+ * file is refused; at most 5 MB and at most MAX_PIXELS pixels (checked from the header before
+ * decoding). WebP is recognised but refused: the JDK has no WebP decoder (decision D-14), so it
+ * cannot be validated; stored under a random name in a directory outside the
  * deployed WAR (env IMAGE_DIR, default ~/cs157a-images); names are checked so no path can
  * leave that directory.
  */
@@ -22,6 +25,8 @@ final class ImageStore {
     static final long MAX_BYTES = 5L * 1024 * 1024;
     static final int MAX_PER_EVENT = 5;
     static final int MAX_PER_COMMENT = 3;
+    /** Header-declared size limit, so a small file cannot expand into a huge bitmap. */
+    static final long MAX_PIXELS = 40_000_000L;
 
     private ImageStore() { }
 
@@ -61,12 +66,39 @@ final class ImageStore {
                 n = check.readNBytes(head, 0, head.length);
             }
             String ext = sniff(n == head.length ? head : java.util.Arrays.copyOf(head, n));
-            if (ext == null) throw new ReservationServlet.Refusal(415, "Only JPEG, PNG and WebP images are accepted.");
+            if (ext == null || "webp".equals(ext)) {
+                throw new ReservationServlet.Refusal(415, "Only JPEG and PNG images are accepted.");
+            }
+            requireDecodes(tmp);
             String name = UUID.randomUUID() + "." + ext;
             Files.move(tmp, resolve(name), StandardCopyOption.ATOMIC_MOVE);
             return name;
         } finally {
             Files.deleteIfExists(tmp);
+        }
+    }
+
+    /** Decodes the whole file; refuses files whose header or pixel data is not a valid image. */
+    static void requireDecodes(Path file) throws IOException, ReservationServlet.Refusal {
+        try (javax.imageio.stream.ImageInputStream iis = javax.imageio.ImageIO.createImageInputStream(file.toFile())) {
+            if (iis == null) throw new ReservationServlet.Refusal(415, "The file is not a readable image.");
+            var readers = javax.imageio.ImageIO.getImageReaders(iis);
+            if (!readers.hasNext()) {
+                throw new ReservationServlet.Refusal(415, "The file is not a readable image.");
+            }
+            javax.imageio.ImageReader reader = readers.next();
+            try {
+                reader.setInput(iis, true, true);
+                long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+                if (pixels <= 0 || pixels > MAX_PIXELS) {
+                    throw new ReservationServlet.Refusal(413, "The image dimensions are too large.");
+                }
+                if (reader.read(0) == null) throw new ReservationServlet.Refusal(415, "The file is not a readable image.");
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            throw new ReservationServlet.Refusal(415, "The file is not a readable image.");
         }
     }
 
@@ -86,7 +118,7 @@ final class ImageStore {
 
     /** The stored file for a name this class generated; refuses anything that could escape the directory. */
     static Path resolve(String name) throws IOException {
-        if (name == null || !name.matches("[0-9a-f\\-]{36}\\.(jpg|png|webp)")) {
+        if (name == null || !name.matches("[0-9a-f\\-]{36}\\.(jpg|png)")) {
             throw new IOException("Not a stored image name.");
         }
         Path dir = root();
@@ -106,7 +138,6 @@ final class ImageStore {
 
     static String contentType(String name) {
         if (name.endsWith(".png")) return "image/png";
-        if (name.endsWith(".webp")) return "image/webp";
         return "image/jpeg";
     }
 }

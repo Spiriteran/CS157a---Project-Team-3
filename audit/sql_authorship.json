@@ -1,0 +1,1 @@
+{"note": "Human SQL authorship ledger. One entry per replaced statement: {checklist_id, path, statement_sha256 (from sql_provenance.py), author, replacement_commit, kind: independent_rewrite | reviewed_unchanged, date}. Filled in by the team only.", "entries": []}

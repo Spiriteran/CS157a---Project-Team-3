@@ -29,6 +29,7 @@ def test_public_pages_load(guest, page):
 @pytest.mark.smoke
 @pytest.mark.FR09
 @pytest.mark.parametrize("path", ["api/user/register", "api/user/login"])
+@pytest.mark.sub("FR09-a")
 def test_insecure_legacy_auth_routes_disabled(guest, path):
     """The old plain sign-up/sign-in routes answer 410 and create nothing."""
     status, body = guest.post(path, {"email": "x@example.com", "password": "whatever1"})
@@ -44,6 +45,7 @@ def test_insecure_legacy_auth_routes_disabled(guest, path):
     ("get", "api/admin/users"), ("get", "api/admin-console"), ("get", "api/events/mine"),
     ("post", "api/images?event_id=1"),
 ])
+@pytest.mark.sub("FR17-a", "FR31-c")
 def test_signed_out_requests_refused(guest, method, path):
     """Protected endpoints refuse a guest (401/403) instead of acting."""
     status, _ = guest.get(path) if method == "get" else guest.post(path, {"action": "lock", "slot_id": 1})
@@ -53,6 +55,7 @@ def test_signed_out_requests_refused(guest, method, path):
 # ---------------------------------------------------------------- FR-01 search
 
 @pytest.mark.FR01
+@pytest.mark.sub("FR01-a")
 def test_search_partial_name_case_insensitive(guest):
     """Typing part of a name in any case narrows results to names containing it."""
     p = guest.open("explore.html")
@@ -67,6 +70,7 @@ def test_search_partial_name_case_insensitive(guest):
 
 
 @pytest.mark.FR01
+@pytest.mark.sub("FR01-b", "FR01-c")
 def test_search_city_and_type_filters(guest):
     """City and type filters return only matching spaces; an unmatched combination is empty."""
     status, all_rows = guest.get("api/spaces/search")
@@ -83,6 +87,7 @@ def test_search_city_and_type_filters(guest):
 
 @pytest.mark.FR01
 @pytest.mark.FR03
+@pytest.mark.sub("FR01-d", "FR01-e")
 def test_search_availability_rejects_past_and_open_play(guest):
     """'Has open slots' keeps only reservable spaces with future AVAILABLE slots; past dates find none."""
     status, avail = guest.get("api/spaces/search?available=1")
@@ -100,6 +105,7 @@ def test_search_availability_rejects_past_and_open_play(guest):
 
 @pytest.mark.FR02
 @pytest.mark.FR05
+@pytest.mark.sub("FR02-a", "FR05-a")
 def test_space_details_show_type_access_and_price(guest):
     """A space's details include its type, access mode and price."""
     status, fr2 = guest.get("api/fr?fr=2&space_id=1")
@@ -116,6 +122,7 @@ def test_space_details_show_type_access_and_price(guest):
 
 
 @pytest.mark.FR03
+@pytest.mark.sub("FR03-a")
 def test_availability_page_hides_past_slots(guest):
     """The availability page lists no slot that has already started."""
     p = guest.open("availability.html?space_id=1")
@@ -128,6 +135,7 @@ def test_availability_page_hides_past_slots(guest):
 
 
 @pytest.mark.FR05
+@pytest.mark.sub("FR05-b")
 def test_open_play_space_offers_no_reserve_button(guest):
     """An OPEN_PLAY space says it is walk-up only and shows no Reserve button."""
     status, fr5 = guest.get("api/fr?fr=5")
@@ -142,6 +150,7 @@ def test_open_play_space_offers_no_reserve_button(guest):
 # ---------------------------------------------------------------- FR-04/07 events and privacy
 
 @pytest.mark.FR04
+@pytest.mark.sub("FR04-a")
 def test_public_events_listed(guest):
     """Events page shows exactly the public events (FR-4 query)."""
     status, fr4 = guest.get("api/fr?fr=4")
@@ -153,6 +162,7 @@ def test_public_events_listed(guest):
 
 
 @pytest.mark.FR07
+@pytest.mark.sub("FR07-a")
 def test_guest_cannot_read_private_event_data(guest):
     """Every non-public event id answers 404 on details, participants and comments for a guest."""
     status, fr4 = guest.get("api/fr?fr=4")
@@ -170,6 +180,7 @@ def test_guest_cannot_read_private_event_data(guest):
 
 
 @pytest.mark.FR07
+@pytest.mark.sub("FR07-b")
 def test_public_participants_hide_emails_from_guests(guest):
     """Public attendee lists give display names only: no e-mail addresses or user ids."""
     status, fr4 = guest.get("api/fr?fr=4")
@@ -180,11 +191,19 @@ def test_public_participants_hide_emails_from_guests(guest):
         status, body = guest.get(f"api/events/comments?event_id={r['event_id']}")
         for c in body["rows"]:
             assert "user_email" not in c and "@" not in c["author"]
+    # Discussions board (BUG-found 2026-12-02: returned the author's full e-mail to guests).
+    status, board = guest.get("api/discussions")
+    assert status == 200
+    for d in board["rows"]:
+        status, body = guest.get(f"api/discussions?event_id={d['event_id']}")
+        for c in body["rows"]:
+            assert "@" not in c.get("author", "") and "user_id" not in c
 
 
 @pytest.mark.FR07
 @pytest.mark.FR14
 @pytest.mark.FR15
+@pytest.mark.sub("FR07-c")
 def test_guest_sees_no_rsvp_or_comment_controls(guest):
     """A guest gets no RSVP buttons and no comment form."""
     p = guest.open("events.html")
@@ -200,6 +219,7 @@ def test_guest_sees_no_rsvp_or_comment_controls(guest):
 # ---------------------------------------------------------------- FR-06 map
 
 @pytest.mark.FR06
+@pytest.mark.sub("FR06-a")
 def test_map_pins_link_to_spaces(guest):
     """Map shows San Jose pins whose popups link to a space page."""
     p = guest.open("explore.html")
@@ -215,6 +235,7 @@ def test_map_pins_link_to_spaces(guest):
 
 
 @pytest.mark.FR06
+@pytest.mark.sub("FR06-b")
 def test_map_city_without_spaces_says_so(guest):
     """Choosing a city with no mapped spaces shows an explanatory message, not an error."""
     p = guest.open("explore.html")
@@ -233,6 +254,7 @@ def test_map_city_without_spaces_says_so(guest):
 # ---------------------------------------------------------------- FR-27 images (file side only)
 
 @pytest.mark.FR27
+@pytest.mark.sub("FR27-a")
 def test_images_endpoint_reports_pending_sql(guest):
     """Image listing for a public event answers 501 BLOCKED_SQL until IMAGE statements exist (H-14)."""
     status, fr4 = guest.get("api/fr?fr=4")

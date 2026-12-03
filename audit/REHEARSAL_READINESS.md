@@ -30,3 +30,26 @@ Invitations were attempted and built; images were attempted and stopped at the S
 2. **H-13 (Bradley):** create the test DB and restricted user, then run `python3 -m pytest e2e` with `E2E_DB_*` set, to turn the 37 BLOCKED_ENVIRONMENT cases into real results.
 3. **Decide Q-2** (PAY_TO_PLAY) and **Q-6** (admin booking) so the demo script doesn't hit an open question.
 4. Back up the dev DB again before any hands-on demo run. Restoring a backup changes shared data, so do it only with the team's agreement.
+
+## Update 2026-12-02 (verification gate): build-specific
+
+Verified on WAR sha256 `473da7ea11cc…` (b6f18f4 plus the working-tree changes in this commit). The deployment reported `city_recreation` as `root@localhost`, fail-closed.
+Full run: **98 passed, 0 failed, 8 blocked** (6 BLOCKED_SQL, 1 BLOCKED_DECISION, 1 BLOCKED_ENVIRONMENT).
+Result file: `e2e/results/runs/20261202_234455_b6f18f4_473da7ea11cc.json`. Screenshots: `audit/screenshots/01..10`.
+
+**Rehearsal-ready (every subfeature PASS):** FR-01..10, 12..23, 26, 29, 30, 31.
+
+**Demo with a caveat (PARTIAL):**
+
+| FR | Caveat |
+|---|---|
+| FR-11 | Phone change is blocked by H-4 |
+| FR-24 | Moving a started reservation is untestable on this DB |
+| FR-25 | Cancelling with images is blocked by H-1 |
+| FR-27 | Upload, list and delete are blocked by H-14; file validation passes |
+| FR-28 | City management is blocked by H-15 |
+| FR-32 | The log viewer and log contents are blocked by H-19 |
+
+**Before a demo:** restore `city_recreation` from `~/cs157a-backups/city_recreation_20261202_232751_pre_devrun.sql` (or the earlier `_232100_pre_e2e.sql`). Test runs left "E2E Court"/"E2E Facility" spaces, test users and reservations, which show up in guest search.
+
+**Compliance:** all of the above runs on SQL that is classified GENERATED or UNESTABLISHED (`audit/sql_provenance.json`). Passing tests does not make that SQL compliant; see `SQL_REMEDIATION_QUEUE.md`.

@@ -66,13 +66,22 @@ def reservable_space(client):
     """A space that is not OPEN_PLAY and has a future AVAILABLE slot, from the search endpoint."""
     status, data = client.get("api/spaces/search?available=1")
     assert status == 200 and data["rows"], "seed has no reservable space with a future open slot"
-    return data["rows"][0]
+    return max(data["rows"], key=lambda r: r["open_slots"])
+
+
+def _ids(rows):
+    """The servlets return every column as a string; ids are compared as ints in the tests."""
+    for r in rows:
+        for k in ("reservation_id", "slot_id", "space_id", "event_id"):
+            if str(r.get(k, "")).isdigit():
+                r[k] = int(r[k])
+    return rows
 
 
 def open_slots(client, space_id):
     status, data = client.get(f"api/booking?space_id={space_id}")
     assert status == 200, data
-    return data.get("slots", [])
+    return _ids(data.get("slots", []))
 
 
 def book(client, space_id, slot_id):
@@ -86,7 +95,7 @@ def book(client, space_id, slot_id):
 def my_reservations(client):
     status, data = client.get("api/booking")
     assert status == 200, data
-    return data["reservations"]
+    return _ids(data["reservations"])
 
 
 def create_event(client, reservation_id, title, visibility="PUBLIC"):

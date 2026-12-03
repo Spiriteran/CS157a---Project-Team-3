@@ -9,8 +9,8 @@ pytestmark = [pytest.mark.isolated, pytest.mark.workflow]
 
 
 @pytest.fixture
-def new(clients, isolated_base):
-    return lambda: clients(isolated_base)
+def new(clients, isolated_ready):
+    return lambda: clients(isolated_ready)
 
 
 def booked(c):
@@ -62,6 +62,7 @@ def test_j02_upgrade_then_book(new):
 @pytest.mark.FR20
 @pytest.mark.FR21
 @pytest.mark.FR22
+@pytest.mark.sub("FR21-b")
 def test_j03_two_users_race_one_slot(new):
     """J03: two reservation users try the same slot; exactly one reservation results."""
     a, b = new(), new()
@@ -98,6 +99,7 @@ def test_j04_public_event_community(new):
 @pytest.mark.FR14
 @pytest.mark.FR15
 @pytest.mark.FR26
+@pytest.mark.sub("FR26-a")
 def test_j05_private_event_with_invitation(new):
     """J05: private event; invitee RSVPs and comments; stranger and guest see nothing."""
     host, invitee, stranger, guest = new(), new(), new(), new()
@@ -246,6 +248,7 @@ def test_j12_moderation(new):
 
 @pytest.mark.FR09
 @pytest.mark.FR10
+@pytest.mark.sub("FR09-f")
 def test_j13_sessions_are_independent_and_end_on_sign_out(new):
     """J13: the same account in two contexts; signing out in one leaves the other signed in."""
     a, b = new(), new()

@@ -287,6 +287,13 @@ public class ReservationServlet extends HttpServlet {
         String path = req.getPathInfo() == null ? "" : req.getPathInfo();
         JsonObject body = UserServlet.readJsonBody(req);
 
+        // FR-17: the role check comes before any slot/space validation, so a general user is
+        // always told 403 rather than learning whether a slot id exists (BUG: was 409).
+        if (!"/eligibility".equals(path) && !Authz.hasReservationRole(Authz.currentUser(req))) {
+            sendError(resp, 403, "A reservation-user account is required.");
+            return;
+        }
+
         try (Connection conn = DatabaseUtil.getConnection()) {
             if ("/eligibility".equals(path)) {
                 handleEligibility(conn, userId, body, resp);
@@ -392,12 +399,13 @@ public class ReservationServlet extends HttpServlet {
         beginBooking(conn);
         try {
             int[] cancelled = cancelAndFree(conn, resId, userId);
-            if (cancelled != null) {
-                AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + resId + ", slot_id=" + cancelled[0]
-                        + (cancelled[2] > 0 ? ", removed_event_id=" + cancelled[2] : ""));
-            }
+            // Same answer as /api/booking cancel: someone else's (or an unknown) reservation is 404,
+            // not 200 {"updated":0}. BUG found 2026-12-02 by test_intruder_cannot_cancel.
+            if (cancelled == null) throw new Refusal(404, "Reservation not found.");
+            AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + resId + ", slot_id=" + cancelled[0]
+                    + (cancelled[2] > 0 ? ", removed_event_id=" + cancelled[2] : ""));
             conn.commit();
-            writeJson(resp, 200, Map.of("ok", true, "updated", cancelled == null ? 0 : 1));
+            writeJson(resp, 200, Map.of("ok", true, "updated", 1));
         } catch (Refusal e) {
             conn.rollback();
             sendError(resp, e.status, e.getMessage());

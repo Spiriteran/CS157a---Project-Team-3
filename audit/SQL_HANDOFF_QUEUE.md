@@ -1,5 +1,7 @@
 # Human SQL handoff queue
 
+> **Superseded by `audit/SQL_REMEDIATION_QUEUE.md`** (statement-level provenance from `audit/tools/sql_provenance.py`). Kept for history; do not work from this file.
+
 The course rule: **SQL must be human-written.** None of the items below contains a SQL
 statement. Each describes behavior for a team member to write and review. When a statement lands,
 put it in a package-visible constant next to the Java that calls it (the pattern used in

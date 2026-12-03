@@ -1,0 +1,19 @@
+{
+  "generated": "2026-12-02T23:40:39",
+  "build": {
+    "git_revision": "b6f18f4",
+    "git_dirty": true,
+    "war": "/Users/bradleyharaguchi/CS157a---Project-Team-3/target/spaces-navigator.war",
+    "war_sha256": "473da7ea11cc419d2c721f189b772cfb11d52fec2a6780dd12b7fd6312021b85",
+    "readonly_base_url": "http://localhost:8080/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": false,
+    "effective_db": null,
+    "selection": "FR01",
+    "args": [
+      "."
+    ]
+  },
+  "results": []
+}

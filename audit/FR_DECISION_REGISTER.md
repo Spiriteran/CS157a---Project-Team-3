@@ -23,7 +23,7 @@ The canonical IDs are FR-01..FR-32 from `AUDIT_BUNDLE.md`. Old proposal IDs are 
 | FR-12 | Preferences: mapping, validation, persistence | BLOCKED_ENVIRONMENT | 0 / 2 | — | `UserServlet.normalizePreferences/preferenceProblem`, `profile.html` | old xfail removed with the quarantined suite; new test not yet run |
 | FR-13 | Favorites | BLOCKED_ENVIRONMENT | 0 / 2 | — | `UserServlet.java`, `explore.html`, `favorites.html` | — |
 | FR-14 | RSVP GOING/MAYBE/DECLINED, private needs invite | **PARTIAL** | 1 / 4 | — | `EventServlet.java`, `events.html` | guest has no RSVP controls |
-| FR-15 | Comments | **PARTIAL** | 1 / 4 env, 1 decision | Q-8 enable flag (schema + SQL) | `EventServlet.java`, `events.html`, `discussions.html` | — |
+| FR-15 | Comments | see TEST_MANIFEST.md | — | none (Q-8 closed: comments always on, D-13) | `EventServlet.java`, `events.html`, `discussions.html` | — |
 | FR-16 | Delete own comment only | BLOCKED_ENVIRONMENT | 0 / 1 | — | `EventServlet.java` | — |
 | FR-17 | General users cannot reserve | **PARTIAL** | 7 / 3 | — | `BookingServlet.canReserve`, `ReservationServlet` | the 7 passes are signed-out refusals; the general-user refusal is untested |
 | FR-18 | Eligibility before booking | BLOCKED_ENVIRONMENT | 0 / 1 | — | `ReservationServlet.requireEligible` | — |
@@ -57,7 +57,11 @@ The canonical IDs are FR-01..FR-32 from `AUDIT_BUNDLE.md`. Old proposal IDs are 
 | D-09 | Keep the city_recreation seed; no restore | user | — |
 | D-10 | No schema expansion without approval | user | Q-8, FR-02 columns deferred |
 | D-11 | Notification preference stored only; nothing is sent | user | `UserServlet` |
-| Q-2 | PAY_TO_PLAY reservable? | **open** | unchanged behavior |
+| D-12 | Images and private invitations are required functionality | user (reaffirmed 2026-12-02) | FR-26, FR-27 |
+| D-13 | Hosts cannot disable comments (closes Q-8) | user | no schema change |
+| D-14 | Images: JPEG and PNG only. WebP is refused until a decoder is available, because uploads must be really decoded | agent (from "only where real decoding exists") | `ImageStore.requireDecodes` |
+| D-15 | Data-changing tests may run against the owner's own `city_recreation` dev instance ("you can just work directly on the existing SQL instance", 2026-12-02); the harness still checks the effective DB and requires a backup | user | `E2E_ALLOW_DEV_DB=1`, `E2E_DEV_BACKUP`; supersedes the isolation requirement H-13 for this checkout |
+| Q-2 | PAY_TO_PLAY reservable? | **Pending approval** | Unchanged: bookable like RESERVATION_ONLY. Only the PAY_TO_PLAY-specific test is BLOCKED_DECISION; nothing else waits on it |
 | Q-6 | Admins may book? | **open** | allowed today |
-| Q-7 | Demotion vs existing reservations | **open** | reservations kept |
-| Q-8 | Per-event comment enable flag | **open** | not built |
+| Q-7 | Demotion vs existing reservations | **Pending approval** | Existing reservations kept; new bookings and moves refused. J10 tests only the refusal |
+| Q-8 | Per-event comment enable flag | **Closed 2026-12-02: hosts cannot disable comments.** No schema field | Comments are always on for anyone who can see the event; `test_comments_enable_disable` removed |

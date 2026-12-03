@@ -59,7 +59,12 @@ public class DiscussionServlet extends HttpServlet {
                 + "JOIN EVENT e ON e.event_id = c.event_id JOIN RESERVATION r ON r.reservation_id = e.reservation_id "
                 + "WHERE c.event_id = ? AND e.visibility = 'PUBLIC' AND r.status = 'CONFIRMED' "
                 + "ORDER BY c.created_time";
-        return query(sql, new String[]{String.valueOf(id)});
+        Map<String, Object> result = query(sql, new String[]{String.valueOf(id)});
+        // Public endpoint: never expose an e-mail address to guests; show the local-part display name.
+        @SuppressWarnings("unchecked")
+        List<Map<String, String>> rows = (List<Map<String, String>>) result.get("rows");
+        for (Map<String, String> row : rows) row.put("author", EventAccess.displayName(row.get("author")));
+        return result;
     }
 
     private Map<String, Object> query(String sql, String[] params) throws Exception {

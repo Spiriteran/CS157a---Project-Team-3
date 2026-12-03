@@ -24,6 +24,7 @@ import shutil
 import socket
 import subprocess
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -66,6 +67,7 @@ def build_identity():
         "readonly_base_url": READONLY_BASE,
         "isolated_db": os.environ.get("E2E_DB_NAME"),
         "isolated_user": os.environ.get("E2E_DB_USER"),
+        "dev_db_opt_in": os.environ.get("E2E_ALLOW_DEV_DB") == "1",
     }
 
 
@@ -122,16 +124,50 @@ def start_isolated_tomcat(name, user, password):
     env = dict(os.environ, CATALINA_BASE=str(base), CATALINA_HOME=str(TOMCAT_HOME),
                CATALINA_PID=str(base / "tomcat.pid"),
                DB_URL=f"jdbc:mysql://localhost:3306/{name}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
-               DB_USER=user, DB_PASSWORD=password)
+               DB_USER=user, DB_PASSWORD=password,
+               DB_REQUIRE_EXPLICIT="1", EXPOSE_DB_IDENTITY="1")
     subprocess.run([str(TOMCAT_HOME / "bin" / "catalina.sh"), "start"], env=env, check=True, capture_output=True)
     url = f"http://localhost:{ISOLATED_PORT}/spaces-navigator/"
     for _ in range(60):
         try:
             if urllib.request.urlopen(url + "home.html", timeout=2).status == 200:
-                return url, env
+                break
         except Exception:
             time.sleep(1)
-    raise Blocked("isolated Tomcat did not come up; see e2e/.work/tomcat/logs")
+    else:
+        stop_tomcat(env)
+        raise Blocked("isolated Tomcat did not come up; see e2e/.work/tomcat/logs")
+    try:
+        verify_db_identity(url, name, user)
+    except Blocked:
+        stop_tomcat(env)
+        raise
+    return url, env
+
+
+def stop_tomcat(env):
+    subprocess.run([str(TOMCAT_HOME / "bin" / "catalina.sh"), "stop", "10", "-force"], env=env, capture_output=True)
+
+
+EFFECTIVE_DB = {}
+
+
+def verify_db_identity(url, name, user):
+    """Asks the running test deployment which database it is connected to (JDBC metadata, no SQL)."""
+    try:
+        with urllib.request.urlopen(url + "api/health/db", timeout=10) as r:
+            ident = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise Blocked(f"test deployment cannot report its database ({e.code}: {e.read()[:200]!r})")
+    except Exception as e:
+        raise Blocked(f"test deployment cannot report its database ({e})")
+    EFFECTIVE_DB.update(ident)
+    if str(ident.get("catalog", "")).lower() != name.lower():
+        raise Blocked(f"test deployment is connected to {ident.get('catalog')!r}, expected {name!r}")
+    if not str(ident.get("user", "")).lower().startswith(user.lower() + "@"):
+        raise Blocked(f"test deployment connects as {ident.get('user')!r}, expected {user!r}")
+    if not ident.get("require_explicit"):
+        raise Blocked("test deployment is not in fail-closed DB mode")
 
 
 # --------------------------------------------------------------------------- fixtures
@@ -162,13 +198,62 @@ def readonly_base():
 
 @pytest.fixture(scope="session")
 def isolated_base():
+    # Owner opt-in (approved in chat on 2026-12-02): run data-changing tests against the owner's
+    # single-user dev deployment. Still fail-closed: the deployment must report, via JDBC metadata,
+    # that it is connected to E2E_DEV_DB_NAME (default city_recreation), and E2E_DEV_BACKUP must
+    # name an existing backup taken before the run. Nothing here restores the database.
+    if os.environ.get("E2E_ALLOW_DEV_DB") == "1":
+        backup = os.environ.get("E2E_DEV_BACKUP", "")
+        try:
+            if not backup or not Path(backup).expanduser().is_file():
+                raise Blocked("E2E_ALLOW_DEV_DB=1 needs E2E_DEV_BACKUP=<existing backup file>")
+            EFFECTIVE_DB["dev_backup"] = backup
+            EFFECTIVE_DB["dev_backup_sha256"] = hashlib.sha256(
+                Path(backup).expanduser().read_bytes()).hexdigest()
+            dev_name = os.environ.get("E2E_DEV_DB_NAME", "city_recreation")
+            verify_db_identity(READONLY_BASE, dev_name, os.environ.get("E2E_DEV_DB_USER", "root"))
+        except Blocked as e:
+            pytest.skip(f"BLOCKED_ENVIRONMENT: {e}")
+        yield READONLY_BASE
+        return
     try:
         name, user, password = check_isolation()
         url, env = start_isolated_tomcat(name, user, password)
     except Blocked as e:
         pytest.skip(f"BLOCKED_ENVIRONMENT: {e}")
     yield url
-    subprocess.run([str(TOMCAT_HOME / "bin" / "catalina.sh"), "stop", "10", "-force"], env=env, capture_output=True)
+    stop_tomcat(env)
+
+
+@pytest.fixture(scope="session")
+def isolated_ready(isolated_base, browser):
+    """The isolated deployment, plus 16 fresh future slots on one RESERVATION_ONLY space,
+    created through the admin endpoint (the app's own code path) so reruns never run dry."""
+    import random
+    admin = Client(browser, isolated_base)
+    try:
+        admin.login(*SEED["admin"])
+        status, fr5 = admin.get("api/fr?fr=5")
+        target = next((r for r in fr5.get("rows", []) if r.get("access_mode") == "RESERVATION_ONLY"), None)
+        if target is None:
+            pytest.skip("BLOCKED_ENVIRONMENT: test seed has no RESERVATION_ONLY space")
+        rng = random.Random()
+        made, tries = 0, 0
+        base_day = datetime.date.today() + datetime.timedelta(days=30 + rng.randrange(300))
+        while made < 16 and tries < 60:
+            tries += 1
+            day = base_day + datetime.timedelta(days=tries // 8)
+            hour = 6 + (tries % 8) * 2
+            start = f"{day} {hour:02d}:00"
+            end = f"{day} {hour + 1:02d}:00"
+            st, _ = admin.post("api/admin/slots", {"space_id": int(target["space_id"]), "start_time": start,
+                                                   "end_time": end, "status": "AVAILABLE"})
+            made += st == 201
+        if made < 4:
+            pytest.skip(f"BLOCKED_ENVIRONMENT: could only create {made} test slots")
+    finally:
+        admin.close()
+    return isolated_base
 
 
 class Client:
@@ -264,9 +349,17 @@ def blocked_decision(question, why):
 
 # --------------------------------------------------------------------------- manifest
 
-def pytest_collection_modifyitems(items):
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(config, items):
+    from subfeatures import CATALOG
     for item in items:
         item.add_marker(pytest.mark.full)
+        for mark in item.iter_markers("sub"):
+            for sid in mark.args:
+                fr, _, key = sid.partition("-")
+                if fr not in CATALOG or key not in CATALOG[fr]:
+                    raise pytest.UsageError(f"{item.nodeid}: unknown subfeature {sid}")
+                item.add_marker(getattr(pytest.mark, fr))
 
 
 _rows = []
@@ -277,7 +370,9 @@ def pytest_runtest_makereport(item, call):
     outcome = yield
     rep = outcome.get_result()
     if rep.when == "call" or (rep.when == "setup" and rep.outcome != "passed"):
-        if rep.passed:
+        if hasattr(rep, "wasxfail"):
+            status = "XFAIL" if rep.skipped else "FAIL"   # an expected failure never counts as a pass
+        elif rep.passed:
             status = "PASS"
         elif rep.skipped:
             reason = str(rep.longrepr[2]) if isinstance(rep.longrepr, tuple) else str(rep.longrepr)
@@ -285,15 +380,25 @@ def pytest_runtest_makereport(item, call):
             status = m.group(1) if m else "NOT_RUN"
         else:
             status = "FAIL"
-        frs = sorted(m.name for m in item.iter_markers() if re.fullmatch(r"FR\d\d", m.name))
+        frs = sorted({m.name for m in item.iter_markers() if re.fullmatch(r"FR\d\d", m.name)})
+        subs = sorted({a for m in item.iter_markers("sub") for a in m.args})
         kinds = sorted({m.name for m in item.iter_markers()} & {"smoke", "workflow", "readonly", "isolated"})
         doc = (item.function.__doc__ or "").strip().splitlines()
-        _rows.append({"test": item.nodeid, "frs": frs, "kinds": kinds, "status": status,
+        _rows.append({"test": item.nodeid, "frs": frs, "subs": subs, "kinds": kinds, "status": status,
                       "case": doc[0] if doc else "", "detail": "" if rep.passed else str(rep.longrepr)[-600:]})
 
 
 def pytest_sessionfinish(session):
     RESULTS.mkdir(exist_ok=True)
-    out = {"generated": datetime.datetime.now().isoformat(timespec="seconds"),
-           "build": build_identity(), "results": _rows}
-    (RESULTS / "manifest.json").write_text(json.dumps(out, indent=2))
+    build = build_identity()
+    build["effective_db"] = dict(EFFECTIVE_DB) or None   # what the deployment under test reported
+    build["selection"] = session.config.option.markexpr or ""
+    build["args"] = [str(a) for a in session.config.args]
+    out = {"generated": datetime.datetime.now().isoformat(timespec="seconds"), "build": build, "results": _rows}
+    text = json.dumps(out, indent=2)
+    (RESULTS / "manifest.json").write_text(text)
+    # keep every run, keyed by build, so results are never attributed to a different build
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    sha = (build.get("war_sha256") or "nowar")[:12]
+    (RESULTS / "runs").mkdir(exist_ok=True)
+    (RESULTS / "runs" / f"{stamp}_{build['git_revision']}_{sha}.json").write_text(text)
