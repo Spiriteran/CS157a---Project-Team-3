@@ -8,7 +8,7 @@
         </a>
         <nav class="nav-links">
             <a href="explore.html"<c:if test="${active == 'explore'}"> class="active"</c:if>>Explore</a>
-            <a href="events.html"<c:if test="${active == 'events'}"> class="active"</c:if>>Events</a>
+            <a href="events"<c:if test="${active == 'events'}"> class="active"</c:if>>Events</a>
             <a href="discussions"<c:if test="${active == 'discussions'}"> class="active"</c:if>>Discussions</a>
         </nav>
         <div class="nav-spacer"></div>

@@ -77,7 +77,7 @@
                                                 <a href="login.html?next=discussions">Sign in</a> to post a comment.
                                             </c:when>
                                             <c:otherwise>
-                                                <a href="events.html">Post or delete your comments on the Events page</a>.
+                                                <a href="events?open=${fn:escapeXml(d.event_id)}#event-card-${fn:escapeXml(d.event_id)}">Post or delete your comments on the Events page</a>.
                                             </c:otherwise>
                                         </c:choose>
                                     </div>
@@ -94,7 +94,7 @@
 
 <footer class="site-footer">
     <div class="inner">
-        <p>Public event discussions &middot; <a href="events.html">Go to Events &amp; RSVPs</a></p>
+        <p>Public event discussions &middot; <a href="events">Go to Events &amp; RSVPs</a></p>
         <p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator &middot; Team 3, CS157A</p>
     </div>
 </footer>

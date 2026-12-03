@@ -1,0 +1,128 @@
+{
+  "generated": "2026-12-03T11:35:55",
+  "build": {
+    "git_revision": "c770a21",
+    "git_dirty": true,
+    "war": "target/spaces-navigator.war",
+    "war_sha256": "c6d69373ed3437a1ec001f0571baeafe105904140ca6c48e17f1e0086f98db5a",
+    "readonly_base_url": "http://localhost:8080/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": false,
+    "effective_db": null,
+    "selection": "",
+    "args": [
+      "."
+    ],
+    "keyword": "discussions_page or public_pages_load",
+    "browser": {
+      "headless": true,
+      "slow_mo_ms": 0,
+      "channel": "chrome",
+      "screenshots": null,
+      "trace": false
+    }
+  },
+  "results": [
+    {
+      "test": "test_readonly.py::test_public_pages_load[home]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[explore]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[events]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[discussions]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[login]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[register]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[availability.html?space_id=1]",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_discussions_page_is_server_rendered_without_emails",
+      "frs": [
+        "FR07",
+        "FR15"
+      ],
+      "subs": [
+        "FR07-b"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "The JSP discussions board renders on the server: no /api calls, no e-mail addresses, every public",
+      "detail": ""
+    }
+  ]
+}

@@ -18,6 +18,8 @@ Give the Tomcat instance its database settings in `<tomcat-base>/bin/setenv.sh`,
 export DB_URL="jdbc:mysql://localhost:3306/city_recreation?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
 export DB_USER=<db-user>
 export DB_PASSWORD=<db-password>
+# Do not add useAffectedRows=true to DB_URL: the Java treats an update that matches a row
+# but changes nothing as a success (1 row). See audit/SQL_INTAKE_R3.md §3.9.
 export DB_REQUIRE_EXPLICIT=1    # fail closed: never fall back to built-in defaults
 export EXPOSE_DB_IDENTITY=1     # enables GET /api/health/db (localhost only)
 ```

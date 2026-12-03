@@ -133,6 +133,16 @@ public class EventServlet extends HttpServlet {
             return;
         }
 
+        try {
+            send(resp, deleteComment(userId, commentId));
+        } catch (SQLException e) {
+            e.printStackTrace();
+            sendError(resp, 500, "The comment could not be deleted.");
+        }
+    }
+
+    /** Deletes the caller's own comment and its image rows in one transaction; another user's → 403. */
+    static Outcome deleteComment(int userId, int commentId) throws SQLException {
         try (Connection conn = DatabaseUtil.getConnection()) {
             conn.setAutoCommit(false);
             try {
@@ -151,23 +161,23 @@ public class EventServlet extends HttpServlet {
                     deleted = psDel.executeUpdate();
                 }
                 conn.commit();
-                if (deleted == 0) {
-                    sendError(resp, 403, "You can delete only your own comments.");
-                } else {
-                    writeJson(resp, 200, Map.of("ok", true, "deleted", deleted));
-                }
+                return deleted == 0
+                        ? Outcome.fail(403, "You can delete only your own comments.")
+                        : Outcome.ok(200, Map.of("ok", true, "deleted", deleted));
             } catch (SQLException e) {
                 conn.rollback();
                 throw e;
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
-            sendError(resp, 500, "The comment could not be deleted.");
         }
     }
 
     private void handleGetParticipants(User viewer, EventAccess.Level level, int eventId, HttpServletResponse resp)
             throws SQLException, IOException {
+        writeJson(resp, 200, participants(viewer, level, eventId));
+    }
+
+    /** Participants as the viewer may see them: {rows, my_status, access}. Emails only for host/admin. */
+    static Map<String, Object> participants(User viewer, EventAccess.Level level, int eventId) throws SQLException {
         String sql = "SELECT ep.user_id, u.email AS user_email, ep.status, ep.joined_time "
                    + "FROM EVENT_PARTICIPANT ep JOIN USER u ON u.user_id = ep.user_id "
                    + "WHERE ep.event_id = ? ORDER BY ep.joined_time";
@@ -198,11 +208,16 @@ public class EventServlet extends HttpServlet {
         out.put("rows", rows);
         out.put("my_status", myStatus);
         out.put("access", level.name());
-        writeJson(resp, 200, out);
+        return out;
     }
 
     private void handleGetComments(EventAccess.Level level, int eventId, HttpServletResponse resp)
             throws SQLException, IOException {
+        writeJson(resp, 200, Map.of("rows", comments(level, eventId), "access", level.name()));
+    }
+
+    /** Comments of an event, oldest first; authors as display names (emails for admins only). */
+    static List<Map<String, Object>> comments(EventAccess.Level level, int eventId) throws SQLException {
         String sql = "SELECT c.comment_id, c.event_id, c.user_id, u.email AS user_email, "
                    + "       c.body, c.created_time "
                    + "FROM COMMENT c JOIN USER u ON u.user_id = c.user_id "
@@ -226,7 +241,7 @@ public class EventServlet extends HttpServlet {
                 }
             }
         }
-        writeJson(resp, 200, Map.of("rows", rows, "access", level.name()));
+        return rows;
     }
 
     private void handleDetail(EventAccess.Level level, int eventId, HttpServletResponse resp)
@@ -239,6 +254,11 @@ public class EventServlet extends HttpServlet {
     }
 
     private void handleMine(User viewer, HttpServletResponse resp) throws SQLException, IOException {
+        writeJson(resp, 200, Map.of("rows", mine(viewer)));
+    }
+
+    /** Private events the viewer was invited to or joined, with my_status. */
+    static List<Map<String, Object>> mine(User viewer) throws SQLException {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Map<String, String> e : AdminConsoleServlet.query(AdminConsoleServlet.ALL_EVENTS_SQL)) {
             if (!"PRIVATE".equals(e.get("visibility"))) continue;
@@ -249,12 +269,28 @@ public class EventServlet extends HttpServlet {
             row.put("my_status", status);
             rows.add(row);
         }
-        writeJson(resp, 200, Map.of("rows", rows));
+        return rows;
+    }
+
+    /** Result of a write: HTTP status, an error message (null on success) and the JSON payload. */
+    record Outcome(int status, String error, Map<String, Object> payload) {
+        static Outcome ok(int status, Map<String, Object> payload) { return new Outcome(status, null, payload); }
+        static Outcome fail(int status, String error) { return new Outcome(status, error, null); }
+        boolean ok() { return error == null; }
+    }
+
+    private void send(HttpServletResponse resp, Outcome o) throws IOException {
+        if (o.ok()) writeJson(resp, o.status(), o.payload()); else sendError(resp, o.status(), o.error());
     }
 
     private void handleRsvp(Connection conn, User viewer, EventAccess.Level level, int eventId, JsonObject body,
                             HttpServletResponse resp) throws SQLException, IOException {
-        String status = UserServlet.getStr(body, "status");
+        send(resp, rsvp(conn, viewer, level, eventId, UserServlet.getStr(body, "status")));
+    }
+
+    /** RSVP GOING / MAYBE / DECLINED, or NONE to leave (a private event keeps it as DECLINED). */
+    static Outcome rsvp(Connection conn, User viewer, EventAccess.Level level, int eventId, String status)
+            throws SQLException {
         status = (status == null || status.isEmpty()) ? "GOING" : status.trim().toUpperCase();
         boolean privateEvent = level == EventAccess.Level.PARTICIPANT;
 
@@ -268,13 +304,11 @@ public class EventServlet extends HttpServlet {
                     ps.setInt(2, eventId);
                     ps.executeUpdate();
                 }
-                writeJson(resp, 200, Map.of("ok", true, "status", "NONE"));
-                return;
+                return Outcome.ok(200, Map.of("ok", true, "status", "NONE"));
             }
         }
         if (!RSVP_STATUSES.contains(status)) {
-            sendError(resp, 400, "Status must be GOING, MAYBE, DECLINED or NONE.");
-            return;
+            return Outcome.fail(400, "Status must be GOING, MAYBE, DECLINED or NONE.");
         }
         try (PreparedStatement ps = conn.prepareStatement(UPSERT_RSVP_SQL)) {
             ps.setInt(1, viewer.getUserId());
@@ -282,19 +316,21 @@ public class EventServlet extends HttpServlet {
             ps.setString(3, status);
             ps.executeUpdate();
         }
-        writeJson(resp, 200, Map.of("ok", true, "status", status));
+        return Outcome.ok(200, Map.of("ok", true, "status", status));
     }
 
     private void handlePostComment(Connection conn, User viewer, int eventId, JsonObject body,
                                    HttpServletResponse resp) throws SQLException, IOException {
-        String text = UserServlet.getStr(body, "body");
+        send(resp, postComment(conn, viewer, eventId, UserServlet.getStr(body, "body")));
+    }
+
+    /** Adds a comment (1-2000 characters after trimming). The caller has checked event access. */
+    static Outcome postComment(Connection conn, User viewer, int eventId, String text) throws SQLException {
         if (text == null || text.trim().isEmpty()) {
-            sendError(resp, 400, "Comment body is required.");
-            return;
+            return Outcome.fail(400, "Comment body is required.");
         }
         if (text.trim().length() > MAX_COMMENT) {
-            sendError(resp, 400, "Comments are limited to " + MAX_COMMENT + " characters.");
-            return;
+            return Outcome.fail(400, "Comments are limited to " + MAX_COMMENT + " characters.");
         }
         try (PreparedStatement ps = conn.prepareStatement(INSERT_COMMENT_SQL, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, eventId);
@@ -303,7 +339,7 @@ public class EventServlet extends HttpServlet {
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 int commentId = keys.next() ? keys.getInt(1) : 0;
-                writeJson(resp, 201, Map.of("ok", true, "comment_id", commentId));
+                return Outcome.ok(201, Map.of("ok", true, "comment_id", commentId));
             }
         }
     }
@@ -339,7 +375,7 @@ public class EventServlet extends HttpServlet {
                 "display_name", EventAccess.displayName(invitee.getEmail())));
     }
 
-    private static Integer intParam(String v) {
+    static Integer intParam(String v) {
         try {
             return v == null ? null : Integer.valueOf(v.trim());
         } catch (NumberFormatException e) {

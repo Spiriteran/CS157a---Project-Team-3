@@ -50,6 +50,10 @@ WAR = Path(os.environ.get("E2E_WAR", ROOT / "target" / "spaces-navigator.war"))
 TOMCAT_HOME = Path(os.environ.get("CATALINA_HOME", "/opt/homebrew/opt/tomcat/libexec"))
 READONLY_BASE = os.environ.get("E2E_BASE_URL", "http://localhost:8080/spaces-navigator/")
 
+# T-7: the record committed under results/runs is shareable (no absolute local paths, no DB
+# account name). The unsanitized record goes to E2E_PRIVATE_DIR, outside the repository.
+PRIVATE_DIR = Path(os.environ.get("E2E_PRIVATE_DIR", Path.home() / "cs157a-evidence")).expanduser()
+
 RUN_STAMP = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 ARTIFACTS = RESULTS / "artifacts" / RUN_STAMP
 
@@ -454,6 +458,22 @@ def pytest_report_header(config):
             f"screenshots={s['screenshots']} trace={s['trace']} manifest_write={os.environ.get('E2E_WRITE_MANIFEST') == '1'}")
 
 
+def sanitize_record_text(text):
+    """Shareable form of a run record: repo paths become relative, other local paths and the
+    DB account name are replaced by placeholders. Hashes (WAR, backup) are kept as evidence."""
+    rec = json.loads(text)
+    eff = (rec.get("build") or {}).get("effective_db")
+    if isinstance(eff, dict):
+        if "user" in eff:
+            eff["user"] = "<redacted>"
+        if eff.get("dev_backup"):
+            eff["dev_backup"] = "<private>/" + Path(eff["dev_backup"]).name
+    out = json.dumps(rec, indent=2)
+    for path, label in ((str(ROOT) + "/", ""), (str(ROOT), "."), (str(Path.home()), "<home>")):
+        out = out.replace(json.dumps(path)[1:-1], label).replace(path, label)
+    return out
+
+
 def pytest_sessionfinish(session):
     if session.config.option.collectonly:
         return   # nothing ran; an empty record would only add noise
@@ -465,7 +485,8 @@ def pytest_sessionfinish(session):
     build["keyword"] = session.config.option.keyword or ""
     build["browser"] = dict(BROWSER_SETTINGS)
     out = {"generated": datetime.datetime.now().isoformat(timespec="seconds"), "build": build, "results": _rows}
-    text = json.dumps(out, indent=2)
+    raw = json.dumps(out, indent=2)
+    text = sanitize_record_text(raw)
     # manifest.json means "latest full run": replace it only when asked, never from a partial run
     if os.environ.get("E2E_WRITE_MANIFEST") == "1":
         (RESULTS / "manifest.json").write_text(text)
@@ -473,4 +494,11 @@ def pytest_sessionfinish(session):
     stamp = RUN_STAMP
     sha = (build.get("war_sha256") or "nowar")[:12]
     (RESULTS / "runs").mkdir(exist_ok=True)
-    (RESULTS / "runs" / f"{stamp}_{build['git_revision']}_{sha}.json").write_text(text)
+    name = f"{stamp}_{build['git_revision']}_{sha}.json"
+    (RESULTS / "runs" / name).write_text(text)
+    if raw != text:
+        try:
+            (PRIVATE_DIR / "runs").mkdir(parents=True, exist_ok=True)
+            (PRIVATE_DIR / "runs" / name).write_text(raw)
+        except OSError:
+            pass   # the shareable record is the one the manifest tools read

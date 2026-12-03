@@ -47,7 +47,8 @@ public class HomeServlet extends HttpServlet {
         }
     }
 
-    private List<Map<String, String>> events(String userId, Map<String, Object> payload) throws Exception {
+    /** Up to five public events in the user's preferred city (any city without a preference); sets payload "city". */
+    static List<Map<String, String>> events(String userId, Map<String, Object> payload) throws Exception {
         String sql = "SELECT e.event_id, e.title, e.description, f.name AS facility_name, "
                 + "sp.name AS space_name, c.name AS city_name, ts.start_time, ts.end_time "
                 + "FROM EVENT e JOIN RESERVATION r ON r.reservation_id = e.reservation_id "
@@ -73,6 +74,6 @@ public class HomeServlet extends HttpServlet {
         return rows;
     }
 
-    private String value(Object value) { return value == null ? "" : String.valueOf(value); }
+    private static String value(Object value) { return value == null ? "" : String.valueOf(value); }
     private Map<String, String> error(String message) { Map<String, String> result = new LinkedHashMap<>(); result.put("error", message); return result; }
 }

@@ -1,0 +1,44 @@
+{
+  "generated": "2026-12-03T11:35:03",
+  "build": {
+    "git_revision": "c770a21",
+    "git_dirty": true,
+    "war": "target/spaces-navigator.war",
+    "war_sha256": "460ee0aec7cc0cd6a89be9d8b3aa7e897f1ba9979ee9a8cb242f18f80e5aaaf5",
+    "readonly_base_url": "http://localhost:8080/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": false,
+    "effective_db": null,
+    "selection": "",
+    "args": [
+      "."
+    ],
+    "keyword": "discussions_page_is_server_rendered",
+    "browser": {
+      "headless": false,
+      "slow_mo_ms": 200,
+      "channel": "chrome",
+      "screenshots": "all",
+      "trace": false
+    }
+  },
+  "results": [
+    {
+      "test": "test_readonly.py::test_discussions_page_is_server_rendered_without_emails",
+      "frs": [
+        "FR07",
+        "FR15"
+      ],
+      "subs": [
+        "FR07-b"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "The JSP discussions board renders on the server: no /api calls, no e-mail addresses, every public",
+      "detail": ""
+    }
+  ]
+}
