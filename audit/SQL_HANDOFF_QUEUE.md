@@ -12,6 +12,8 @@ Priority order for the Dec 3 rehearsal: **H-21, H-13, H-1, H-14, H-4**, then the
 
 ## H-21 — Review agent-written SQL already in the branch (compliance, highest priority)
 
+**Decided (2026-12-02):** the team rewrites these statements in place; they are not reverted, because the revert conflicts with later work and resolving it would mean editing SQL. Work through `audit/H21_SQL_REWRITE_CHECKLIST.md`: 36 Java statements and 5 seed items, each described without SQL.
+
 Local session transcripts show that on Dec 2, AI agent sessions wrote SQL that was committed
 under Bradley's Git identity. Git history alone does not establish who wrote any SQL, so treat
 everything below as unreviewed until a person reads it, rewrites it if needed, and records that
