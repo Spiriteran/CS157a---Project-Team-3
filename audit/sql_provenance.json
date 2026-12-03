@@ -1568,7 +1568,7 @@
   {
    "hash": "21f87f96ebf414fa",
    "path": "src/main/java/com/cityrecreation/controller/AdminServlet.java",
-   "line": 222,
+   "line": 249,
    "class": "GENERATED",
    "origin_commit": "a9c5cdc",
    "author": null,
@@ -1578,7 +1578,7 @@
   {
    "hash": "b23456915baf622a",
    "path": "src/main/java/com/cityrecreation/controller/AdminServlet.java",
-   "line": 235,
+   "line": 263,
    "class": "GENERATED",
    "origin_commit": "a9c5cdc",
    "author": null,
@@ -1588,7 +1588,7 @@
   {
    "hash": "2ccad6d903741d5e",
    "path": "src/main/java/com/cityrecreation/controller/AdminServlet.java",
-   "line": 258,
+   "line": 287,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1608,7 +1608,7 @@
   {
    "hash": "9cf0afa0ba38e767",
    "path": "src/main/java/com/cityrecreation/controller/AdminServlet.java",
-   "line": 268,
+   "line": 297,
    "class": "GENERATED",
    "origin_commit": "a9c5cdc",
    "author": null,
@@ -1618,7 +1618,7 @@
   {
    "hash": "952dcb2d93e10abe",
    "path": "src/main/java/com/cityrecreation/controller/AdminServlet.java",
-   "line": 285,
+   "line": 314,
    "class": "GENERATED",
    "origin_commit": "a9c5cdc",
    "author": null,
@@ -1989,6 +1989,26 @@
    "hash": "ff1864a6c4ebd73a",
    "path": "src/main/java/com/cityrecreation/controller/HumanSql.java",
    "line": 99,
+   "class": "NEW_UNRECORDED",
+   "origin_commit": "after-baseline",
+   "author": null,
+   "replacement_commit": null,
+   "checklist_id": null
+  },
+  {
+   "hash": "ad89bd8130ffdff1",
+   "path": "src/main/java/com/cityrecreation/controller/HumanSql.java",
+   "line": 104,
+   "class": "NEW_UNRECORDED",
+   "origin_commit": "after-baseline",
+   "author": null,
+   "replacement_commit": null,
+   "checklist_id": null
+  },
+  {
+   "hash": "db430776826d0d6a",
+   "path": "src/main/java/com/cityrecreation/controller/HumanSql.java",
+   "line": 111,
    "class": "NEW_UNRECORDED",
    "origin_commit": "after-baseline",
    "author": null,

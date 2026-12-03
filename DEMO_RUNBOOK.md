@@ -2,9 +2,60 @@
 
 Companion to `DEMO_WALKTHROUGH.md`. Accounts are in the private file `~/cs157a-evidence/DEMO_ACCOUNTS_PRIVATE.md`, outside the repo.
 
-## 0. Status going in
+## 0. Status going in (updated 14:21)
 
-17 FRs fully PASS, 14 PARTIAL, FR-27 images not implemented, 0 FAIL. Details in §7.
+21 FRs fully PASS, 10 PARTIAL, FR-27 image upload not implemented, 0 app failures. Details in §7; the new features are in §0a.
+
+## 0a. Candidate build with team SQL (round 4)
+
+**What changed.** The deployed WAR `0d258e88 (branch `candidate-sql-r4`, commit `40e8c4d`)` adds 15 team-supplied statements (13 from round 4 plus A-08 and E-01i), copied verbatim from `audit/answers/SQL_R4_SUPPLIED_20261203.sql`. Authorship confirmation is still pending for each one (see §5, "Who wrote the SQL?").
+
+| Feature | FR | Team statements | Where |
+|---|---|---|---|
+| System log viewer: filter by action prefix, user and limit | FR32-c/d | N-11 | Admin → "System log" (`admin/log`) |
+| Cities: add, rename, deactivate, reactivate | FR28-b | N-07a, N-07b, N-07c, N-07d | Admin → "Cities, facilities & spaces" (`admin/locations`) |
+| Facility edit, deactivate, reactivate | FR28-e | N-08a, N-08b | same page |
+| Space reactivate | FR28-f | N-09 | same page |
+| Phone change with a code sent to the new number | FR11-b | N-02 | Profile → "Change phone number" |
+| Cancelling a reservation whose event has images | FR25-c | N-04a, N-04b, N-01 | Reservations → Cancel; Admin → Cancel |
+| Admin deletes an event; the reservation stays CONFIRMED | FR32-e | N-10 (+ N-04a/b, N-01) | Admin → Events → "Delete event" |
+| Admin slot creation locks the space, so overlapping creates at the same moment don't both get in | FR29-d | A-08 | Admin → "Add time slot" |
+| Inviting someone who already answered keeps their answer | FR26 / FR14 | E-01i | My Events → Invite |
+
+**Limits (say them if asked):**
+
+* **Deactivating a city** changes only the city's flag; guest pages don't yet hide that city's spaces. That needs B-04 rev 2 / R-03 rev 2 (PAY-00).
+* **Deactivating a facility** hides it from the map and stops all booking there. The search list still shows its spaces, with "No open times": the FR-5 statement doesn't check the facility flag (bug B-27; a person must revise that statement).
+* **Image upload (FR-27)** is still not built (the route answers 501), and the cap check N-05a/b is pending verification.
+* **R-02 rev 2 and R-08a** arrived at 14:06 and are accepted, but **not integrated**. They change the lock order of every booking, and their race tests (M-ADM-2, M-HOLD-1/2) can't be run before the demo. So the two-admin demotion race and the replaced-hold case are **still open**, and so is demotion cleanup (DEM-01/02).
+* **A-08 race test:** M-SLOT-1 passed 5 rounds. That is evidence, not proof: an unprotected race can also pass by timing.
+
+**Deployment and rollback:** see §1a.
+
+## 1a. Which build is running, and rollback
+
+* **Demo URL:** http://localhost:8080/spaces-navigator/ (database `city_recreation`), running **WAR `0d258e88` (with the team SQL) since 14:21**.
+* **Candidate test copy:** http://localhost:8081/spaces-navigator/ (disposable database `city_recreation_cand`). It's for rehearsal only and holds test data. Stop it with:
+
+  ```bash
+  CATALINA_BASE=~/cs157a-tomcat-cand /opt/homebrew/opt/tomcat/libexec/bin/catalina.sh stop
+  ```
+
+* **Rollback to the 13:30 demo build** (WAR `191a04e2`, no team SQL). The database is not touched:
+
+  ```bash
+  ~/cs157a-tomcat-dev/run.sh stop
+  ```
+
+  ```bash
+  rm -rf ~/cs157a-tomcat-dev/webapps/spaces-navigator && cp ~/cs157a-evidence/wars/spaces-navigator_191a04e2.war ~/cs157a-tomcat-dev/webapps/spaces-navigator.war
+  ```
+
+  ```bash
+  ~/cs157a-tomcat-dev/run.sh start
+  ```
+
+  Then run the health check. Both builds use the same schema, so rolling back needs no database change. Rows created with the new features (cities, log entries, phone numbers) simply stay in the database.
 
 ## 1. Start, stop, URLs
 
@@ -74,7 +125,7 @@ The seed slots are fixed to Dec 9–11 and expire after Dec 11.
 | Dance Rehearsal | 4 | host **manager1** | **private**; use it for the invitation demo |
 
 * Events 7–10 sit on CANCELLED reservations and are correctly not shown.
-* Public events 1, 2, 5 and 6 have image rows, so **cancelling their reservations is refused** (known limitation H-1). Cancel only a reservation you create during the demo.
+* Public events 1, 2, 5 and 6 have image rows. Since WAR 0d258e88 cancelling their reservations works (images removed with the event), but cancel only a reservation you create during the demo so the seed events stay intact.
 
 **Empty map city:** Campbell (or Santa Clara for the search filter).
 
@@ -106,7 +157,7 @@ Handoffs follow real coding history (`DEMO_WALKTHROUGH.md` §G). Each person exp
 |---|---|
 | The map tiles don't load (no internet) | The page falls back to a built-in static map automatically. Say so, and use the space directory under it |
 | Hold says "no longer available" | Another hold is live (5 min). Pick another slot from §2 |
-| Cancel says the event has images | You picked a seed reservation; cancel the one you just created |
+| Admin "Delete event" or cancel on a seed event | Works now (images are removed too), but it permanently removes a seed event. Prefer one you created live |
 | Login asks for a 2FA code | It is shown and pre-filled; click Verify |
 | The app is down | `~/cs157a-tomcat-dev/run.sh stop`, then `~/cs157a-tomcat-dev/run.sh start`, wait 10 s, then the health check |
 | Data got messy during rehearsal | Ask before restoring. Restore procedure: `audit/handoff/RESTORE_PROCEDURE.md`, using the clean backup `~/cs157a-backups/city_recreation_20261203_132951_pre_demo_e2e.sql` |
@@ -129,17 +180,15 @@ Handoffs follow real coding history (`DEMO_WALKTHROUGH.md` §G). Each person exp
 
 ## 6. Known limitations (say them if asked; don't demo them)
 
-* **Images (FR-27):** the upload/list/delete metadata statements are missing; the route answers 501.
-* **Phone change after registration (FR-11b):** blocked on statement N-02.
+* **Images (FR-27):** the statements have arrived, but upload/list/view are not built yet (the route answers 501). Deleting the images of a cancelled or deleted event does work.
 * **Demotion cleanup (FR-31 d–h):** cancelling a demoted user's bookings needs DEM-01/02 and the locking R-02.
-* **Admin:** city management, facility edit/reactivate, space reactivate, admin event delete and the log viewer need N-07..N-11.
+* **City deactivation** doesn't yet hide that city's spaces from guests. **Facility deactivation** hides it from the map and from booking, but not from the search list (B-27).
 * **Paid-access model P1:** approved but not built (PAY-01/02).
-* **Cancelling a reservation whose event has images:** refused (N-01).
 * **Seed coordinates:** several facilities outside San Jose have San Jose coordinates (SD-11).
 * **Two admins demoting each other at the same instant** could leave no admin. There is no transaction guard yet; it needs R-02 locking.
 * **JSON routes** have no CSRF token.
 
-## 7. FR status (full headed run)
+## 7. FR status (full headed run; updated 14:21 for the deployed WAR 0d258e88)
 
 Run: `e2e/results/runs/20261203_133002_5c8d22a_191a04e256f9.json`.
 
@@ -159,7 +208,7 @@ Run: `e2e/results/runs/20261203_133002_5c8d22a_191a04e256f9.json`.
 | 08 Register | PASS | |
 | 09 Login/logout | PASS | |
 | 10 Upgrade | PASS | |
-| 11 Profile | PARTIAL | phone change (N-02) |
+| 11 Profile | PASS | phone change with a code (N-02) added 14:00 |
 | 12 Preferences | PASS | |
 | 13 Favorites | PASS | |
 | 14 RSVP | PASS | |
@@ -173,13 +222,20 @@ Run: `e2e/results/runs/20261203_133002_5c8d22a_191a04e256f9.json`.
 | 22 Confirm | PARTIAL | confirm shows booking fee (P1) |
 | 23 History | PASS | |
 | 24 Reschedule | PARTIAL | "started reservation cannot move": no started-reservation seed row (FX-01), so BLOCKED_ENVIRONMENT |
-| 25 Cancel | PARTIAL | cancel when the event has images (N-01) |
+| 25 Cancel | PASS | cancel with images (N-04a/b, N-01) added 14:02 |
 | 26 Events/invites | PASS | |
-| 27 Images | **not implemented** | upload, list, retrieve and delete need N-03..N-06/N-13. The passing 27-a and 27-c only prove the route is gated and file checks work; **they are not the feature** |
-| 28 Admin catalog | PARTIAL | cities, facility edit, space reactivate, fee fields (N-07..N-09, P1) |
-| 29 Slots | PARTIAL | concurrent overlapping creates (A-08) |
+| 27 Images | **not implemented** | the statements arrived at 13:40, but upload, list and view are not built yet. Removing an event's images on cancel or delete works. The passing 27-a and 27-c only prove the route is gated and file checks work; **they are not the feature** |
+| 28 Admin catalog | PARTIAL | cities, facility edit, space reactivate now pass (N-07..N-09); fee fields (28-d) wait for PAY-01 |
+| 29 Slots | PASS | concurrent overlapping creates: M-SLOT-1 passes with A-08 (evidence, not proof) |
 | 30 Admin cancel | PASS | |
 | 31 Roles | PARTIAL | demotion cleanup and race (DEM-01/02, R-02 rev 2) |
-| 32 Moderation/log | PARTIAL | log viewer, admin event delete, log check (N-10, N-11) |
+| 32 Moderation/log | PASS | log viewer (N-11), logging check, admin event delete (N-10) added 13:58–14:03 |
 
-Totals: 17 PASS, 14 PARTIAL, FR-27 not implemented (shown as PARTIAL in `audit/TEST_MANIFEST.md`).
+Totals at 13:30 (WAR 191a04e2): 17 PASS, 14 PARTIAL.
+
+**14:21 candidate (deployed):**
+
+* **Full headed run** on the disposable copy: `~/cs157a-candidate/e2e/results/runs/20261203_140351_ddc2556_b62358aa6ce3.json` (WAR b62358aa) → **106 passed, 1 failed, 24 skipped**. The failure, `test_fremont_map_marker`, was caused by the new facility-edit test moving the Fremont facility. The test was fixed and the Fremont check rerun.
+* **Targeted run on the deployed WAR 0d258e88** → **11 passed**: admin tests, M-SLOT-1, invite, Fremont map, cancel with images, phone change.
+* **Read-only suite on 8080** → 47 passed.
+* **Totals:** FR 11, 25, 29 and 32 move to PASS: **21 PASS, 10 PARTIAL**, FR-27 not implemented. FR-28 is still PARTIAL (fees).

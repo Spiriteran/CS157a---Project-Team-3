@@ -3,7 +3,7 @@
 For rehearsal. Everything here is read from the current code and the demo database as of 2026-12-03 13:30.
 
 * **Code:** `bradley-dev`, last commit `5c8d22a`, plus Rishil's `c1f4a17` map merge, which is staged but not committed.
-* **Deployed WAR:** sha256 `191a04e2…`.
+* **Deployed WAR:** sha256 `0d258e88…` (since 14:21; rollback build `191a04e2…`).
 
 File references are `path:line`.
 
@@ -232,7 +232,7 @@ Every FK has no ON DELETE clause, so it is **RESTRICT**: children must be delete
 | 22 Confirm | "Confirm" | reservations.html | `BookingServlet.confirm` (`:80`) → `confirmHeldSlot` | B-01, R-08, UJ-30, R-09, A-07 · RESERVATION, SLOT_LOCK, SYSTEM_LOG | FR22 |
 | 23 History | My reservations | reservations.html | `BookingServlet` GET → `queryReservations` (`:187`) | UJ-15 | FR23 |
 | 24 Reschedule | Move (space/date/time) | reservations.html | `BookingServlet.update` (`:96`) | B-02, B-03, R-09 · RESERVATION | FR24 (c BLOCKED: no started-reservation seed) |
-| 25 Cancel | Cancel | reservations.html | `BookingServlet.cancel` (`:117`) → `cancelAndFree` | R-11, UJ-31, R-10 · RESERVATION, EVENT, COMMENT, EVENT_PARTICIPANT | FR25 (event **images** block it: H-1) |
+| 25 Cancel | Cancel | reservations.html | `BookingServlet.cancel` (`:117`) → `cancelAndFree` | R-11, UJ-31, R-10 · RESERVATION, EVENT, COMMENT, EVENT_PARTICIPANT | FR25 (images handled since 0d258e88) |
 | 26 Events/invites | my-events.html | `MyEventsServlet.create/update/delete` (`MyEventsServlet.java:53-64`); invite `EventServlet.handleInvite` | UJ-26..28, E-01 · EVENT, EVENT_PARTICIPANT | FR26 |
 | 27 Images | — | `ImageServlet` answers **501** | N-03..N-06, N-13 missing | **BLOCKED** |
 | 28 Admin catalog | admin.html | `AdminConsoleServlet.apply` create_facility/create_space/update_space/deactivate_space (`AdminConsoleServlet.java:66-88`) | A-02, UJ-09..13 · FACILITY, SPACE | FR28 (cities, facility edit, reactivate BLOCKED) |
@@ -273,7 +273,7 @@ Every FK has no ON DELETE clause, so it is **RESTRICT**: children must be delete
 
 **Cancellation** (`cancelAndFree`, `ReservationServlet.java:147`):
 * One transaction removes the event's comments (and their images), the RSVPs and the event, then sets the reservation CANCELLED and frees the slot.
-* **Limitation:** if the event has images attached to the event itself, the event delete hits the IMAGE foreign key. The whole cancellation then rolls back with a clear 409 (H-1, missing statement N-01). All four seed public events have such images, so **demo cancellation on a reservation you just made**.
+* **Fixed in WAR 0d258e88 (N-04a/b, N-01):** event-level images are now deleted in the same transaction, and their files are removed only after commit. Cancelling a seed event's reservation works; still prefer cancelling a reservation you just made, so the seed events stay for later segments.
 
 **Event creation and private invitations:**
 * `MyEventsServlet.create` inserts an EVENT only through `INSERT … SELECT … WHERE r.user_id = ? AND r.status = 'CONFIRMED'`. You can only attach an event to your own confirmed booking, and UNIQUE reservation_id allows only one.
@@ -340,3 +340,29 @@ Commit counts across all branches (`git shortlog -sne --all`):
 * The map rework `c1f4a17`: All locations, count markers, availability popups, space directory. It is being merged today, unchanged in the FR-6 servlet; the page was reconciled with the existing test hooks, event links and favorites.
 
 **Independently human-authored SQL integrated:** **none yet.** The ledger `audit/sql_authorship.json` is empty. Say exactly this if asked, and explain only the statements you wrote yourself.
+
+## H. Round-4 team SQL in the candidate build (added 2026-12-03, about 14:05)
+
+**What is in this build:**
+
+* **Source:** branch `candidate-sql-r4` (worktree `~/cs157a-candidate`), local commits `ddc2556` and `40e8c4d` (A-08, E-01i). It is not pushed and not merged into `bradley-dev`.
+* **Base:** that branch was cut from `5c8d22a`, with the staged c1f4a17 reconciliation applied as a patch. When the team approves the merge, Rishil's commit must still enter `bradley-dev` as a real `--no-ff` merge, and the integration is then re-applied on top. Do not merge `candidate-sql-r4` as it is.
+* **SQL:** 15 statements (13 plus A-08 and E-01i from `SQL_R4b_SUPPLIED_20261203.sql`) from the team's answer file (`audit/answers/SQL_R4_SUPPLIED_20261203.sql`). A script copied them verbatim into `controller/HumanSql.java`. The only change is that the final `;` was dropped. Java changes only bindings, transactions and labels.
+* **Authorship:** pending per statement. Nothing has been added to `audit/sql_authorship.json`. `sql_provenance.py` lists these 13 as NEW_UNRECORDED, and they are the only new statements (13 at the time of the full run; A-08 and E-01i make 15).
+
+| Feature | Code to explain | Database operation |
+|---|---|---|
+| Log viewer (FR-32) | `AdminLocationsServlet.showLog` (`AdminLocationsServlet.java:58`). N-11 has five `?` for three inputs, because each optional filter is passed twice: once to test whether it is NULL, once to compare. `setNull` switches a filter off. The limit is clamped to 1–500 in Java | `SELECT … FROM SYSTEM_LOG LEFT JOIN USER … WHERE (? IS NULL OR action LIKE CONCAT(?, '%')) AND (? IS NULL OR user_id = ?) ORDER BY logged_at DESC, log_id DESC LIMIT ?`. The LEFT JOIN keeps rows whose user is NULL |
+| Cities, facilities, spaces (FR-28) | `AdminLocationsServlet.apply` (`:131`), `setActive` (`:196`), `admin` (`:244`). Each change and its SYSTEM_LOG row run in one transaction; 0 matched rows → "not found" and rollback | `INSERT INTO CITY`; `UPDATE CITY / FACILITY / SPACE SET … WHERE id = ?`. Deactivating is a soft delete (`is_active`), so history and foreign keys stay intact |
+| Phone change (FR-11) | `AccountServlet.phoneStart` / `phoneVerify` (`AccountServlet.java:203`, `:225`). The code goes to the **new** number; 5 attempts, 5-minute limit | `UPDATE USER SET phone_num = ? WHERE user_id = ?` (the session user only) |
+| Cancel with images (FR-25) | `ReservationServlet.deleteEventOf` (`ReservationServlet.java:176`). File names are collected first (N-04a/b), the rows deleted (N-01), and the files removed only **after commit** (`filesAfterCommit`, `:244`). A rollback leaves every file in place | IMAGE has no ON DELETE CASCADE. Children are deleted in order: comment images → comments → RSVPs → event images → event, then the reservation is set CANCELLED (the row is kept) |
+| Admin deletes an event (FR-32) | `ReservationServlet.adminDeleteEvent` (`:212`); `AdminConsoleServlet` action `delete_event` | Same child order, then `DELETE FROM EVENT WHERE event_id = ?` (N-10). RESERVATION is not touched, so it stays CONFIRMED |
+| Slot creation under concurrency (FR-29) | `AdminServlet.handleCreateSlot` (`AdminServlet.java:226`): auto-commit off; A-08 runs first, then A-04 overlap check → A-05 insert → log → commit. Overlap or error → rollback | `SELECT space_id FROM SPACE WHERE space_id = ? FOR UPDATE`. The second admin waits on the space row, so their overlap check sees the first admin's committed slot |
+| Invite without overwriting (FR-26) | `EventServlet.handleInvite` (`EventServlet.java:371`) | `INSERT IGNORE … 'INVITED'`: 0 rows when the pair already exists, so a GOING answer stays GOING. The user and the event are checked first, because IGNORE would also hide a foreign-key error |
+
+**Honest answers if asked:**
+
+* **Concurrency protection?** For slot creation, yes: A-08, with a passing 5-round race test (evidence, not proof). For demotion, not yet: R-02 rev 2 arrived but isn't integrated, and neither is R-08a.
+* **Does R-02 lock the user?** The deployed build still uses the old, non-locking read. The revised R-02 (`FOR UPDATE OF u`) is accepted but waits for its race tests.
+* Do images work? **No upload yet.** Only the cleanup of existing image rows works.
+* Is the image cap race-safe? **Not claimed.** N-05a/b are pending verification.
