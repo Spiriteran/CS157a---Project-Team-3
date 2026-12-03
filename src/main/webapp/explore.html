@@ -76,14 +76,27 @@
                 <div class="map-toolbar">
                     <div>
                         <strong>Explore by city</strong>
-                        <p id="map-status" class="map-caption">Loading San Jose facilities...</p>
+                        <p id="map-status" class="map-caption">Loading all mapped spaces...</p>
                     </div>
                     <div class="map-city-buttons" role="group" aria-label="Choose map city">
-                        <button class="btn btn-ghost active" type="button" data-city="san-jose">San Jose</button>
+                        <button class="btn btn-ghost active" type="button" data-city="all">All locations</button>
+                        <button class="btn btn-ghost" type="button" data-city="san-jose">San Jose</button>
                         <button class="btn btn-ghost" type="button" data-city="fremont">Fremont</button>
                     </div>
                 </div>
                 <div id="city-map" aria-label="Map showing the selected city and its recreational facilities"></div>
+                <div class="map-summary" aria-live="polite">
+                    <div class="map-summary-heading">
+                        <div>
+                            <span class="eyebrow">LIVE DIRECTORY</span>
+                            <h2 id="map-space-count">All spaces</h2>
+                        </div>
+                        <span class="map-legend"><span class="legend-dot"></span> Facility marker <span class="legend-count">#</span> Spaces at this location</span>
+                    </div>
+                    <div id="map-space-directory" class="map-space-directory">
+                        <p class="result-meta">Loading spaces...</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -112,13 +125,13 @@
 <script src="js/nav.js"></script>
 <script>
     const CITY_MAPS = {
+        'all': { name: 'All cities', center: [37.39, -121.91], zoom: 10 },
         'san-jose': { name: 'San Jose', center: [37.3382, -121.8863], zoom: 12 },
         'fremont': { name: 'Fremont', center: [37.5483, -121.9886], zoom: 12 }
     };
     let cityMap = null;
-    let cityMarker = null;
     let facilityMarkers = null;
-    let currentCity = 'san-jose';
+    let currentCity = 'all';
     let mapTilesLoaded = false;
     let mapTileErrors = 0;
 
@@ -141,17 +154,12 @@
             if (!mapTilesLoaded && mapTileErrors >= 2 && cityMap) {
                 cityMap.remove();
                 cityMap = null;
-                cityMarker = null;
                 facilityMarkers = null;
                 renderStaticMap(currentCity, []);
                 loadMap(currentCity);
             }
         });
         facilityMarkers = L.layerGroup().addTo(cityMap);
-        cityMarker = L.marker(city.center)
-            .addTo(cityMap)
-            .bindPopup(city.name + ' city center')
-            .openPopup();
     }
 
     function showCityMap(cityKey) {
@@ -169,9 +177,6 @@
         }
 
         cityMap.setView(city.center, city.zoom);
-        cityMarker.setLatLng(city.center)
-            .setPopupContent(city.name + ' city center')
-            .openPopup();
         loadMap(currentCity);
     }
 
@@ -202,39 +207,115 @@
             facilities.get(key).spaces.push(row);
         });
 
+        const validPoints = [];
         facilities.forEach(facility => {
             const row = facility.row;
             const lat = Number(row.latitude);
             const lng = Number(row.longitude);
             if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            validPoints.push([lat, lng]);
 
-            const spaces = facility.spaces.map(space =>
-                '<li><a href="availability.html?space_id=' +
-                encodeURIComponent(space.space_id) + '">' +
-                esc(space.space_name) + '</a></li>'
-            ).join('');
+            const spaces = spaceListHtml(facility.spaces);
 
             const popup =
                 '<div class="map-popup">' +
                 '<strong>' + esc(row.facility_name) + '</strong>' +
                 '<div>' + esc(row.address) + ', ' +
                 esc(row.city_name) + ', ' + esc(row.state) + '</div>' +
-                '<div><b>Spaces:</b></div><ul>' + spaces + '</ul>' +
+                '<div class="map-popup-label"><b>Spaces and live availability:</b></div><ul>' + spaces + '</ul>' +
                 '</div>';
 
-            L.marker([lat, lng], {
+            const marker = L.marker([lat, lng], {
                 icon: L.divIcon({
                     className: 'facility-marker-wrap',
-                    html: '<span class="facility-marker"></span>',
-                    iconSize: [24, 24],
-                    iconAnchor: [12, 12]
+                    html: '<span class="facility-marker"><b>' + facility.spaces.length + '</b></span>',
+                    iconSize: [38, 38],
+                    iconAnchor: [19, 19]
                 })
             }).bindPopup(popup).addTo(facilityMarkers);
+            marker.on('popupopen', event => loadPopupAvailability(event.popup.getElement()));
         });
 
-        status.textContent = facilities.size + ' mapped facilit' +
-            (facilities.size === 1 ? 'y' : 'ies') + ' in ' + city.name;
-        cityMap.setView(city.center, city.zoom);
+        status.textContent = (data.rows || []).length + ' spaces across ' + facilities.size +
+            ' facilit' + (facilities.size === 1 ? 'y' : 'ies') + ' in ' + city.name;
+        fitMapToPoints(validPoints, city);
+        renderSpaceDirectory(data.rows || [], city);
+    }
+
+    function fitMapToPoints(points, city) {
+        if (!cityMap) return;
+        if (points.length > 1) {
+            cityMap.fitBounds(L.latLngBounds(points), { padding: [34, 34], maxZoom: 14 });
+        } else {
+            cityMap.setView(city.center, city.zoom);
+        }
+    }
+
+    function accessLabel(mode) {
+        return {
+            'OPEN_PLAY': 'Open play',
+            'PAY_TO_PLAY': 'Pay to play',
+            'RESERVATION_ONLY': 'Reservation only'
+        }[mode] || mode || 'Details available';
+    }
+
+    function spaceListHtml(spaces) {
+        return spaces.map(space =>
+            '<li class="popup-space-item">' +
+            '<a href="availability.html?space_id=' + encodeURIComponent(space.space_id) + '">' +
+            esc(space.space_name) + '</a>' +
+            '<span class="popup-availability" data-space-id="' +
+            esc(space.space_id) + '">Checking...</span>' +
+            '</li>'
+        ).join('');
+    }
+
+    async function loadPopupAvailability(popupElement) {
+        if (!popupElement) return;
+        popupElement.querySelectorAll('.popup-availability').forEach(async badge => {
+            const data = await fetchFr(3, { space_id: badge.dataset.spaceId });
+            if (data.error) {
+                badge.className = 'popup-availability unavailable';
+                badge.textContent = 'Availability unavailable';
+                return;
+            }
+
+            const counts = { available: 0, occupied: 0, closed: 0 };
+            (data.rows || []).forEach(row => {
+                const state = String(row.availability || '').toUpperCase();
+                if (state === 'CLOSED') counts.closed++;
+                else if (state === 'OCCUPIED' || state === 'RESERVED') counts.occupied++;
+                else counts.available++;
+            });
+
+            badge.className = 'popup-availability';
+            badge.innerHTML =
+                '<span class="availability-open">' + counts.available + ' open</span>' +
+                '<span class="availability-occupied">' + counts.occupied + ' occupied</span>' +
+                '<span class="availability-closed">' + counts.closed + ' closed</span>';
+        });
+    }
+
+    function renderSpaceDirectory(rows, city) {
+        const directory = document.getElementById('map-space-directory');
+        const count = document.getElementById('map-space-count');
+        const cityRows = rows || [];
+        count.textContent = cityRows.length + ' spaces in ' + city.name;
+        if (!cityRows.length) {
+            directory.innerHTML = '<p class="empty-state">No mapped spaces found for this city.</p>';
+            return;
+        }
+        directory.innerHTML = cityRows.map((row, index) => {
+            const badge = ACCESS_BADGE[row.access_mode] || 'slate';
+            return '<a class="map-space-row" href="availability.html?space_id=' +
+                encodeURIComponent(row.space_id) + '">' +
+                '<span class="space-number">' + (index + 1) + '</span>' +
+                '<span class="map-space-main"><strong>' + esc(row.space_name) + '</strong>' +
+                '<small>' + esc(row.facility_name) + ' &middot; ' + esc(row.space_type) + '</small></span>' +
+                '<span class="badge ' + badge + '">' + esc(accessLabel(row.access_mode)) + '</span>' +
+                '<span class="map-space-arrow">&rarr;</span>' +
+                '</a>';
+        }).join('');
     }
 
     // Fallback for computers that cannot load the external Leaflet library.
@@ -248,18 +329,10 @@
         map.className = 'static-map';
         map.innerHTML = '<div class="static-map-title">' + esc(city.name) + ' facilities</div>';
 
-        const center = document.createElement('button');
-        center.type = 'button';
-        center.className = 'static-city-marker';
-        center.style.left = '50%';
-        center.style.top = '50%';
-        center.title = city.name + ' city center';
-        map.appendChild(center);
-
         const info = document.createElement('div');
         info.className = 'static-map-info';
-        info.innerHTML = '<strong>' + esc(city.name) + ' city center</strong>' +
-            '<div>Select a red marker to view facility spaces.</div>';
+        info.innerHTML = '<strong>' + esc(city.name) + ' facilities</strong>' +
+            '<div>Select a facility marker to view spaces and availability.</div>';
         map.appendChild(info);
 
         const facilities = new Map();
@@ -278,27 +351,28 @@
             const marker = document.createElement('button');
             marker.type = 'button';
             marker.className = 'static-facility-marker';
+            marker.innerHTML = '<b>' + facility.spaces.length + '</b>';
             marker.style.left = Math.max(8, Math.min(92,
                 50 + (longitude - city.center[1]) * 700)) + '%';
             marker.style.top = Math.max(10, Math.min(90,
                 50 - (latitude - city.center[0]) * 700)) + '%';
             marker.title = row.facility_name;
             marker.addEventListener('click', () => {
-                const spaces = facility.spaces.map(space =>
-                    '<li><a href="availability.html?space_id=' +
-                    encodeURIComponent(space.space_id) + '">' +
-                    esc(space.space_name) + '</a></li>'
-                ).join('');
+                const spaces = spaceListHtml(facility.spaces);
                 info.innerHTML = '<strong>' + esc(row.facility_name) + '</strong>' +
-                    '<div>' + esc(row.address) + '</div><ul>' + spaces + '</ul>';
+                    '<div>' + esc(row.address) + '</div>' +
+                    '<div class="map-popup-label"><b>Spaces and live availability:</b></div>' +
+                    '<ul>' + spaces + '</ul>';
+                loadPopupAvailability(info);
             });
             map.appendChild(marker);
         });
 
         host.appendChild(map);
         document.getElementById('map-status').textContent =
-            facilities.size + ' mapped facilit' +
+            rows.length + ' spaces across ' + facilities.size + ' facilit' +
             (facilities.size === 1 ? 'y' : 'ies') + ' in ' + city.name;
+        renderSpaceDirectory(rows, city);
     }
 
     document.querySelectorAll('.map-city-buttons button').forEach(button => {
@@ -392,7 +466,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
         initMap();
-        showCityMap('san-jose');
+        showCityMap('all');
         runSearch();
         loadSpaces();
     });
