@@ -222,6 +222,8 @@
                 '<strong>' + esc(row.facility_name) + '</strong>' +
                 '<div>' + esc(row.address) + ', ' +
                 esc(row.city_name) + ', ' + esc(row.state) + '</div>' +
+                '<a class="map-directions" href="' + directionsUrl(lat, lng) +
+                '" target="_blank" rel="noopener">Get directions &rarr;</a>' +
                 '<div class="map-popup-label"><b>Spaces and live availability:</b></div><ul>' + spaces + '</ul>' +
                 '</div>';
 
@@ -268,6 +270,11 @@
             esc(space.space_id) + '">Checking...</span>' +
             '</li>'
         ).join('');
+    }
+
+    function directionsUrl(latitude, longitude) {
+        return 'https://www.google.com/maps/dir/?api=1&destination=' +
+            encodeURIComponent(latitude + ',' + longitude);
     }
 
     async function loadPopupAvailability(popupElement) {
@@ -361,6 +368,8 @@
                 const spaces = spaceListHtml(facility.spaces);
                 info.innerHTML = '<strong>' + esc(row.facility_name) + '</strong>' +
                     '<div>' + esc(row.address) + '</div>' +
+                    '<a class="map-directions" href="' + directionsUrl(latitude, longitude) +
+                    '" target="_blank" rel="noopener">Get directions &rarr;</a>' +
                     '<div class="map-popup-label"><b>Spaces and live availability:</b></div>' +
                     '<ul>' + spaces + '</ul>';
                 loadPopupAvailability(info);
