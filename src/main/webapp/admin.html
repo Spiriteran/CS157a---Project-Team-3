@@ -7,7 +7,7 @@
 <body>
 <header class="site-header"><div class="inner"><a class="brand" href="home.html"><span class="mark">&#127795;</span><span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span></a><nav class="nav-links"><a href="home.html">Home</a><a href="explore.html">Explore</a><a href="events.html">Events</a><a href="discussions.html">Discussions</a></nav><div class="nav-spacer"></div><div class="nav-auth"></div></div></header>
 <main class="page">
-    <div class="page-head"><h1>Administration</h1><p>Manage facilities, spaces, availability, reservations, events, and comments.</p></div>
+    <div class="page-head"><h1>Administration</h1><p>Manage facilities, spaces, availability, reservations, events, and comments. <a href="admin/locations" data-testid="link-admin-locations">Cities, facilities &amp; spaces</a> &middot; <a href="admin/log" data-testid="link-admin-log">System log</a></p></div>
     <section class="card card-pad" style="margin-bottom:1rem;"><h2>Create facility</h2><form class="controls" onsubmit="createFacility(event)"><input name="city_id" placeholder="city id" required inputmode="numeric" data-testid="fac-city"><input name="name" placeholder="facility name" required data-testid="fac-name"><input name="address" placeholder="address" data-testid="fac-address"><input name="latitude" placeholder="latitude (e.g. 37.3382)" data-testid="fac-lat"><input name="longitude" placeholder="longitude (e.g. -121.8863)" data-testid="fac-lng"><button class="btn btn-primary" data-testid="fac-create">Create facility</button></form><h2 style="margin-top:1rem">Create space</h2><form class="controls" onsubmit="createSpace(event)"><input name="facilityId" placeholder="facility id" required data-testid="space-facility"><input name="name" placeholder="space name" required data-testid="space-name"><input name="spaceType" placeholder="space type" required data-testid="space-type"><select name="accessMode" data-testid="space-access"><option>OPEN_PLAY</option><option>PAY_TO_PLAY</option><option>RESERVATION_ONLY</option></select><input name="price" type="number" min="0" step="0.01" value="0"><button class="btn btn-primary" data-testid="space-create">Create space</button></form>
         <h2 style="margin-top:1rem">Add time slot</h2><form class="controls" onsubmit="createSlot(event)"><input name="space_id" placeholder="space id" required inputmode="numeric" data-testid="slot-space"><input name="start_time" type="datetime-local" required data-testid="slot-start"><input name="end_time" type="datetime-local" required data-testid="slot-end"><select name="status" data-testid="slot-status"><option>AVAILABLE</option><option>OPEN_PLAY</option><option>CLOSED</option></select><button class="btn btn-primary" data-testid="slot-create">Add slot</button></form></section>
     <section class="card card-pad" style="margin-bottom:1rem;"><h2>Users and roles</h2><div id="users" data-testid="admin-users"><p class="result-meta">Loading…</p></div></section>
@@ -94,7 +94,7 @@ async function loadAdmin() {
         ...section('Spaces', data.spaces.map(s => row(s.space_name, [s.facility_name, s.space_type, s.access_mode, '$' + s.price, s.is_active].join(' · '), button('Deactivate', 'deactivate', { id: s.space_id })))),
         ...section('Availability', data.slots.map(s => row(s.space_name, plainDate(s.start_time) + ' · ' + s.status, button('Change status', 'slot', { id: s.slot_id })))),
         ...section('Reservations', data.reservations.map(r => row(r.email, [r.space_name, plainDate(r.start_time), r.status].join(' · '), r.status === 'CONFIRMED' ? button('Cancel', 'cancel', { id: r.reservation_id }) : null))),
-        ...section('Events', data.events.map(e => row(e.title, e.visibility + ' · ' + e.description, button('Edit', 'event', { id: e.event_id, title: e.title, description: e.description, visibility: e.visibility })))),
+        ...section('Events', data.events.map(e => { const del = button('Delete event', 'deleteEvent', { id: e.event_id, title: e.title }); del.setAttribute('data-testid', 'admin-delete-event-' + e.event_id); return row(e.title, e.visibility + ' · ' + e.description, el('span', {}, button('Edit', 'event', { id: e.event_id, title: e.title, description: e.description, visibility: e.visibility }), del)); })),
         ...section('Comments', data.comments.map(c => row(c.email + ' · ' + c.title, c.body, button('Delete', 'comment', { id: c.comment_id }))))
     );
 }
@@ -102,6 +102,7 @@ const ACTIONS = {
     deactivate: d => adminPost('deactivate_space', { spaceId: d.id }),
     cancel: d => adminPost('cancel_reservation', { reservationId: d.id }),
     comment: d => adminPost('delete_comment', { commentId: d.id }),
+    deleteEvent: d => { if (confirm('Delete event "' + d.title + '" with its comments, RSVPs and images? The reservation stays confirmed.')) adminPost('delete_event', { eventId: d.id }); },
     slot: d => { const status = prompt('Enter AVAILABLE, OPEN_PLAY, or CLOSED:'); if (status) adminPost('update_slot', { slotId: d.id, status }); },
     event: d => {
         const title = prompt('Event title:', d.title); if (title === null) return;

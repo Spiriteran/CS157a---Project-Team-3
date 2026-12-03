@@ -52,6 +52,7 @@ public class ReservationServlet extends HttpServlet {
 
     /** READ COMMITTED so checks made after the row lock see other bookings that just committed. */
     static void beginBooking(Connection conn) throws SQLException {
+        PENDING_FILES.get().clear();
         conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
         conn.setAutoCommit(false);
     }
@@ -169,9 +170,8 @@ public class ReservationServlet extends HttpServlet {
      *
      * Uses only existing statements: the owner's events come from MyEventsServlet.queryReservations,
      * comments and participants from JdbcGeneralUserService, and the deletes are the existing
-     * comment, comment-image, participant and own-event deletes. No existing statement deletes
-     * images attached directly to an event (IMAGE.event_id); if the event has any, the event
-     * delete hits the foreign key and the whole cancellation rolls back (human SQL handoff H-1).
+     * comment, comment-image, participant and own-event deletes, plus the team-supplied N-04a/N-04b
+     * (collect image file names) and N-01 (delete the event's own images; human SQL handoff H-1).
      */
     static int deleteEventOf(Connection conn, int reservationId, int owner) throws SQLException, Refusal {
         int eventId = 0;
@@ -184,12 +184,15 @@ public class ReservationServlet extends HttpServlet {
         com.cityrecreation.service.GeneralUserService users =
                 com.cityrecreation.service.ServiceRegistry.getGeneralUserService();
         for (com.cityrecreation.model.Comment c : users.getEventComments(eventId)) {
+            imageFiles(conn, HumanSql.COMMENT_IMAGES_SQL, c.getCommentId());          // N-04b
             update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, c.getCommentId());
             update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, c.getCommentId());
         }
         for (com.cityrecreation.model.EventParticipant p : users.getEventParticipants(eventId)) {
             update(conn, EventServlet.DELETE_RSVP_SQL, p.getUserId(), eventId);
         }
+        imageFiles(conn, HumanSql.EVENT_IMAGES_SQL, eventId);                           // N-04a
+        update(conn, HumanSql.DELETE_EVENT_IMAGES_SQL, eventId);                         // N-01
         try {
             if (update(conn, MyEventsServlet.DELETE_OWN_EVENT_SQL, eventId, owner) != 1) {
                 throw new Refusal(409, "The event on this reservation could not be removed.");
@@ -199,6 +202,48 @@ public class ReservationServlet extends HttpServlet {
                     + "is not available yet. The reservation was not cancelled.");
         }
         return eventId;
+    }
+
+    /**
+     * FR-32 (H-18): an administrator deletes an event, whoever hosts it, on the caller's transaction.
+     * Same order as deleteEventOf (comment images, comments, RSVPs, event images) and then the
+     * team-supplied N-10. The reservation is not touched and stays CONFIRMED. False if no such event.
+     */
+    static boolean adminDeleteEvent(Connection conn, int eventId) throws SQLException {
+        com.cityrecreation.service.GeneralUserService users =
+                com.cityrecreation.service.ServiceRegistry.getGeneralUserService();
+        for (com.cityrecreation.model.Comment c : users.getEventComments(eventId)) {
+            imageFiles(conn, HumanSql.COMMENT_IMAGES_SQL, c.getCommentId());          // N-04b
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, c.getCommentId());
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, c.getCommentId());
+        }
+        for (com.cityrecreation.model.EventParticipant p : users.getEventParticipants(eventId)) {
+            update(conn, EventServlet.DELETE_RSVP_SQL, p.getUserId(), eventId);
+        }
+        imageFiles(conn, HumanSql.EVENT_IMAGES_SQL, eventId);                           // N-04a
+        update(conn, HumanSql.DELETE_EVENT_IMAGES_SQL, eventId);                         // N-01
+        return update(conn, HumanSql.ADMIN_DELETE_EVENT_SQL, eventId) == 1;              // N-10
+    }
+
+    /**
+     * Image files whose IMAGE rows were deleted in the current transaction. They are removed from disk
+     * only after commit (filesAfterCommit); beginBooking discards any left over from a rolled-back
+     * transaction on this thread, so a rollback never deletes a file that is still referenced.
+     */
+    private static final ThreadLocal<List<String>> PENDING_FILES = ThreadLocal.withInitial(ArrayList::new);
+
+    private static void imageFiles(Connection conn, String sql, int id) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) PENDING_FILES.get().add(rs.getString("file_path"));
+            }
+        }
+    }
+
+    static void filesAfterCommit() {
+        for (String name : PENDING_FILES.get()) ImageStore.delete(name);
+        PENDING_FILES.get().clear();
     }
 
     /** Reads a flat JSON object as strings, keeping numbers as written (a Map parse turns 5 into "5.0"). */
@@ -359,6 +404,7 @@ public class ReservationServlet extends HttpServlet {
             AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + resId + ", slot_id=" + cancelled[0]
                     + (cancelled[2] > 0 ? ", removed_event_id=" + cancelled[2] : ""));
             conn.commit();
+            filesAfterCommit();
             writeJson(resp, 200, Map.of("ok", true, "updated", 1));
         } catch (Refusal e) {
             conn.rollback();

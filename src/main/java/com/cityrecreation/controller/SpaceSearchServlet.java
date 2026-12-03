@@ -24,7 +24,7 @@ import java.util.TreeSet;
  *
  * Filtering happens in Java over the results of existing queries (no new SQL):
  * FR-5 lists every active space with its city and access mode, FR-2 adds the space type,
- * and FR-3 gives each space's slots, from which future open slots are counted.
+ * and the booking page's slot list (BookingServlet.querySlots, B-04) gives the open slots.
  * Name matching is a case-insensitive "contains". The availability filter keeps spaces with
  * at least one future slot that is AVAILABLE (not held, booked, closed or open play), on the
  * chosen date when one is given.
@@ -70,17 +70,21 @@ public class SpaceSearchServlet extends HttpServlet {
                 if (!city.isEmpty() && !cityName.equalsIgnoreCase(city)) continue;
                 if (!type.isEmpty() && !spaceType.equalsIgnoreCase(type)) continue;
 
+                // Open = what the booking page would offer: BookingServlet.querySlots (B-04) lists only
+                // future AVAILABLE slots with no confirmed reservation and no live hold, in an active
+                // space and facility. Walk-in spaces have no bookable slots by policy.
+                boolean reservable = !"OPEN_PLAY".equals(s.get("access_mode"));
                 int open = 0;
                 String nextOpen = null;
-                for (Map<String, Object> slot : rows(FunctionalRequirementServlet.SQL_FR3, new Object[]{spaceId})) {
-                    LocalDateTime start = parse(slot.get("start_time"));
-                    if (start == null || !start.isAfter(now)) continue;
-                    if (date != null && !start.toLocalDate().equals(date)) continue;
-                    if (!"AVAILABLE".equals(slot.get("availability"))) continue;
-                    open++;
-                    if (nextOpen == null) nextOpen = String.valueOf(slot.get("start_time"));
+                if (reservable) {
+                    for (Map<String, String> slot : BookingServlet.querySlots(spaceId)) {
+                        LocalDateTime start = parse(slot.get("start_time"));
+                        if (start == null || !start.isAfter(now)) continue;
+                        if (date != null && !start.toLocalDate().equals(date)) continue;
+                        open++;
+                        if (nextOpen == null) nextOpen = String.valueOf(slot.get("start_time"));
+                    }
                 }
-                boolean reservable = !"OPEN_PLAY".equals(s.get("access_mode"));
                 if (availableOnly && (open == 0 || !reservable)) continue;
 
                 Map<String, Object> row = new LinkedHashMap<>(s);

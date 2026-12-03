@@ -52,7 +52,20 @@
             </div>
             <div class="detail-row">
                 <span class="k">Phone Number (2FA)</span>
-                <span id="u-phone" class="v"></span>
+                <span id="u-phone" class="v" data-testid="profile-phone"></span>
+            </div>
+            <div class="detail-row" style="flex-wrap:wrap;gap:.5rem;">
+                <span class="k">Change phone number</span>
+                <form id="phone-start-form" class="controls" style="margin:0" data-testid="phone-start-form">
+                    <input type="tel" id="phone-new" data-testid="phone-new" placeholder="new number, e.g. 408-555-0199" required>
+                    <button class="btn" data-testid="phone-send-code">Send code</button>
+                </form>
+                <form id="phone-verify-form" class="controls" style="margin:0;display:none">
+                    <span id="phone-demo-code" class="result-meta" data-testid="phone-demo-code"></span>
+                    <input id="phone-code" data-testid="phone-code" placeholder="code" required autocomplete="one-time-code">
+                    <button class="btn btn-primary" data-testid="phone-verify">Verify and save</button>
+                </form>
+                <span id="phone-msg" class="result-meta" data-testid="phone-msg" role="status"></span>
             </div>
             <div class="detail-row">
                 <span class="k">Email Verification</span>
@@ -298,6 +311,34 @@
         document.getElementById('billing-state').textContent =
             (user.billingOnFile && user.paymentOnFile) ? 'Ready to book.' : 'Missing billing or payment.';
     }
+
+    // FR-11: phone change with a simulated code sent to the new number (team SQL N-02).
+    document.getElementById('phone-start-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('api/account/phone/start', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: document.getElementById('phone-new').value.trim() })
+        });
+        const data = await res.json();
+        document.getElementById('phone-msg').textContent = res.ok ? data.message : (data.error || 'Could not send a code.');
+        if (!res.ok) return;
+        document.getElementById('phone-demo-code').textContent = 'Demo code: ' + data.code;
+        document.getElementById('phone-verify-form').style.display = 'flex';
+    });
+    document.getElementById('phone-verify-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('api/account/phone/verify', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: document.getElementById('phone-code').value.trim() })
+        });
+        const data = await res.json();
+        document.getElementById('phone-msg').textContent = res.ok ? data.message : (data.error || 'Could not save.');
+        if (!res.ok) return;
+        document.getElementById('u-phone').textContent = data.phone;
+        document.getElementById('phone-verify-form').style.display = 'none';
+        document.getElementById('phone-start-form').reset();
+        Auth._currentUser = null;
+    });
 
     document.getElementById('upgrade-start-form').addEventListener('submit', async (e) => {
         e.preventDefault();

@@ -1,11 +1,11 @@
 # Test manifest
 
-Generated from `e2e/results/manifest.json` (2026-12-02T23:44:55) by `audit/tools/make_test_manifest.py`.
+Generated from `e2e/results/runs/20261203_133002_5c8d22a_191a04e256f9.json` (2026-12-03T13:35:40) by `audit/tools/make_test_manifest.py`.
 
-* Build: git `b6f18f4` + uncommitted src changes, WAR sha256 `473da7ea11cc419d2c721f189b772cfb11d52fec2a6780dd12b7fd6312021b85`
+* Build: git `5c8d22a` + uncommitted src changes, WAR sha256 `191a04e256f92d0bd43eb391147123c41a583aa7bfbe86604f1b423246404b0a`
 * Selection: `-m full` .
-* Deployment: http://localhost:8080/spaces-navigator/; effective database reported by `/api/health/db`: `city_recreation` as `root@localhost` (fail-closed: True)
-* Data-changing tests ran against the owner's dev DB (opt-in, approved in chat): True; backup `/Users/bradleyharaguchi/cs157a-backups/city_recreation_20261202_232751_pre_devrun.sql` sha256 `4e973825bf14ce4c96678a895d5163fef0e1a0fcd4b37633fb9384b9f2562b8d`
+* Deployment: http://localhost:8080/spaces-navigator/; effective database reported by `/api/health/db`: `city_recreation` as `<redacted>` (fail-closed: True)
+* Data-changing tests ran against the owner's dev DB (opt-in, approved in chat): True; backup `<private>/city_recreation_20261203_132951_pre_demo_e2e.sql` sha256 `1ee768e6e98f46961d8998d8d328567cc2a8b7f6fea8810e52877605be648c72`
 
 Rule: an FR is PASS only when every subfeature passed. XFAIL, BLOCKED_* and NOT_RUN never count as passes.
 
@@ -13,13 +13,13 @@ Rule: an FR is PASS only when every subfeature passed. XFAIL, BLOCKED_* and NOT_
 
 | FR | Status | Subfeatures |
 |---|---|---|
-| FR01 | **PASS** | a PASS, b PASS, c PASS, d PASS, e PASS |
-| FR02 | **PASS** | a PASS |
-| FR03 | **PASS** | a PASS, b PASS |
+| FR01 | **PARTIAL** | a PASS, b PASS, c PASS, d PASS, e PASS, f BLOCKED_SQL, g BLOCKED_SQL |
+| FR02 | **PARTIAL** | a PASS, b BLOCKED_SQL |
+| FR03 | **PARTIAL** | a PASS, b PASS, c BLOCKED_SQL |
 | FR04 | **PASS** | a PASS |
-| FR05 | **PASS** | a PASS, b PASS, c PASS |
-| FR06 | **PASS** | a PASS, b PASS, c PASS, d PASS |
-| FR07 | **PASS** | a PASS, b PASS, c PASS, d PASS, e PASS |
+| FR05 | **PARTIAL** | a PASS, b PASS, c PASS, d BLOCKED_SQL, e BLOCKED_SQL, f BLOCKED_SQL |
+| FR06 | **PARTIAL** | a PASS, b PASS, c PASS, d PASS, e BLOCKED_SQL |
+| FR07 | **PARTIAL** | a PASS, b PASS, c PASS, d PASS, e PASS, f BLOCKED_SQL |
 | FR08 | **PASS** | a PASS, b PASS |
 | FR09 | **PASS** | a PASS, b PASS, c PASS, d PASS, e PASS, f PASS |
 | FR10 | **PASS** | a PASS, b PASS, c PASS |
@@ -34,19 +34,19 @@ Rule: an FR is PASS only when every subfeature passed. XFAIL, BLOCKED_* and NOT_
 | FR19 | **PASS** | a PASS, b PASS |
 | FR20 | **PASS** | a PASS, b PASS |
 | FR21 | **PASS** | a PASS, b PASS |
-| FR22 | **PASS** | a PASS, b PASS |
+| FR22 | **PARTIAL** | a PASS, b PASS, c BLOCKED_SQL |
 | FR23 | **PASS** | a PASS |
 | FR24 | **PARTIAL** | a PASS, b PASS, c BLOCKED_ENVIRONMENT |
 | FR25 | **PARTIAL** | a PASS, b PASS, c BLOCKED_SQL, d PASS |
 | FR26 | **PASS** | a PASS, b PASS, c PASS, d PASS, e PASS, f PASS |
-| FR27 | **PARTIAL** | a PASS, b BLOCKED_SQL, c PASS |
-| FR28 | **PARTIAL** | a PASS, b BLOCKED_SQL, c PASS |
-| FR29 | **PASS** | a PASS, b PASS, c PASS |
+| FR27 | **PARTIAL** | a PASS, b BLOCKED_SQL, c PASS, d BLOCKED_SQL |
+| FR28 | **PARTIAL** | a PASS, b BLOCKED_SQL, c PASS, d BLOCKED_SQL, e BLOCKED_SQL, f BLOCKED_SQL |
+| FR29 | **PARTIAL** | a PASS, b PASS, c PASS, d BLOCKED_SQL |
 | FR30 | **PASS** | a PASS |
-| FR31 | **PASS** | a PASS, b PASS, c PASS |
-| FR32 | **PARTIAL** | a PASS, b PASS, c BLOCKED_SQL, d BLOCKED_SQL |
+| FR31 | **PARTIAL** | a PASS, b PASS, c PASS, d BLOCKED_SQL, e BLOCKED_SQL, f BLOCKED_SQL, g BLOCKED_SQL, h BLOCKED_SQL |
+| FR32 | **PARTIAL** | a PASS, b PASS, c BLOCKED_SQL, d BLOCKED_SQL, e BLOCKED_SQL |
 
-FR totals: PARTIAL 6, PASS 26
+FR totals: PARTIAL 15, PASS 17
 
 ## Subfeatures
 
@@ -57,22 +57,31 @@ FR totals: PARTIAL 6, PASS 26
 | FR01-c | type filter | PASS | 1 |
 | FR01-d | availability/date filter | PASS | 1 |
 | FR01-e | past date and bad date handled | PASS | 1 |
+| FR01-f | entry-fee filter (D-18) | BLOCKED_SQL | 1 |
+| FR01-g | booking filter: not bookable / free / paid (D-18) | BLOCKED_SQL | 1 |
 | FR02-a | details modal: type, access, price, facility | PASS | 1 |
+| FR02-b | fee details: entry fee, booking mode and fee, notes, info link (D-18) | BLOCKED_SQL | 1 |
 | FR03-a | only future slots listed | PASS | 1 |
 | FR03-b | closed/occupied slots not reservable | PASS | 1 |
+| FR03-c | walk-in spaces show no booking times (D-18) | BLOCKED_SQL | 10 |
 | FR04-a | exactly the public events listed | PASS | 1 |
-| FR05-a | access-mode labels | PASS | 1 |
+| FR05-a | access-mode labels | PASS | 2 |
 | FR05-b | OPEN_PLAY: no booking UI | PASS | 1 |
 | FR05-c | OPEN_PLAY: booking API refuses | PASS | 1 |
+| FR05-d | paid walk-in refuses booking (D-18) | BLOCKED_SQL | 10 |
+| FR05-e | free bookable space books (D-18) | BLOCKED_SQL | 10 |
+| FR05-f | mixed: paid entry plus optional paid booking (D-18) | BLOCKED_SQL | 10 |
 | FR06-a | pins link to availability | PASS | 1 |
 | FR06-b | city select incl. empty city | PASS | 1 |
 | FR06-c | Fremont marker | PASS | 1 |
 | FR06-d | event links to public events | PASS | 1 |
+| FR06-e | map fee filters (D-18) | BLOCKED_SQL | 1 |
 | FR07-a | private event 404 for guests | PASS | 1 |
-| FR07-b | no e-mails/ids to guests | PASS | 1 |
+| FR07-b | no e-mails/ids to guests | PASS | 2 |
 | FR07-c | no RSVP/comment controls for guests | PASS | 1 |
 | FR07-d | signed-in stranger gets 404 | PASS | 1 |
 | FR07-e | member pages require sign-in | PASS | 4 |
+| FR07-f | private-event images hidden from outsiders (H-14) | BLOCKED_SQL | 1 |
 | FR08-a | new accounts start GENERAL_USER | PASS | 1 |
 | FR08-b | duplicate e-mail and bad phone refused | PASS | 1 |
 | FR09-a | legacy auth routes disabled | PASS | 2 |
@@ -112,6 +121,7 @@ FR totals: PARTIAL 6, PASS 26
 | FR21-b | race: exactly one wins | PASS | 1 |
 | FR22-a | confirm and persist | PASS | 1 |
 | FR22-b | someone else's lock refused | PASS | 1 |
+| FR22-c | confirm shows the booking fee and charges nothing (D-18) | BLOCKED_SQL | 1 |
 | FR23-a | history lists own reservations | PASS | 1 |
 | FR24-a | move with space/date/time picker | PASS | 1 |
 | FR24-b | others' reservation refused | PASS | 1 |
@@ -129,24 +139,35 @@ FR totals: PARTIAL 6, PASS 26
 | FR27-a | endpoint gated and reports pending SQL | PASS | 1 |
 | FR27-b | upload, list, retrieve, delete | BLOCKED_SQL | 1 |
 | FR27-c | file validation | PASS | 1 |
+| FR27-d | concurrent first uploads respect the cap (N-05) | BLOCKED_SQL | 1 |
 | FR28-a | facility and space create persist | PASS | 1 |
 | FR28-b | city management | BLOCKED_SQL | 1 |
 | FR28-c | deactivated space hidden | PASS | 1 |
+| FR28-d | edit space fee attributes (D-18) | BLOCKED_SQL | 1 |
+| FR28-e | facility edit, deactivate, reactivate (H-16) | BLOCKED_SQL | 1 |
+| FR28-f | space reactivate (H-17) | BLOCKED_SQL | 1 |
 | FR29-a | slot create validation and overlap | PASS | 1 |
 | FR29-b | RESERVED not writable by admin | PASS | 1 |
 | FR29-c | admin changes slot status | PASS | 1 |
+| FR29-d | concurrent overlapping slot creates: exactly one succeeds (A-08) | BLOCKED_SQL | 1 |
 | FR30-a | admin cancel frees slot | PASS | 1 |
 | FR31-a | role change takes effect | PASS | 1 |
 | FR31-b | self-demotion refused | PASS | 1 |
 | FR31-c | non-admins refused | PASS | 9 |
+| FR31-d | demotion cancels outstanding bookings and their events (D-17) | BLOCKED_SQL | 1 |
+| FR31-e | demotion releases holds (D-17) | BLOCKED_SQL | 1 |
+| FR31-f | demotion keeps completed and cancelled history (D-17) | BLOCKED_SQL | 1 |
+| FR31-g | demotion rolls back completely on failure (D-17) | BLOCKED_SQL | 1 |
+| FR31-h | demotion and a concurrent confirm serialize on the user (D-17) | BLOCKED_SQL | 1 |
 | FR32-a | admin deletes comment | PASS | 1 |
 | FR32-b | stored script never runs | PASS | 3 |
 | FR32-c | log viewer | BLOCKED_SQL | 1 |
 | FR32-d | bookings and admin changes logged | BLOCKED_SQL | 1 |
+| FR32-e | admin deletes an event; the reservation survives (H-18) | BLOCKED_SQL | 1 |
 
 Subfeatures with no test in this run: none
 
-## Every case (106: BLOCKED_DECISION 1, BLOCKED_ENVIRONMENT 1, BLOCKED_SQL 6, PASS 98)
+## Every case (132: BLOCKED_DECISION 1, BLOCKED_ENVIRONMENT 1, BLOCKED_SQL 28, NOT_RUN 2, PASS 100)
 
 | Test | Subfeatures | Kind | Status | Case |
 |---|---|---|---|---|
@@ -202,6 +223,30 @@ Subfeatures with no test in this run: none
 | `test_journeys.py::test_j12_moderation` | - | isolated workflow | PASS | J12: member comments; admin removes it; the member no longer sees it after reload. |
 | `test_journeys.py::test_j13_sessions_are_independent_and_end_on_sign_out` | FR09-f | isolated workflow | PASS | J13: the same account in two contexts; signing out in one leaves the other signed in. |
 | `test_journeys.py::test_j14_open_play_walk_up` | - | isolated workflow | PASS | J14: from a map pin to an OPEN_PLAY space: walk-up note, no Reserve button, booking refused. |
+| `test_pending.py::test_fee_filters` | FR01-f FR01-g FR06-e | readonly | BLOCKED_SQL | Entry-fee and booking filters on search and map (scenarios S1-S5). |
+| `test_pending.py::test_fee_details` | FR02-b | readonly | BLOCKED_SQL | Details show entry fee, booking mode and fee, notes and the informational link. |
+| `test_pending.py::test_bookability_from_booking_mode[free-none--]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_bookability_from_booking_mode[paid-none--]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_bookability_from_booking_mode[free-optional-free]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_bookability_from_booking_mode[free-optional-paid]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_bookability_from_booking_mode[free-required-free]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_bookability_from_booking_mode[free-required-paid]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_bookability_from_booking_mode[paid-optional-free]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_bookability_from_booking_mode[paid-optional-paid]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_bookability_from_booking_mode[paid-required-free]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_bookability_from_booking_mode[paid-required-paid]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
+| `test_pending.py::test_confirm_shows_mock_fee` | FR22-c | readonly | BLOCKED_SQL | Confirm step shows the booking fee and the saved card stub, and charges nothing. |
+| `test_pending.py::test_admin_edits_fee_attributes` | FR28-d | readonly | BLOCKED_SQL | Admin sets entry fee, booking mode and booking fee with validation. |
+| `test_pending.py::test_demotion_cancels_outstanding_bookings` | FR31-d FR31-e FR31-f FR31-g | readonly | BLOCKED_SQL | Demote a user with two future bookings (one with event, images, RSVPs), a live hold and a |
+| `test_pending.py::test_demotion_serializes_with_concurrent_confirm` | FR31-h | readonly | BLOCKED_SQL | A confirm racing with a demotion of the same user is either cancelled by the demotion or refused |
+| `test_pending.py::test_concurrent_overlapping_slot_creates` | FR29-d | readonly | BLOCKED_SQL | Two admins add overlapping slots to one space at once: exactly one succeeds, the other gets 409. |
+| `test_pending.py::test_concurrent_first_uploads_respect_cap` | FR27-d | readonly | BLOCKED_SQL | Simultaneous first uploads to an empty event or comment never exceed the image cap. |
+| `test_pending.py::test_private_event_images_hidden` | FR07-f | readonly | BLOCKED_SQL | An outsider cannot list or fetch images of a private event or its comments. |
+| `test_pending.py::test_admin_facility_edit_and_reactivate` | FR28-e | readonly | BLOCKED_SQL | Edit a facility, deactivate it (its spaces disappear for guests), reactivate it. |
+| `test_pending.py::test_admin_space_reactivate` | FR28-f | readonly | BLOCKED_SQL | A deactivated space can be made active again and is bookable afterwards. |
+| `test_pending.py::test_admin_deletes_event_reservation_survives` | FR32-e | readonly | BLOCKED_SQL | Admin deletes an event with comments, images and RSVPs; the reservation stays CONFIRMED. |
+| `test_pending.py::test_pages_navigate_without_json_api` | - | readonly | NOT_RUN | Every page works through server-rendered JSP and form posts; no page calls /api/* with fetch. |
+| `test_pending.py::test_fresh_seed_meets_course_minimums` | - | readonly | NOT_RUN | A fresh load gives valid demo data: row counts per table, eligible owners, real image files, |
 | `test_readonly.py::test_public_pages_load[home]` | - | readonly smoke | PASS | Public page renders without script errors. |
 | `test_readonly.py::test_public_pages_load[explore]` | - | readonly smoke | PASS | Public page renders without script errors. |
 | `test_readonly.py::test_public_pages_load[events]` | - | readonly smoke | PASS | Public page renders without script errors. |
@@ -231,6 +276,8 @@ Subfeatures with no test in this run: none
 | `test_readonly.py::test_map_pins_link_to_spaces` | FR06-a | readonly | PASS | Map shows San Jose pins whose popups link to a space page. |
 | `test_readonly.py::test_map_city_without_spaces_says_so` | FR06-b | readonly | PASS | Choosing a city with no mapped spaces shows an explanatory message, not an error. |
 | `test_readonly.py::test_images_endpoint_reports_pending_sql` | FR27-a | readonly | PASS | Image listing for a public event answers 501 BLOCKED_SQL until IMAGE statements exist (H-14). |
+| `test_readonly.py::test_discussions_page_is_server_rendered_without_emails` | FR07-b | readonly | PASS | The JSP discussions board renders on the server: no /api calls, no e-mail addresses, every public |
+| `test_readonly.py::test_fr_api_no_longer_returns_statement_text` | FR05-a | readonly | PASS | The FR data route no longer sends query text to the browser, and no page offers 'Show SQL'. |
 | `test_restored.py::test_fremont_map_marker` | FR06-c | readonly | PASS | Legacy test_fremont_map_marker: Fremont shows a pin that links to a space. |
 | `test_restored.py::test_map_event_links_go_to_public_events` | FR06-d | readonly | PASS | Map popups that list events link only to public events. |
 | `test_restored.py::test_member_pages_send_guests_to_sign_in[reservations.html]` | FR07-e | readonly | PASS | A guest opening a member page is sent to login.html (same-site next) or shown only a |

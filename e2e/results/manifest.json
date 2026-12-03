@@ -1,26 +1,34 @@
 {
-  "generated": "2026-12-02T23:44:55",
+  "generated": "2026-12-03T13:35:40",
   "build": {
-    "git_revision": "b6f18f4",
+    "git_revision": "5c8d22a",
     "git_dirty": true,
-    "war": "/Users/bradleyharaguchi/CS157a---Project-Team-3/target/spaces-navigator.war",
-    "war_sha256": "473da7ea11cc419d2c721f189b772cfb11d52fec2a6780dd12b7fd6312021b85",
+    "war": "target/spaces-navigator.war",
+    "war_sha256": "191a04e256f92d0bd43eb391147123c41a583aa7bfbe86604f1b423246404b0a",
     "readonly_base_url": "http://localhost:8080/spaces-navigator/",
     "isolated_db": null,
     "isolated_user": null,
     "dev_db_opt_in": true,
     "effective_db": {
-      "dev_backup": "/Users/bradleyharaguchi/cs157a-backups/city_recreation_20261202_232751_pre_devrun.sql",
-      "dev_backup_sha256": "4e973825bf14ce4c96678a895d5163fef0e1a0fcd4b37633fb9384b9f2562b8d",
+      "dev_backup": "<private>/city_recreation_20261203_132951_pre_demo_e2e.sql",
+      "dev_backup_sha256": "1ee768e6e98f46961d8998d8d328567cc2a8b7f6fea8810e52877605be648c72",
       "require_explicit": true,
       "catalog": "city_recreation",
-      "user": "root@localhost",
+      "user": "<redacted>",
       "url": "jdbc:mysql://localhost:3306/city_recreation?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
     },
     "selection": "full",
     "args": [
       "."
-    ]
+    ],
+    "keyword": "",
+    "browser": {
+      "headless": false,
+      "slow_mo_ms": 0,
+      "channel": "chrome",
+      "screenshots": null,
+      "trace": false
+    }
   },
   "results": [
     {
@@ -232,7 +240,7 @@
       ],
       "status": "BLOCKED_SQL",
       "case": "Adding or changing a phone after registration needs a new UPDATE statement.",
-      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 343, 'Skipped: BLOCKED_SQL: no human-written statement stores a new phone number (handoff H-4)')"
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no human-written statement stores a new phone number (handoff H-4)')"
     },
     {
       "test": "test_isolated.py::test_billing_validation",
@@ -362,7 +370,7 @@
       ],
       "status": "BLOCKED_DECISION",
       "case": "Whether PAY_TO_PLAY spaces are reservable is undecided.",
-      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 347, 'Skipped: BLOCKED_DECISION: PAY_TO_PLAY reservation policy (Q-2)')"
+      "detail": "('e2e/conftest.py', 409, 'Skipped: BLOCKED_DECISION: PAY_TO_PLAY reservation policy (Q-2)')"
     },
     {
       "test": "test_isolated.py::test_edit_reservation_by_space_date_time",
@@ -424,7 +432,7 @@
       ],
       "status": "BLOCKED_SQL",
       "case": "Cancelling an event that has event-level images needs an IMAGE delete statement.",
-      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 343, 'Skipped: BLOCKED_SQL: no statement deletes IMAGE rows by event_id (handoff H-1)')"
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement deletes IMAGE rows by event_id (handoff H-1)')"
     },
     {
       "test": "test_isolated.py::test_private_event_invite_flow",
@@ -481,7 +489,7 @@
       ],
       "status": "BLOCKED_SQL",
       "case": "Upload JPEG/PNG/WebP up to 5 MB, 5 per event and 3 per comment.",
-      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 343, 'Skipped: BLOCKED_SQL: no statements insert, list, count or delete IMAGE rows (handoff H-14)')"
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements insert, list, count or delete IMAGE rows (handoff H-14)')"
     },
     {
       "test": "test_isolated.py::test_admin_creates_facility_and_space_that_persist",
@@ -511,7 +519,7 @@
       ],
       "status": "BLOCKED_SQL",
       "case": "Create, rename and deactivate cities.",
-      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 343, 'Skipped: BLOCKED_SQL: no statements write CITY rows (handoff H-15)')"
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements write CITY rows (handoff H-15)')"
     },
     {
       "test": "test_isolated.py::test_admin_slot_creation_validation_and_overlap",
@@ -587,7 +595,7 @@
       ],
       "status": "BLOCKED_SQL",
       "case": "Admin reads LOGIN, BOOKING and admin-change log entries.",
-      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 343, 'Skipped: BLOCKED_SQL: no statement reads LOG rows for a viewer (handoff H-19)')"
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement reads LOG rows for a viewer (handoff H-19)')"
     },
     {
       "test": "test_journeys.py::test_j01_guest_to_member",
@@ -820,6 +828,404 @@
       "status": "PASS",
       "case": "J14: from a map pin to an OPEN_PLAY space: walk-up note, no Reserve button, booking refused.",
       "detail": ""
+    },
+    {
+      "test": "test_pending.py::test_fee_filters",
+      "frs": [
+        "FR01",
+        "FR06"
+      ],
+      "subs": [
+        "FR01-f",
+        "FR01-g",
+        "FR06-e"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Entry-fee and booking filters on search and map (scenarios S1-S5).",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: P1 approved; schema and seed not yet written by a person (handoff PAY-00/PAY-01)')"
+    },
+    {
+      "test": "test_pending.py::test_fee_details",
+      "frs": [
+        "FR02"
+      ],
+      "subs": [
+        "FR02-b"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Details show entry fee, booking mode and fee, notes and the informational link.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: P1 approved; schema and seed not yet written by a person (handoff PAY-00/PAY-01)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-none--]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-none--]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-optional-free]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-optional-paid]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-required-free]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[free-required-paid]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-optional-free]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-optional-paid]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-required-free]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_bookability_from_booking_mode[paid-required-paid]",
+      "frs": [
+        "FR03",
+        "FR05"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+    },
+    {
+      "test": "test_pending.py::test_confirm_shows_mock_fee",
+      "frs": [
+        "FR22"
+      ],
+      "subs": [
+        "FR22-c"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Confirm step shows the booking fee and the saved card stub, and charges nothing.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no booking fee attribute yet (handoff PAY-00/PAY-01)')"
+    },
+    {
+      "test": "test_pending.py::test_admin_edits_fee_attributes",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-d"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Admin sets entry fee, booking mode and booking fee with validation.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: P1 approved; schema and seed not yet written by a person (handoff PAY-00/PAY-01)')"
+    },
+    {
+      "test": "test_pending.py::test_demotion_cancels_outstanding_bookings",
+      "frs": [
+        "FR31"
+      ],
+      "subs": [
+        "FR31-d",
+        "FR31-e",
+        "FR31-f",
+        "FR31-g"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Demote a user with two future bookings (one with event, images, RSVPs), a live hold and a",
+      "detail": "('e2e/conftest.py', 405, \"Skipped: BLOCKED_SQL: no statements list a user's outstanding reservations or release all holds (handoff DEM-01/DEM-02)\")"
+    },
+    {
+      "test": "test_pending.py::test_demotion_serializes_with_concurrent_confirm",
+      "frs": [
+        "FR31"
+      ],
+      "subs": [
+        "FR31-h"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "A confirm racing with a demotion of the same user is either cancelled by the demotion or refused",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no locking eligibility read or demotion statements yet (handoff R-02 (rev 2), DEM-01)')"
+    },
+    {
+      "test": "test_pending.py::test_concurrent_overlapping_slot_creates",
+      "frs": [
+        "FR29"
+      ],
+      "subs": [
+        "FR29-d"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Two admins add overlapping slots to one space at once: exactly one succeeds, the other gets 409.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no space-row lock statement yet (handoff A-08, A-04/A-05 (rev 2))')"
+    },
+    {
+      "test": "test_pending.py::test_concurrent_first_uploads_respect_cap",
+      "frs": [
+        "FR27"
+      ],
+      "subs": [
+        "FR27-d"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Simultaneous first uploads to an empty event or comment never exceed the image cap.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no image statements yet (handoff N-03, N-05a/b (rev 2))')"
+    },
+    {
+      "test": "test_pending.py::test_private_event_images_hidden",
+      "frs": [
+        "FR07"
+      ],
+      "subs": [
+        "FR07-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "An outsider cannot list or fetch images of a private event or its comments.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements list or look up IMAGE rows (handoff H-14)')"
+    },
+    {
+      "test": "test_pending.py::test_admin_facility_edit_and_reactivate",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-e"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Edit a facility, deactivate it (its spaces disappear for guests), reactivate it.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements update FACILITY rows (handoff H-16)')"
+    },
+    {
+      "test": "test_pending.py::test_admin_space_reactivate",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-f"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "A deactivated space can be made active again and is bookable afterwards.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement reactivates a SPACE (handoff H-17)')"
+    },
+    {
+      "test": "test_pending.py::test_admin_deletes_event_reservation_survives",
+      "frs": [
+        "FR32"
+      ],
+      "subs": [
+        "FR32-e"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Admin deletes an event with comments, images and RSVPs; the reservation stays CONFIRMED.",
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement deletes an EVENT by id for an admin (handoff H-18)')"
+    },
+    {
+      "test": "test_pending.py::test_pages_navigate_without_json_api",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "NOT_RUN",
+      "case": "Every page works through server-rendered JSP and form posts; no page calls /api/* with fetch.",
+      "detail": "('e2e/test_pending.py', 16, 'Skipped: PENDING: Servlet/JSP migration in progress: M0 done, M1 1 of 6 pages (discussions); see ROUTE_MIGRATION_PLAN.md')"
+    },
+    {
+      "test": "test_pending.py::test_fresh_seed_meets_course_minimums",
+      "frs": [],
+      "subs": [],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "NOT_RUN",
+      "case": "A fresh load gives valid demo data: row counts per table, eligible owners, real image files,",
+      "detail": "('e2e/test_pending.py', 16, 'Skipped: PENDING: seed rework is human work (HUMAN_SQL_ASSIGNMENT.md batch 5)')"
     },
     {
       "test": "test_readonly.py::test_public_pages_load[home]",
@@ -1266,6 +1672,38 @@
       "detail": ""
     },
     {
+      "test": "test_readonly.py::test_discussions_page_is_server_rendered_without_emails",
+      "frs": [
+        "FR07",
+        "FR15"
+      ],
+      "subs": [
+        "FR07-b"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "The JSP discussions board renders on the server: no /api calls, no e-mail addresses, every public",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_fr_api_no_longer_returns_statement_text",
+      "frs": [
+        "FR05",
+        "FR06"
+      ],
+      "subs": [
+        "FR05-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "The FR data route no longer sends query text to the browser, and no page offers 'Show SQL'.",
+      "detail": ""
+    },
+    {
       "test": "test_restored.py::test_fremont_map_marker",
       "frs": [
         "FR06"
@@ -1494,7 +1932,7 @@
       ],
       "status": "BLOCKED_ENVIRONMENT",
       "case": "Legacy test_started_reservation_cannot_move, using a past reservation already in the seed.",
-      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_restored.py', 279, 'Skipped: BLOCKED_ENVIRONMENT: no started reservation for a seed reservation user')"
+      "detail": "('e2e/test_restored.py', 279, 'Skipped: BLOCKED_ENVIRONMENT: no started reservation for a seed reservation user')"
     },
     {
       "test": "test_restored.py::test_intruder_cannot_cancel",
@@ -1647,7 +2085,7 @@
       ],
       "status": "BLOCKED_SQL",
       "case": "Legacy test_system_log_records_*: needs a human-written statement that reads SYSTEM_LOG.",
-      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 343, 'Skipped: BLOCKED_SQL: no statement reads LOG rows, so log entries cannot be checked through the app (handoff H-19)')"
+      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statement reads LOG rows, so log entries cannot be checked through the app (handoff H-19)')"
     }
   ]
 }

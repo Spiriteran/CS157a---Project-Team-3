@@ -1,0 +1,50 @@
+{
+  "generated": "2026-12-03T13:56:51",
+  "build": {
+    "git_revision": "5c8d22a",
+    "git_dirty": true,
+    "war": "target/spaces-navigator.war",
+    "war_sha256": "909f316c7799ab5a1a404a8b8f2ee94c8b874b12d39e522b28301d068fc76ab4",
+    "readonly_base_url": "http://localhost:8081/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": true,
+    "effective_db": {
+      "dev_backup": "<private>/city_recreation_20261203_132951_pre_demo_e2e.sql",
+      "dev_backup_sha256": "1ee768e6e98f46961d8998d8d328567cc2a8b7f6fea8810e52877605be648c72",
+      "require_explicit": true,
+      "catalog": "city_recreation_cand",
+      "user": "<redacted>",
+      "url": "jdbc:mysql://localhost:3306/city_recreation_cand?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+    },
+    "selection": "",
+    "args": [
+      "test_admin_r4.py"
+    ],
+    "keyword": "",
+    "browser": {
+      "headless": false,
+      "slow_mo_ms": 0,
+      "channel": "chrome",
+      "screenshots": null,
+      "trace": false
+    }
+  },
+  "results": [
+    {
+      "test": "test_admin_r4.py::test_admin_city_management",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-b"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "FAIL",
+      "case": "Create a city, rename it, deactivate and reactivate it; invalid input and non-admins are refused.",
+      "detail": "ed_st = _extract_stack_trace_information_from_stack(st, is_internal, title)\n        self._api_zone.set(parsed_st)\n        try:\n            return await cb()\n        except Exception as error:\n>           raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nE           playwright._impl._errors.TimeoutError: Locator.get_attribute: Timeout 10000ms exceeded.\nE           Call log:\nE             - waiting for locator(\"[data-testid^='city-row-']\").filter(has_text=\"E2E City 706585\").first\n\n/opt/anaconda3/lib/python3.12/site-packages/playwright/_impl/_connection.py:563: TimeoutError"
+    }
+  ]
+}
