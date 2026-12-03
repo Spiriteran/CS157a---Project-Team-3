@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-02T23:00:10",
+  "generated": "2026-12-02T23:03:07",
   "build": {
-    "git_revision": "79fcc92",
-    "git_dirty": true,
+    "git_revision": "9fd82be",
+    "git_dirty": false,
     "war": "/Users/bradleyharaguchi/CS157a---Project-Team-3/target/spaces-navigator.war",
     "war_sha256": "8b6cdfe6d5c75bfd6e395d7cdaf372514ad0540af15f136594d8e48f362b4dbe",
     "readonly_base_url": "http://localhost:8080/spaces-navigator/",

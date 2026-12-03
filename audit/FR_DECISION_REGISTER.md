@@ -1,0 +1,63 @@
+# FR and decision register
+
+**Build:** `bradley-dev` at `9fd82be`. WAR sha256 `8b6cdfe6d5c75bfd6e395d7cdaf372514ad0540af15f136594d8e48f362b4dbe`, deployed to Tomcat 11.0.29 (`~/cs157a-tomcat-dev`, PID 11766) at http://localhost:8080/spaces-navigator/, connected to the `city_recreation` dev DB as root (demo only; never used by state-changing tests).
+**Test run:** `e2e/results/manifest.json`, summarized in `TEST_MANIFEST.md`. 29 PASS, 37 BLOCKED_ENVIRONMENT, 5 BLOCKED_SQL, 2 BLOCKED_DECISION, 0 FAIL.
+
+The canonical IDs are FR-01..FR-32 from `AUDIT_BUNDLE.md`. Old proposal IDs are aliases: proposal FR-1..5 → FR-01..05; FR-6 map → FR-06; FR-6 auth → FR-08/09/10; FR-7 → FR-12; FR-8 → FR-13; FR-9 → FR-14; FR-10 → FR-15/16.
+
+**How to read the status column.** It applies only to this build. PASS means every case for that FR that could run did run and pass, and no write path is left untested. PARTIAL means some cases passed and others are blocked or unbuilt. BLOCKED_ENVIRONMENT means the code is implemented but its data-changing tests need the isolated test DB (H-13), so it is **unverified**. Every FR touches SQL that H-21 must review, so **no FR is PR-eligible to main yet** (see `PR_CANDIDATES.md`).
+
+| FR | What | Status | Tests (pass/blocked) | New human SQL needed | Main files | Evidence |
+|---|---|---|---|---|---|---|
+| FR-01 | Search/filter by name, city, type, availability, date | **PASS** (read path) | 3 / 2 env (journeys) | — | `SpaceSearchServlet.java`, `explore.html` | partial-name match, city+type, past date returns nothing, bad date 400, OPEN_PLAY excluded from "has open slots" |
+| FR-02 | Space details | **PARTIAL** | 1 / 0 | schema has no description/hours/rules columns (needs a schema decision) | `explore.html` modal | type, access mode, price, facility and address shown |
+| FR-03 | Current and future availability | **PARTIAL** | 2 / 0 | H-20 (tell held from reserved) | `availability.html`, `SpaceSearchServlet` | past slots hidden in UI and search; FR-3 query still returns them |
+| FR-04 | Public events | **PASS** | 1 / 1 env | — | `events.html` | cards shown = FR-4 rows exactly |
+| FR-05 | Access-mode labels; OPEN_PLAY not reservable | **PARTIAL** | 2 / 2 env | — | `BookingServlet.requireReservableSpace`, `availability.html`, `reservations.html` | walk-up note, no Reserve button; booking refusal untested (env); PAY_TO_PLAY is Q-2 |
+| FR-06 | Interactive map | **PASS** (read path) | 2 / 1 env | — | `explore.html`, `css/app.css` (Rishil `ce60d40`) | pins → availability page; empty city message; event links match FR-4 by space |
+| FR-07 | Guest restrictions, private protection | **PASS** (guest side) | 3 / 3 env | — | `EventAccess.java`, `EventServlet.java` | non-public event ids 404 on detail, participants and comments; no e-mails or user ids to guests; no RSVP/comment UI |
+| FR-08 | Register + verify; everyone starts GENERAL | BLOCKED_ENVIRONMENT | 0 / 4 | — | `AuthServlet.java`, `register.html` | legacy `/api/user/register` 410 (PASS) |
+| FR-09 | Sign in/out, session renewal, safe redirect | **PARTIAL** | 2 / 4 | — | `AuthServlet.establishSession`, `Authz.java`, `auth.js` | legacy login 410 (PASS); renewal and redirect unverified |
+| FR-10 | 2FA (simulated) | BLOCKED_ENVIRONMENT | 0 / 4 | — | `AccountServlet.java`, `login.html`, `profile.html` | — |
+| FR-11 | Profile/account info | **BLOCKED_SQL** (phone) | 0 / 1 env, 1 sql | **H-4** phone update | `profile.html` | — |
+| FR-12 | Preferences: mapping, validation, persistence | BLOCKED_ENVIRONMENT | 0 / 2 | — | `UserServlet.normalizePreferences/preferenceProblem`, `profile.html` | old xfail removed with the quarantined suite; new test not yet run |
+| FR-13 | Favorites | BLOCKED_ENVIRONMENT | 0 / 2 | — | `UserServlet.java`, `explore.html`, `favorites.html` | — |
+| FR-14 | RSVP GOING/MAYBE/DECLINED, private needs invite | **PARTIAL** | 1 / 4 | — | `EventServlet.java`, `events.html` | guest has no RSVP controls |
+| FR-15 | Comments | **PARTIAL** | 1 / 4 env, 1 decision | Q-8 enable flag (schema + SQL) | `EventServlet.java`, `events.html`, `discussions.html` | — |
+| FR-16 | Delete own comment only | BLOCKED_ENVIRONMENT | 0 / 1 | — | `EventServlet.java` | — |
+| FR-17 | General users cannot reserve | **PARTIAL** | 7 / 3 | — | `BookingServlet.canReserve`, `ReservationServlet` | the 7 passes are signed-out refusals; the general-user refusal is untested |
+| FR-18 | Eligibility before booking | BLOCKED_ENVIRONMENT | 0 / 1 | — | `ReservationServlet.requireEligible` | — |
+| FR-19 | Billing/payment placeholder | BLOCKED_ENVIRONMENT | 0 / 3 | — | `AccountServlet /billing`, `profile.html`, `availability.html` | — |
+| FR-20 | Temporary lock | BLOCKED_ENVIRONMENT | 0 / 4 env, 1 decision | — | `ReservationServlet.holdSlot` | — |
+| FR-21 | Concurrent attempt rejected | BLOCKED_ENVIRONMENT | 0 / 2 | — | `SLOT_LOCK` unique, `FOR UPDATE` | earlier audit probe P6b (pre-change build) |
+| FR-22 | Confirm | BLOCKED_ENVIRONMENT | 0 / 7 | — | `BookingServlet.confirm` | — |
+| FR-23 | View own reservations | BLOCKED_ENVIRONMENT | 0 / 2 | — | `reservations.html` | — |
+| FR-24 | Edit by space/date/time | BLOCKED_ENVIRONMENT | 0 / 3 | — | `reservations.html` edit panel, `BookingServlet.update` | — |
+| FR-25 | Cancel: dialog, transactional cleanup, slot restored | **BLOCKED_SQL** (event images) | 0 / 3 env, 1 sql | **H-1** | `ReservationServlet.cancelAndFree/deleteEventOf` | events with event-level images: 409 and rollback |
+| FR-26 | One event per reservation; invitations | BLOCKED_ENVIRONMENT | 0 / 5 | — | `MyEventsServlet`, `EventServlet /invite`, `my-events.html`, `events.html` | — |
+| FR-27 | Images | **BLOCKED_SQL** | 1 / 1 sql | **H-14** | `ImageStore.java`, `ImageServlet.java` | endpoint answers 501 BLOCKED_SQL (PASS); file validation code exists but is unexercised |
+| FR-28 | Admin cities/facilities/spaces | **BLOCKED_SQL** (cities) | 0 / 2 env, 1 sql | **H-15, H-16, H-17** | `admin.html`, `AdminServlet` | — |
+| FR-29 | Admin time slots | BLOCKED_ENVIRONMENT | 0 / 2 | — | `AdminServlet.slotTimeProblem`, `admin.html` | — |
+| FR-30 | Admin reservations | BLOCKED_ENVIRONMENT | 0 / 2 | — | `AdminConsoleServlet` | — |
+| FR-31 | Admin roles | **PARTIAL** | 7 / 3 | — | `admin.html` users panel, `AdminServlet` | the 7 passes are signed-out refusals |
+| FR-32 | Moderation and logging | **BLOCKED_SQL** (viewer) | 0 / 2 env, 1 sql | **H-18, H-19** | `AdminConsoleServlet`, `AuthServlet.logLogin` | login logging added through the existing `logAction` |
+
+## Decision register
+
+| ID | Decision | Source | Effect |
+|---|---|---|---|
+| D-01 | All accounts start GENERAL_USER; reservation access comes from the phone + simulated 2FA upgrade | user | `AuthServlet` ignores the client role |
+| D-02 | DB is the role authority; every request reloads the user | user | `Authz.currentUser` |
+| D-03 | Old `/api/user/register` and `/api/user/login` disabled (410), SQL text untouched | user / instructor rule | `UserServlet` |
+| D-04 | Private events visible to host, participants (incl. INVITED) and admins only | user, DB design | `EventAccess` |
+| D-05 | Invitations by exact registered e-mail; no self, no duplicate | user | `EventServlet /invite` |
+| D-06 | Cancelling deletes the event, its comments, participants and comment images; files deleted after commit; no grace period | user | `ReservationServlet.deleteEventOf` |
+| D-07 | OPEN_PLAY not reservable | user, DB design | `BookingServlet.requireReservableSpace` |
+| D-08 | Images: JPEG/PNG/WebP, 5 MB, 5 per event, 3 per comment, stored outside the WAR | user | `ImageStore` |
+| D-09 | Keep the city_recreation seed; no restore | user | — |
+| D-10 | No schema expansion without approval | user | Q-8, FR-02 columns deferred |
+| D-11 | Notification preference stored only; nothing is sent | user | `UserServlet` |
+| Q-2 | PAY_TO_PLAY reservable? | **open** | unchanged behavior |
+| Q-6 | Admins may book? | **open** | allowed today |
+| Q-7 | Demotion vs existing reservations | **open** | reservations kept |
+| Q-8 | Per-event comment enable flag | **open** | not built |

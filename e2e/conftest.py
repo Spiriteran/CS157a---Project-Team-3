@@ -46,7 +46,7 @@ DEV_DB = "city_recreation"
 SEED = {
     "general": ("user1@example.com", "hashedpwd1"),
     "reserver": ("user2@example.com", "hashedpwd2"),
-    "reserver2": ("user6@example.com", "hashedpwd7"),
+    "reserver2": ("manager1@example.com", "hashedpwd9"),  # RESERVATION_USER with billing and 2FA
     "admin": ("admin1@example.com", "hashedpwd4"),
     "general2": ("user5@example.com", "hashedpwd6"),
 }
