@@ -8,6 +8,48 @@ Copy this file to `audit/answers/<your-name>.md` (that folder is git-ignored, so
 * Leave `Integration` blank; it is filled in after the agent integrates and tests your text.
 * Contracts: `audit/HUMAN_SQL_ASSIGNMENT.md`.
 
+## Batch 0: paid-access schema (P1)
+
+### PAY-00 (design write-up, no statement)
+
+* Author:
+* Date:
+* Attribute names and MySQL types:
+* Nullability / defaults:
+* Constraints:
+* Seed mapping (space id → values):
+* ERD changes:
+
+### PAY-01 (DDL change)
+
+* Author:
+* Date:
+* Parameter order (if different):
+* Statement:
+
+```
+
+```
+
+* Observed result in Workbench:
+* Notes / questions for integration:
+* Integration (agent fills in): commit ____ · tests ____ · ledger ____
+
+### PAY-01 (seed migration)
+
+* Author:
+* Date:
+* Parameter order (if different):
+* Statement:
+
+```
+
+```
+
+* Observed result in Workbench:
+* Notes / questions for integration:
+* Integration (agent fills in): commit ____ · tests ____ · ledger ____
+
 ## Batch 1: booking integrity
 
 ### R-02
@@ -617,6 +659,21 @@ Copy this file to `audit/answers/<your-name>.md` (that folder is git-ignored, so
 * Integration (agent fills in): commit ____ · tests ____ · ledger ____
 
 ### A-05
+
+* Author:
+* Date:
+* Parameter order (if different):
+* Statement:
+
+```
+
+```
+
+* Observed result in Workbench:
+* Notes / questions for integration:
+* Integration (agent fills in): commit ____ · tests ____ · ledger ____
+
+### A-08
 
 * Author:
 * Date:

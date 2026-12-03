@@ -1,6 +1,6 @@
 # Design decisions for approval: demotion and paid access (no DDL)
 
-Status: **proposal**. Nothing in this file has been implemented. It contains no schema change, SQL or migration; those are assigned as human tasks after approval (`HUMAN_SQL_ASSIGNMENT.md`, batch 6).
+Status (2026-12-03): **D-17a–g approved** (recommended options) and **P1 approved** for paid access. The physical schema is still a human assignment (PAY-00/PAY-01). Not implemented yet. It contains no schema change, SQL or migration; those are assigned as human tasks after approval (`HUMAN_SQL_ASSIGNMENT.md`, batch 6).
 
 ## 1. Approved rules restated (baseline for every FR check)
 
@@ -162,3 +162,41 @@ The status shown is from the immutable full run `runs/20261202_234455_b6f18f4_47
 * FR-02 description, hours and rules: the schema has no such columns (D-10, T-9).
 * The design document's CASCADE claims vs. the RESTRICT DDL: fix the document or the DDL.
 * The ERD fixes listed in the migration handoff §ERD.
+
+## 5. Approved 2026-12-03
+
+**Demotion: D-17a–g approved as recommended.**
+
+* Cleanup runs on demotion to GENERAL_USER.
+* Outstanding means CONFIRMED and the slot has not ended (in-progress included).
+* Only RESERVED slots are released; CLOSED and OPEN_PLAY are kept.
+* RSVPs of attended events are kept.
+* Self-demotion is refused.
+* The new role applies on the next request.
+* CANCELLED history is kept.
+
+**Concurrency.** Booking, confirm, move, cancel and demotion take locks in one order: user, reservation(s), slot(s) by ascending id, hold (`HUMAN_SQL_ASSIGNMENT.md` §0.1). Booking and demotion therefore serialize on the user row. Pending acceptance test: FR31-h.
+
+**Paid access: P1 approved.**
+
+* `access_mode` and `price` on SPACE are replaced by per-space attributes: entry fee, booking mode (none / optional / required), booking fee per slot, notes, informational link.
+* Membership is described in notes only.
+* No real payment, membership management or external booking. Mock billing, 2FA and eligibility rules stay.
+* The interface shows entry and booking independently; the three old labels are no longer exclusive categories.
+
+### All valid combinations (acceptance)
+
+| # | Entry | Booking mode | Booking fee | Bookable | Example label |
+|---|---|---|---|---|---|
+| C1 | free | none | — | no | Free · walk-in |
+| C2 | paid | none | — | no | $x entry · walk-in |
+| C3 | free | optional | free | yes | Free · booking optional |
+| C4 | free | optional | paid | yes | Free entry · $y to book |
+| C5 | free | required | free | yes | Free · booking required |
+| C6 | free | required | paid | yes | $y per slot |
+| C7 | paid | optional | free | yes | $x entry · free booking optional |
+| C8 | paid | optional | paid | yes | $x entry · $y to book (mixed) |
+| C9 | paid | required | free | yes | $x entry · booking required (free) |
+| C10 | paid | required | paid | yes | $x entry · $y per slot |
+
+"none" with a booking fee above 0 is invalid and must be rejected by a constraint (PAY-00).

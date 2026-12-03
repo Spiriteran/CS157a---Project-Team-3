@@ -14,6 +14,147 @@ This packet holds no SQL. There are no answer templates, no pseudo-SQL and no fr
 4. **Ledger.** After integration, `audit/sql_authorship.json` records the author, date and replacement commit; `audit/tools/sql_provenance.py --strict` must then show the generated hash gone. A replacement whose text is identical to the generated text is reported, not accepted.
 5. **Data safety.** Do not run delete or update statements against the clean rehearsal DB without a fresh backup (`audit/handoff/RESTORE_PROCEDURE.md`).
 
+
+---
+
+## 0. Revision 2 (2026-12-03): approved decisions and contract amendments
+
+Approved today: **D-17a–g** (demotion) and **P1** (paid access; `PAYMENT_DEMOTION_PROPOSAL.md`). Operation IDs are unchanged.
+
+* A contract below marked **"Amended (rev 2)"** is replaced field by field by its entry in this section. Fields not mentioned stay as written.
+* Contracts not marked are unchanged. An answer already written for them stays valid.
+
+### 0.1 One lock order for every booking, move, cancel and demotion transaction
+
+Every transaction that changes bookings takes its row locks in this order, and never in the reverse:
+
+1. **The user's row** (USER), using R-02;
+2. **the reservation row(s)** (RESERVATION), using B-02, R-11 or DEM-01;
+3. **the slot row(s)** (TIME_SLOT), using R-03. When two slots are involved, lock the lower slot_id first;
+4. **the hold row** (SLOT_LOCK), using R-06..R-09.
+
+Consequences:
+
+* **Booking and demotion serialize on the same user row.** A confirm that started first finishes, and its reservation is then found by DEM-01 and cancelled. A confirm that starts second waits, then reads GENERAL_USER in R-02 and is refused (403). A booking can never survive a demotion that committed before it.
+* **Admin cancel** does not know the owner before reading the reservation. It reads the owner without a lock, then locks that user (R-02), then locks the reservation (R-11), and re-checks that the owner is unchanged. If the owner changed, it refuses with 409.
+* **Integration (Java, agent):** each transaction calls the statements in this order and keeps auto-commit off until the final commit.
+
+### 0.2 Batch order and parallel authoring
+
+* Statements can be **written in parallel** by different people. Only *integration* follows the order below, and no author waits for another batch's E2E run before writing.
+* **New batch 0 (PAY-00)** comes first because catalog and booking queries depend on the new attribute names.
+
+| Batch | Can be written now | Waits for |
+|---|---|---|
+| 0 | **PAY-00** physical design for P1 (names, types, constraints, seed mapping): a design write-up, then PAY-01 (DDL and seed migration) | nothing |
+| 1 | R-01, **R-02**, R-04, R-05, R-06, R-07, R-08, R-09, R-10, R-11, B-01, B-02, B-03, A-07 | nothing (independent of P1) |
+| 1-P | **R-03, B-04** | PAY-00 attribute names (booking mode) |
+| 2 | E-01..E-06, N-04a/b, N-01, A-06, DEM-01, DEM-02, N-10 | nothing |
+| 3 | N-03, N-05a/b, N-06, N-13 | nothing |
+| 4 | U-01, N-02, A-01, A-02, A-04, A-05, **A-08**, N-07a..d, N-08a/b, N-09, N-11 | nothing |
+| 4-P | **U-03**, PAY-02 (catalog/search reads UJ-19..UJ-24, admin space create/update UJ-13/UJ-10, admin lists UJ-04..UJ-08) | PAY-00 |
+| 5 | S-01..S-06, C-01, C-02, F-01, SD-07..SD-10, FX-01 | S-03/S-06 wait for PAY-01 (space rows carry the new attributes) |
+
+### 0.3 Removed today (no SQL to write)
+
+The callers were checked (pages, e2e, other servlets) and the functionality survives elsewhere:
+
+* **U-05, U-06:** handlers deleted. `/api/user/register` and `/api/user/login` still answer 410.
+* **R-12:** GET `/api/reservations` deleted; it now answers 405. The booking page uses `/api/booking`.
+* **R-13 + UJ-32:** `/api/reservations/event` deleted; it now answers 404. Event creation is in My Events (UJ-27).
+
+### 0.4 Amended contracts
+
+**R-02 (rev 2): read *and lock* booking eligibility.**
+* **Transaction:** the **first** statement of every booking, move, confirm, owner-cancel and demotion transaction. **Locks the user's row until commit** (lock order 0.1).
+* **Demotion:** calls it for the *target* user before DEM-01.
+* Inputs and outputs are unchanged.
+* **Acceptance adds:** FR31-h (pending), where a confirm racing with a demotion either is cancelled by the demotion or is refused afterwards, never left CONFIRMED.
+
+**DEM-01 (rev 2):**
+* **Transaction:** starts with R-02 on the target user, then DEM-01 locks that user's outstanding reservations, then their slots in ascending slot_id. Outstanding means CONFIRMED and the slot **has not ended** (D-17b approved).
+* **R-10 releases only RESERVED slots.** CLOSED and OPEN_PLAY states are preserved (D-17c approved).
+* RSVPs of events the user only attends are untouched (D-17d).
+* Self-demotion stays refused (D-17e). The new role applies on the next request (D-17f). CANCELLED history is kept (D-17g).
+
+**R-03 (rev 2):**
+* **Outputs:** `status`, `is_future`, `space_active`, `facility_active`, **`city_active`** (BOOLEAN), and **the space's booking mode** (label per PAY-00).
+* **Refusals:**
+  * city inactive → 409;
+  * booking mode "none" (walk-in only) → 409;
+  * the admission fee never decides bookability.
+* **Transaction:** runs after R-02 (and after B-02 when moving). Locks the slot row.
+* **Depends on** PAY-00.
+
+**B-04 (rev 2):**
+* Lists a slot only if its space, facility **and city** are active **and** the space's booking mode is not "none". The other rules are unchanged.
+* **Outputs add** the booking fee (label per PAY-00), so the picker can show it.
+* **Depends on** PAY-00.
+
+**B-01 (rev 2):**
+* A **lookup only**: it finds the slot of the given hold. It may run before the locks.
+* It is no longer the authority on whether the hold is valid; R-08 is, after the locks.
+
+**R-08 (rev 2):**
+* Runs **after** R-02 and R-03 have locked the user and the slot, so it re-checks the caller's live hold on the locked slot.
+* A hold that expired while the transaction waited for a lock → 409, and nothing is written.
+* Used by both confirm routes (`/api/reservations` POST and `/api/booking` confirm).
+
+**B-03 (rev 2):**
+* **Transaction (move):**
+  1. R-02 locks the user;
+  2. B-02 locks the reservation and gives the **old slot id**;
+  3. R-03, R-04, R-05 and R-08 run on the new slot (R-03 locks it);
+  4. B-03 points the reservation at the new slot;
+  5. R-10 runs on the **old slot** (a legacy RESERVED status goes back to AVAILABLE);
+  6. R-09 removes the hold on the new slot;
+  7. A-07 logs it, then commit.
+* Any failure rolls back everything: the reservation stays on its old slot and the hold is kept.
+* **Acceptance adds:** the old slot is bookable by someone else right after the move (`J:test_j07_move_then_old_slot_rebooked`).
+
+**R-07 (rev 2):** one hold length. The two routes used 10 and 5 minutes; the Java now passes a single constant, `ReservationServlet.HOLD_MINUTES = 5`, matching the page text "held for five minutes". The contract (minutes as parameter 3) is unchanged.
+
+**N-05a / N-05b (rev 2):**
+* The cap must hold under concurrency **even when the parent has no images yet**. Locking only existing IMAGE rows cannot serialize the first two uploads, so the statement must serialize on something that always exists for that parent.
+* Say in your answer what it locks.
+* **Acceptance adds:** two simultaneous first uploads to an empty event or comment both succeed only if the cap allows two; at the cap, exactly one succeeds.
+
+**A-04 / A-05 (rev 2), and new A-08:**
+* **Problem:** two admins adding overlapping slots to the same space at the same time could both pass A-04.
+* **A-08 (NEW):** read and lock one space row. Input space_id (`int`, INT). Output 0 or 1 row, label `space_id`; 0 rows → 404.
+* **Transaction:** A-08, then A-04, then A-05, then A-07, in **one** transaction. Today the check and the insert run with auto-commit; the Java will change.
+* **Acceptance adds:** two concurrent overlapping creates → exactly one succeeds, the other gets 409.
+
+**A-07 (rev 2), acceptance split:**
+* **Integration test:** the action that writes the log succeeds and a rollback writes nothing. The author checks the rows in Workbench and records the result in the answer file; the agent writes no verification query.
+* **Final verification:** in the log viewer, after **N-11** is integrated (FR32-c/d).
+
+**U-03 (rev 2) and the other catalog reads (UJ-19..UJ-24, UJ-13, UJ-10, UJ-04..UJ-08):**
+* The labels `access_mode` and `price` are replaced by the P1 attributes (names from PAY-00): entry fee, booking mode, booking fee, notes, info link.
+* They are written after PAY-00. The other U-03 rules are unchanged.
+
+### 0.5 New: PAY-00 / PAY-01 (batch 0, approved P1)
+
+**PAY-00: design write-up (no statement yet).**
+
+* **Physical design:**
+  * attribute names and MySQL types for the five P1 attributes on SPACE;
+  * nullability and defaults;
+  * CHECK rules: fees ≥ 0; booking fee 0 when the mode is "none"; mode ∈ {none, optional, required};
+  * whether `access_mode` and `price` are dropped in the same change.
+* **Seed mapping:**
+  * one row per existing space (ids 1–12) with its new values. The Lap Pool and other PAY_TO_PLAY spaces need an explicit choice;
+  * coverage of all ten valid combinations in `PAYMENT_DEMOTION_PROPOSAL.md` §3.
+* **ERD update.**
+* **Output:** a short table in the answer file. Integration starts after review.
+
+**PAY-01 (statements):** the DDL change and the seed migration for the 12 spaces, written by a person from PAY-00.
+
+**Acceptance:**
+* a fresh load and the CV-01 constraint checks;
+* every combination is visible and filterable;
+* booking is refused for "none" and allowed for "optional" and "required".
+
 ---
 
 ## 1. Inventory and count reconciliation
@@ -128,6 +269,7 @@ Paths are under `src/main/java/com/cityrecreation/`. "RS" = `controller/Reservat
 ### Batch 1: booking integrity
 
 #### R-02 — read booking eligibility
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-17, FR-18, FR-19. **Type:** REPLACE (generated `d87a824`).
 * **Target:** RS `requireEligible` line 61 (statement), check at 60–78. Call sites: RS 117 (`/lock`), RS 357 (POST create); BS 72 (lock), BS 98 (update).
 * **Schema:** USER (role_id, email_verified, twofa_enabled, billing_address, payment_method_stub) → ROLE (role_name).
@@ -140,6 +282,7 @@ Paths are under `src/main/java/com/cityrecreation/`. "RS" = `controller/Reservat
 * **Dependencies:** none.
 
 #### R-03 — read and lock a slot for booking
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-03, FR-20, FR-21, FR-22. **Type:** REPLACE (`d87a824`).
 * **Target:** RS `requireBookableSlot` lines 83–85 (statement), check 82–100. Call sites: RS 118, RS 358; BS 73, BS 108.
 * **Schema:** TIME_SLOT (status, start_time, space_id) → SPACE (is_active, facility_id) → FACILITY (is_active).
@@ -191,6 +334,7 @@ Paths are under `src/main/java/com/cityrecreation/`. "RS" = `controller/Reservat
 * **Dependencies:** R-05.
 
 #### R-07 — create a timed hold
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-20. **Type:** REPLACE (`d87a824`).
 * **Target:** RS `holdSlot` line 107; bindings at 109. Minutes: 10 on `/api/reservations/lock`, 5 on `/api/booking`.
 * **Schema:** SLOT_LOCK (user_id, slot_id, created_at default now, expires_at NN).
@@ -202,6 +346,7 @@ Paths are under `src/main/java/com/cityrecreation/`. "RS" = `controller/Reservat
 * **Dependencies:** R-06.
 
 #### R-08 — does the caller hold a live hold on the slot?
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-22. **Type:** REPLACE (`d87a824`).
 * **Target:** RS `confirmHeldSlot` line 119 (inline `exists`). Called from RS POST create (357 path).
 * **Schema:** SLOT_LOCK.
@@ -247,6 +392,7 @@ Paths are under `src/main/java/com/cityrecreation/`. "RS" = `controller/Reservat
 * **Dependencies:** none.
 
 #### B-01 — resolve a hold id to its slot
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-22. **Type:** REPLACE (`d87a824`).
 * **Target:** BS confirm path line 83 (bindings 84). Called from POST `/api/booking` action confirm.
 * **Schema:** SLOT_LOCK.
@@ -269,6 +415,7 @@ Paths are under `src/main/java/com/cityrecreation/`. "RS" = `controller/Reservat
 * **Dependencies:** FX-01 for the negative case.
 
 #### B-03 — point a reservation at its new slot
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-24. **Type:** REPLACE (`d87a824`).
 * **Target:** BS line 109.
 * **Schema:** RESERVATION.slot_id (the generated active_slot_id follows it automatically).
@@ -280,6 +427,7 @@ Paths are under `src/main/java/com/cityrecreation/`. "RS" = `controller/Reservat
 * **Dependencies:** B-02.
 
 #### B-04 — list a space's bookable slots
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-03, FR-20, FR-24. **Type:** REPLACE (`d87a824`).
 * **Target:** BS `querySlots` line 183. Call sites: `requireReservableSpace` (BS 168) and GET `/api/booking?space_id=`.
 * **Schema:** TIME_SLOT → SPACE → FACILITY; RESERVATION; SLOT_LOCK.
@@ -311,6 +459,7 @@ Paths are under `src/main/java/com/cityrecreation/`. "RS" = `controller/Reservat
 * **Dependencies:** none.
 
 #### A-07 — write a system-log entry
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-32 (also FR-09 login logging, H-9). **Type:** REPLACE (`a9c5cdc`).
 * **Target:** AS `logAction` line 285 (bindings 286–287).
   * Call sites: RS 130 and 405; BS 112 and 121; AS 122, 146, 172, 244 and 263; ACS 118; ES 337; `AuthServlet` 333; `AccountServlet` 171.
@@ -451,6 +600,7 @@ Their original author confirms in the ledger, or a person replaces them under th
 * **Dependencies:** none.
 
 #### DEM-01 — list and lock a user's outstanding reservations (DEMOTE-01)
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-31, FR-25. **Type:** NEW. The demotion rule is approved: cancel outstanding bookings, release holds, remove dependent events, change the role atomically, keep CANCELLED history. The exact definition of "outstanding" is decision **D-17b** in `PAYMENT_DEMOTION_PROPOSAL.md`; the recommended default below is "slot has not ended".
 * **Target:** new Java helper `ReservationServlet.cancelAllOutstanding` (to be written), called from AS `handleUpdateUserRole` (117) and ACS when the new role is GENERAL_USER.
 * **Schema:** RESERVATION → TIME_SLOT.
@@ -524,6 +674,7 @@ The file side is done in `controller/ImageStore.java`: JPEG and PNG only, 5 MB, 
 * **Dependencies:** N-05a, N-05b.
 
 #### N-05a / N-05b — count images of an event / of a comment, serialized
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-27. **Type:** NEW.
 * **Target:** `ImageServlet.doPost`, before N-03.
 * **Inputs:** N-05a: 1 = event_id; N-05b: 1 = comment_id (`int`, INT).
@@ -570,6 +721,7 @@ The file side is done in `controller/ImageStore.java`: JPEG and PNG only, 5 MB, 
 * **Dependencies:** none.
 
 #### U-03 — list the user's favorite spaces
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-13. **Type:** REPLACE (`a9c5cdc`; missing from the old queue).
 * **Target:** US `handleGetFavorites` line 338. GET `/api/user/favorites` (explore.html, favorites.html).
 * **Schema:** USER_FAVORITE → SPACE → FACILITY → CITY.
@@ -612,6 +764,7 @@ The file side is done in `controller/ImageStore.java`: JPEG and PNG only, 5 MB, 
 * **Note:** UJ-09 (ACS 71) is a second facility insert without coordinates. Keep one.
 
 #### A-04 — find an overlapping slot in a space
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-29. **Type:** REPLACE (`a9c5cdc`).
 * **Target:** AS line 222 (bindings 224–226), before A-05.
 * **Inputs:**
@@ -629,6 +782,7 @@ The file side is done in `controller/ImageStore.java`: JPEG and PNG only, 5 MB, 
 * **Acceptance:** I:test_admin_slot_creation_validation_and_overlap.
 
 #### A-05 — add a slot
+* **Amended (rev 2): see §0.4.**
 * **FR:** FR-29. **Type:** REPLACE (`a9c5cdc`).
 * **Target:** AS line 235 (bindings 237–240).
 * **Inputs:**
@@ -687,7 +841,7 @@ The file side is done in `controller/ImageStore.java`: JPEG and PNG only, 5 MB, 
 * **Example:** prefix "ADMIN_" and user null → admin actions only, newest first.
 * **Acceptance:** I:test_log_viewer (BLOCKED_SQL today); general users and guests refused in Java.
 
-#### REMOVE U-05, U-06 (and R-12, R-13 + UJ-32 if G-01 agreed)
+#### REMOVE U-05, U-06, R-12, R-13 + UJ-32 (done 2026-12-03; see §0.3)
 * **U-05** (US 167, legacy register) and **U-06** (US 197, legacy login lookup) sit behind routes that answer 410. Delete the methods and their statements. No replacement SQL.
   * **Acceptance:** `/api/user/register` and `/api/user/login` still answer 410; the checker shows the hashes gone.
 * **R-12** (RS 240, GET list) and **R-13** (RS 448, create event, with the ownership check UJ-32 at 436) have no page caller. Event creation lives in `MyEventsServlet` (UJ-27). If the team agrees (G-01), delete them. Otherwise they become REPLACE tasks with these contracts:

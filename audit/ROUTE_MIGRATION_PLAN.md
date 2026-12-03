@@ -113,3 +113,26 @@ None of the following touches SQL:
 
 * No page is converted yet.
 * Compliance with the architecture rule is claimed only after M6, with `fetch(` absent from the pages and the full suite passing through forms.
+
+## 5. Progress (2026-12-03)
+
+| Phase | State |
+|---|---|
+| M0 | **Done.** JSTL 3.0 (Jakarta Tags) in `pom.xml`. Views under `WEB-INF/jsp`, so they are not reachable directly (404). Shared header `WEB-INF/jspf/header.jspf`. `PageSupport`: render, Post/Redirect/Get flash, per-session CSRF token, date format. No scriptlets |
+| M1 | **1 of 6 pages.** Discussions moved to `/discussions` (`DiscussionPageServlet` + `discussions.jsp`). It reuses `DiscussionServlet.summaries()/comments()` unchanged; their statements were not moved. `discussions.html` redirects there. Posting and deleting stay on the Events page until E-02..E-04 are rewritten (batch 2). Next: public events read view, then space details/availability. Explore waits for the `c1f4a17` reconciliation |
+| M2–M6 | not started. M2 (accounts) is unblocked except FR-11b phone (N-02) |
+
+**Also done:**
+* R-12, R-13 (+UJ-32), U-05 and U-06 removed.
+* Show SQL removed, and `/api/fr` no longer returns statement text.
+* One hold length (5 minutes).
+
+**`/api/fr` retirement plan:**
+
+* Pages move to JSP one at a time, and each loads its data in its servlet through the existing FR methods.
+* Tests that read `/api/fr` today (20 references) are switched to assert on the rendered page, keeping the same assertions: same rows, no private data. They also compare against the old JSON while both exist.
+* The route is deleted only when no page or test uses it. No verification SQL is added.
+
+**`/api/health/db` retirement plan:** the harness's fail-closed identity check stays mandatory. Before the route goes, it moves to a non-public path that is enabled only by `EXPOSE_DB_IDENTITY=1`, and the harness is updated in the same change. The check is never dropped.
+
+**Still not compliant:** 14 JSON routes remain in use. No compliance is claimed.
