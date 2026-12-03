@@ -1,0 +1,960 @@
+{
+  "generated": "2026-12-02T23:00:10",
+  "build": {
+    "git_revision": "79fcc92",
+    "git_dirty": true,
+    "war": "/Users/bradleyharaguchi/CS157a---Project-Team-3/target/spaces-navigator.war",
+    "war_sha256": "8b6cdfe6d5c75bfd6e395d7cdaf372514ad0540af15f136594d8e48f362b4dbe",
+    "readonly_base_url": "http://localhost:8080/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null
+  },
+  "results": [
+    {
+      "test": "test_isolated.py::test_register_starts_general_even_when_reservation_wanted",
+      "frs": [
+        "FR08"
+      ],
+      "kinds": [
+        "isolated",
+        "smoke"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "New accounts are GENERAL_USER, including when the reservation box is ticked.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 19, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_register_rejects_duplicate_and_bad_phone",
+      "frs": [
+        "FR08"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Duplicate e-mail is refused (409); a non-U.S. phone is refused (400); neither signs in.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 29, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_sign_in_renews_session_and_sign_out_ends_it",
+      "frs": [
+        "FR09"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Session id changes at sign-in; after sign-out /me is anonymous.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 42, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_login_rejects_offsite_next",
+      "frs": [
+        "FR09"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "login.html?next=https://evil.example stays on this site after sign-in.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 56, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_upgrade_to_reservation_user_persists_and_requires_2fa",
+      "frs": [
+        "FR10",
+        "FR11",
+        "FR18",
+        "FR19"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Phone + code upgrade sets RESERVATION_USER and 2FA; a later sign-in asks for the 2FA code.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 76, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_upgrade_rejects_wrong_code_and_other_phone",
+      "frs": [
+        "FR10"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Wrong code and a phone that is not on file are refused; role stays GENERAL_USER.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 99, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_phone_change_after_registration_blocked",
+      "frs": [
+        "FR11"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Adding or changing a phone after registration needs a new UPDATE statement.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 258, 'Skipped: BLOCKED_SQL: no human-written statement stores a new phone number (handoff H-4)')"
+    },
+    {
+      "test": "test_isolated.py::test_billing_validation",
+      "frs": [
+        "FR19"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Billing needs 5-255 characters and a stub like VISA-4242; full card numbers are refused.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 120, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_preferences_save_validate_and_persist",
+      "frs": [
+        "FR12"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Saved preferences survive a reload; out-of-range radius and unknown values are refused.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 133, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_favorites_add_view_remove_no_duplicates",
+      "frs": [
+        "FR13"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Favorite from Explore, see it on Favorites, adding again adds nothing, then remove it.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 155, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_general_user_cannot_hold_or_book",
+      "frs": [
+        "FR17"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "A general user gets 403 from both booking routes and no Reserve buttons.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 179, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_hold_confirm_and_list",
+      "frs": [
+        "FR20",
+        "FR22",
+        "FR23"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Hold, confirm, and see the reservation in history after reload; slot leaves the open list.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 195, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_second_user_cannot_take_held_slot",
+      "frs": [
+        "FR20",
+        "FR21"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "While A holds a slot, B's hold and confirm are refused (409).",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 213, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_open_play_space_cannot_be_booked",
+      "frs": [
+        "FR05",
+        "FR20"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Booking an OPEN_PLAY space is refused on both routes.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 230, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_pay_to_play_policy",
+      "frs": [
+        "FR20"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_DECISION",
+      "case": "Whether PAY_TO_PLAY spaces are reservable is undecided.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 262, 'Skipped: BLOCKED_DECISION: PAY_TO_PLAY reservation policy (Q-2)')"
+    },
+    {
+      "test": "test_isolated.py::test_edit_reservation_by_space_date_time",
+      "frs": [
+        "FR24"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Move a reservation with the space/date/time picker; the old slot reopens.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 254, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_cannot_move_someone_elses_reservation",
+      "frs": [
+        "FR24"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Moving another user's reservation id answers 404.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 277, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_cancel_deletes_event_and_restores_slot",
+      "frs": [
+        "FR25",
+        "FR26"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Cancelling (after the confirm dialog) frees the slot and removes the event, RSVPs and comments.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 291, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_cancel_with_event_images",
+      "frs": [
+        "FR25"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Cancelling an event that has event-level images needs an IMAGE delete statement.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 258, 'Skipped: BLOCKED_SQL: no statement deletes IMAGE rows by event_id (handoff H-1)')"
+    },
+    {
+      "test": "test_isolated.py::test_private_event_invite_flow",
+      "frs": [
+        "FR07",
+        "FR14",
+        "FR26"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Host invites by exact e-mail; invitee sees it and RSVPs; a stranger gets 404.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 324, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_rsvp_comment_and_delete_own_only",
+      "frs": [
+        "FR14",
+        "FR15",
+        "FR16"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "RSVP to a public event, comment, delete own comment; another user's delete is refused.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 358, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_comments_enable_disable",
+      "frs": [
+        "FR15"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_DECISION",
+      "case": "'Comments when enabled' needs a stored per-event setting the schema does not have.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 262, 'Skipped: BLOCKED_DECISION: comment enable/disable flag needs a schema change and human SQL (Q-8)')"
+    },
+    {
+      "test": "test_isolated.py::test_image_upload",
+      "frs": [
+        "FR27"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Upload JPEG/PNG/WebP up to 5 MB, 5 per event and 3 per comment.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 258, 'Skipped: BLOCKED_SQL: no statements insert, list, count or delete IMAGE rows (handoff H-14)')"
+    },
+    {
+      "test": "test_isolated.py::test_admin_creates_facility_and_space_that_persist",
+      "frs": [
+        "FR28"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Admin creates a facility with coordinates and a space; both appear after reload.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 399, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_admin_city_management",
+      "frs": [
+        "FR28"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Create, rename and deactivate cities.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 258, 'Skipped: BLOCKED_SQL: no statements write CITY rows (handoff H-15)')"
+    },
+    {
+      "test": "test_isolated.py::test_admin_slot_creation_validation_and_overlap",
+      "frs": [
+        "FR29"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Admin adds a future slot; past, reversed and overlapping slots are refused.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 422, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_admin_cancels_reservation",
+      "frs": [
+        "FR30"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Admin cancels a user's reservation; the user sees it cancelled.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 438, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_admin_role_change_refreshes_user_permissions",
+      "frs": [
+        "FR31"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Admin promotes a user from the Users panel; the user's next request uses the new role.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 453, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_admin_moderates_comment",
+      "frs": [
+        "FR32"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "Admin deletes another user's comment from the console.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_isolated.py', 472, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_isolated.py::test_log_viewer",
+      "frs": [
+        "FR32"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "BLOCKED_SQL",
+      "case": "Admin reads LOGIN, BOOKING and admin-change log entries.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/conftest.py', 258, 'Skipped: BLOCKED_SQL: no statement reads LOG rows for a viewer (handoff H-19)')"
+    },
+    {
+      "test": "test_journeys.py::test_j01_guest_to_member",
+      "frs": [
+        "FR01",
+        "FR08",
+        "FR12",
+        "FR13"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J01: guest searches, registers, favorites a found space and saves preferences.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 24, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j02_upgrade_then_book",
+      "frs": [
+        "FR08",
+        "FR10",
+        "FR19",
+        "FR22",
+        "FR23"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J02: register wanting reservations, upgrade with phone code, add billing, book, see it listed.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 47, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j03_two_users_race_one_slot",
+      "frs": [
+        "FR20",
+        "FR21",
+        "FR22"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J03: two reservation users try the same slot; exactly one reservation results.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 62, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j04_public_event_community",
+      "frs": [
+        "FR04",
+        "FR07",
+        "FR14",
+        "FR15",
+        "FR26"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J04: host publishes an event; member RSVPs and comments; guest sees counts but no e-mails.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 77, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j05_private_event_with_invitation",
+      "frs": [
+        "FR07",
+        "FR14",
+        "FR15",
+        "FR26"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J05: private event; invitee RSVPs and comments; stranger and guest see nothing.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 97, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j06_cancel_reopens_slot_for_others",
+      "frs": [
+        "FR22",
+        "FR25",
+        "FR26"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J06: host cancels; the invitee loses the event; another user books the freed slot.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 121, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j07_move_then_old_slot_rebooked",
+      "frs": [
+        "FR22",
+        "FR24"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J07: a reservation is moved; someone else books the slot it left.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 140, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j08_admin_adds_space_user_books_it",
+      "frs": [
+        "FR01",
+        "FR22",
+        "FR28",
+        "FR29"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J08: admin adds facility, space and slot; a reservation user finds it by search and books it.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 158, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j09_promotion_takes_effect_without_relogin",
+      "frs": [
+        "FR09",
+        "FR22",
+        "FR31"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J09: admin promotes a signed-in general user; their next page shows reservation features.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 180, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j10_demotion_blocks_booking",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J10: admin demotes a reservation user; their next booking attempt is refused.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 196, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j11_admin_cancels_reservation_with_event",
+      "frs": [
+        "FR25",
+        "FR30"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J11: admin cancels a reservation that has an event; the event is gone for everyone.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 213, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j12_moderation",
+      "frs": [
+        "FR15",
+        "FR32"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J12: member comments; admin removes it; the member no longer sees it after reload.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 229, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j13_sessions_are_independent_and_end_on_sign_out",
+      "frs": [
+        "FR09",
+        "FR10"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J13: the same account in two contexts; signing out in one leaves the other signed in.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 247, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_journeys.py::test_j14_open_play_walk_up",
+      "frs": [
+        "FR05",
+        "FR06",
+        "FR17"
+      ],
+      "kinds": [
+        "isolated",
+        "workflow"
+      ],
+      "status": "BLOCKED_ENVIRONMENT",
+      "case": "J14: from a map pin to an OPEN_PLAY space: walk-up note, no Reserve button, booking refused.",
+      "detail": "('/Users/bradleyharaguchi/CS157a---Project-Team-3/e2e/test_journeys.py', 260, 'Skipped: BLOCKED_ENVIRONMENT: E2E_DB_NAME / E2E_DB_USER / E2E_DB_PASSWORD not set (isolated test DB is handoff H-13)')"
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[home]",
+      "frs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[explore]",
+      "frs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[events]",
+      "frs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[discussions]",
+      "frs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[login]",
+      "frs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[register]",
+      "frs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_pages_load[availability.html?space_id=1]",
+      "frs": [],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Public page renders without script errors.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_insecure_legacy_auth_routes_disabled[api/user/register]",
+      "frs": [
+        "FR09"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "The old plain sign-up/sign-in routes answer 410 and create nothing.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_insecure_legacy_auth_routes_disabled[api/user/login]",
+      "frs": [
+        "FR09"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "The old plain sign-up/sign-in routes answer 410 and create nothing.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[post-api/booking]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[post-api/reservations/lock]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[post-api/account/upgrade/start]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[get-api/admin/users]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[get-api/admin-console]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[get-api/events/mine]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_signed_out_requests_refused[post-api/images?event_id=1]",
+      "frs": [
+        "FR17",
+        "FR31"
+      ],
+      "kinds": [
+        "readonly",
+        "smoke"
+      ],
+      "status": "PASS",
+      "case": "Protected endpoints refuse a guest (401/403) instead of acting.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_search_partial_name_case_insensitive",
+      "frs": [
+        "FR01"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Typing part of a name in any case narrows results to names containing it.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_search_city_and_type_filters",
+      "frs": [
+        "FR01"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "City and type filters return only matching spaces; an unmatched combination is empty.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_search_availability_rejects_past_and_open_play",
+      "frs": [
+        "FR01",
+        "FR03"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "'Has open slots' keeps only reservable spaces with future AVAILABLE slots; past dates find none.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_space_details_show_type_access_and_price",
+      "frs": [
+        "FR02",
+        "FR05"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "A space's details include its type, access mode and price.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_availability_page_hides_past_slots",
+      "frs": [
+        "FR03"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "The availability page lists no slot that has already started.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_open_play_space_offers_no_reserve_button",
+      "frs": [
+        "FR05"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "An OPEN_PLAY space says it is walk-up only and shows no Reserve button.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_events_listed",
+      "frs": [
+        "FR04"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Events page shows exactly the public events (FR-4 query).",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_guest_cannot_read_private_event_data",
+      "frs": [
+        "FR07"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Every non-public event id answers 404 on details, participants and comments for a guest.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_public_participants_hide_emails_from_guests",
+      "frs": [
+        "FR07"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Public attendee lists give display names only: no e-mail addresses or user ids.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_guest_sees_no_rsvp_or_comment_controls",
+      "frs": [
+        "FR07",
+        "FR14",
+        "FR15"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "A guest gets no RSVP buttons and no comment form.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_map_pins_link_to_spaces",
+      "frs": [
+        "FR06"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Map shows San Jose pins whose popups link to a space page.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_map_city_without_spaces_says_so",
+      "frs": [
+        "FR06"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Choosing a city with no mapped spaces shows an explanatory message, not an error.",
+      "detail": ""
+    },
+    {
+      "test": "test_readonly.py::test_images_endpoint_reports_pending_sql",
+      "frs": [
+        "FR27"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "PASS",
+      "case": "Image listing for a public event answers 501 BLOCKED_SQL until IMAGE statements exist (H-14).",
+      "detail": ""
+    }
+  ]
+}

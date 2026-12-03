@@ -1,44 +1,23 @@
-# End-to-end tests
+# Browser acceptance suite (FR-01..FR-32)
 
-Playwright and pytest against a real Tomcat 11 and MySQL.
-
-## Needs
-
-- Java 17, Maven, MySQL 8 reachable as `root` with no password through the `mysql` client
-- Tomcat 11 at `/opt/homebrew/opt/tomcat/libexec` (override with `CATALINA_HOME`)
-- Ports 8081 and 8006 free
-- `pip install -r e2e/requirements.txt` and `playwright install chromium`
-
-## Run
-
-From the repository root:
+No SQL anywhere in this directory. Database evidence comes from the app's pages and endpoints.
 
 ```bash
-python3 -m pytest e2e
+pip install -r e2e/requirements.txt
+mvn -q clean package
+E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e            # full run
+E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e -m smoke   # smoke
+E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e -m FR24    # one requirement
+E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e -m workflow
 ```
 
-The harness rewrites the schema to `city_recreation_e2e`, loads it, runs `mvn clean package`,
-starts Tomcat from a private base in `e2e/.work`, and afterwards stops it and drops the database.
-It refuses to load a script that still names `city_recreation`.
-
-| Variable | Effect |
-|---|---|
-| `E2E_SCHEMA` | Schema file to load (default `schema.sql`) |
-| `E2E_SKIP_BUILD` | Reuse the existing WAR in `target/` |
-| `CATALINA_HOME` | Tomcat 11 installation |
-| `E2E_CHROMIUM` | Path to an installed Chromium executable to use instead of Playwright's download |
-
-## Seed dependency
-
-Tests marked `new_seed` need the `fix/sql` seed (slots 11 to 13 and space 11) and are skipped without it.
-The other tests create their own spaces, slots and accounts.
-
-## Known failure
-
-A7 (profile preferences) is marked `xfail(strict=True)`: `profile.html` and `/api/user/preferences`
-disagree on field names, so nothing is saved correctly from the page. Remove the mark once that is fixed.
-
-## Layout
-
-- `test_suite_a.py`: existing features, journeys A1 to A13
-- `test_regressions.py`: eligibility, unbookable slots, cancel, audit log, stored script, redirects, Fremont map
+* `readonly` tests change nothing and run against `E2E_BASE_URL` (default the dev deployment on 8080).
+* `isolated` tests change data. They need a human-provisioned test database and restricted user
+  (handoff H-13) passed as `E2E_DB_NAME`, `E2E_DB_USER`, `E2E_DB_PASSWORD`. The harness refuses
+  `city_recreation`, refuses `root`, and checks the user cannot open `city_recreation`; then it starts
+  its own Tomcat on 8081 against that database. Otherwise each isolated test is reported
+  `BLOCKED_ENVIRONMENT`.
+* Each run writes `e2e/results/manifest.json` (per-test FR markers, status, build identity).
+  Skips are never counted as passes: their reason starts with BLOCKED_ENVIRONMENT, BLOCKED_SQL or
+  BLOCKED_DECISION.
+* `legacy_quarantine/` holds the old suite (SQL in Python, schema loaded as root). It is not collected.

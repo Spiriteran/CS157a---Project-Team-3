@@ -426,7 +426,7 @@
             const badge = ACCESS_BADGE[row['access_mode']] || 'slate';
             const price = Number(row['price']) > 0 ? ('$' + row['price']) : 'Free';
             return `
-                <div class="tile" onclick="showDetails(${esc(row['space_id'])})">
+                <div class="tile" data-testid="space-tile" data-space-id="${esc(row['space_id'])}" onclick="showDetails(${esc(row['space_id'])})">
                     <h3>${esc(row['space_name'])}</h3>
                     <div class="meta">${esc(row['facility_name'])}</div>
                     <div style="margin-top:.6rem;display:flex;justify-content:space-between;align-items:center;">
@@ -437,7 +437,7 @@
                         <a href="availability.html?space_id=${esc(row['space_id'])}"
                            onclick="event.stopPropagation()">Check availability &rarr;</a>
                         <button type="button" class="btn btn-ghost" style="padding:.2rem .5rem;font-size:.78rem;"
-                                onclick="event.stopPropagation(); saveFavorite(${esc(row['space_id'])})">&#9734; Favorite</button>
+                                data-testid="favorite-${esc(row['space_id'])}" onclick="event.stopPropagation(); saveFavorite(${esc(row['space_id'])})">&#9734; Favorite</button>
                     </div>
                 </div>`;
         });
