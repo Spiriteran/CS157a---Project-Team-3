@@ -3,6 +3,8 @@
 **Build:** `bradley-dev` at `9fd82be`. WAR sha256 `8b6cdfe6d5c75bfd6e395d7cdaf372514ad0540af15f136594d8e48f362b4dbe`, deployed to Tomcat 11.0.29 (`~/cs157a-tomcat-dev`, PID 11766) at http://localhost:8080/spaces-navigator/, connected to the `city_recreation` dev DB as root (demo only; never used by state-changing tests).
 **Test run:** `e2e/results/manifest.json`, summarized in `TEST_MANIFEST.md`. 29 PASS, 37 BLOCKED_ENVIRONMENT, 5 BLOCKED_SQL, 2 BLOCKED_DECISION, 0 FAIL.
 
+> **Update 2026-12-03.** The status table below is from build `9fd82be` and is historical. Current recorded status: the full run `e2e/results/runs/20261202_234455_b6f18f4_473da7ea11cc.json` gives 26 FRs PASS and 6 PARTIAL (FR-11b, FR-24c, FR-25c, FR-27b, FR-28b, FR-32c/d). After D-17 and the paid-access proposal (D-18), the passes for **FR-01, 02, 03, 05, 06, 18–22, 28, 29 and 31 are stale**. New subcases are PENDING. Per-FR detail: `PAYMENT_DEMOTION_PROPOSAL.md` §4.
+
 The canonical IDs are FR-01..FR-32 from `AUDIT_BUNDLE.md`. Old proposal IDs are aliases: proposal FR-1..5 → FR-01..05; FR-6 map → FR-06; FR-6 auth → FR-08/09/10; FR-7 → FR-12; FR-8 → FR-13; FR-9 → FR-14; FR-10 → FR-15/16.
 
 **How to read the status column.** It applies only to this build. PASS means every case for that FR that could run did run and pass, and no write path is left untested. PARTIAL means some cases passed and others are blocked or unbuilt. BLOCKED_ENVIRONMENT means the code is implemented but its data-changing tests need the isolated test DB (H-13), so it is **unverified**. Every FR touches SQL that H-21 must review, so **no FR is PR-eligible to main yet** (see `PR_CANDIDATES.md`).
@@ -54,14 +56,17 @@ The canonical IDs are FR-01..FR-32 from `AUDIT_BUNDLE.md`. Old proposal IDs are 
 | D-06 | Cancelling deletes the event, its comments, participants and comment images; files deleted after commit; no grace period | user | `ReservationServlet.deleteEventOf` |
 | D-07 | OPEN_PLAY not reservable | user, DB design | `BookingServlet.requireReservableSpace` |
 | D-08 | Images: JPEG/PNG/WebP, 5 MB, 5 per event, 3 per comment, stored outside the WAR | user | `ImageStore` |
-| D-09 | Keep the city_recreation seed; no restore | user | — |
+| D-09 | ~~Keep the city_recreation seed; no restore~~ **Superseded by D-16** | user | — |
 | D-10 | No schema expansion without approval | user | Q-8, FR-02 columns deferred |
 | D-11 | Notification preference stored only; nothing is sent | user | `UserServlet` |
 | D-12 | Images and private invitations are required functionality | user (reaffirmed 2026-12-02) | FR-26, FR-27 |
 | D-13 | Hosts cannot disable comments (closes Q-8) | user | no schema change |
 | D-14 | Images: JPEG and PNG only. WebP is refused until a decoder is available, because uploads must be really decoded | agent (from "only where real decoding exists") | `ImageStore.requireDecodes` |
 | D-15 | Data-changing tests may run against the owner's own `city_recreation` dev instance ("you can just work directly on the existing SQL instance", 2026-12-02); the harness still checks the effective DB and requires a backup | user | `E2E_ALLOW_DEV_DB=1`, `E2E_DEV_BACKUP`; supersedes the isolation requirement H-13 for this checkout |
-| Q-2 | PAY_TO_PLAY reservable? | **Pending approval** | Unchanged: bookable like RESERVATION_ONLY. Only the PAY_TO_PLAY-specific test is BLOCKED_DECISION; nothing else waits on it |
+| D-16 | Restore `city_recreation` to the clean pre-test baseline ("Restore it", 2026-12-02), and accept it with commit `74c71ab` as the rehearsal checkpoint (2026-12-03). No further data-changing tests until after the team meeting | user | `audit/handoff/RESTORE_PROCEDURE.md` |
+| D-17 | Demotion to GENERAL_USER cancels outstanding bookings, releases holds, removes their events, and changes the role in one transaction. CANCELLED history kept; completed bookings untouched. Details D-17a..g awaiting a yes | user, 2026-12-03 | `PAYMENT_DEMOTION_PROPOSAL.md` §2; DEM-01/02 in `HUMAN_SQL_ASSIGNMENT.md`; FR-31 stale |
+| D-18 | Admission fee and booking (mode and fee) are independent; filters for both; details shown; informational external link; local mock booking only. **Model proposed, not approved; no DDL** | user, 2026-12-03 | `PAYMENT_DEMOTION_PROPOSAL.md` §3; PAY-01/02; FR-01..03, 05, 06, 18–22, 28, 29 stale |
+| Q-2 | PAY_TO_PLAY reservable? | **Replaced by D-18** | Today still bookable like RESERVATION_ONLY. Under D-18, bookability comes from a separate booking mode, never from the admission fee |
 | Q-6 | Admins may book? | **open** | allowed today |
-| Q-7 | Demotion vs existing reservations | **Pending approval** | Existing reservations kept; new bookings and moves refused. J10 tests only the refusal |
+| Q-7 | Demotion vs existing reservations | **Closed by D-17** | Old default ("kept") superseded |
 | Q-8 | Per-event comment enable flag | **Closed 2026-12-02: hosts cannot disable comments.** No schema field | Comments are always on for anyone who can see the event; `test_comments_enable_disable` removed |

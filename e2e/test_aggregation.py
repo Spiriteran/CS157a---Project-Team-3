@@ -41,8 +41,8 @@ def test_manifest_tool_counts_untested_subfeature_as_not_run():
     spec.loader.exec_module(mtm)
     _, subs, frs = mtm.aggregate([{"subs": ["FR05-a", "FR05-b"], "status": "PASS"}])
     assert subs["FR05-c"] == "NOT_RUN" and frs["FR05"] == "PARTIAL"
-    _, subs, frs = mtm.aggregate([{"subs": ["FR02-a"], "status": "PASS"}])
-    assert frs["FR02"] == "PASS"
+    _, subs, frs = mtm.aggregate([{"subs": ["FR04-a"], "status": "PASS"}])   # FR04 has one subfeature
+    assert frs["FR04"] == "PASS"
 
 
 def test_catalog_ids_are_unique_and_well_formed():

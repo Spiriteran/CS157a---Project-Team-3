@@ -12,7 +12,7 @@
 | Effective DB | Built-in default in `DatabaseUtil`: `jdbc:mysql://localhost:3306/city_recreation`, user `root`, because the dev start script sets no DB env vars. **Demo and read-only use only.** |
 | Test deployment | None. The isolated Tomcat (port 8081) needs H-13; the harness refuses to start it without restricted credentials |
 | Old server | brew `tomcat@9` was serving an older `spaces-navigator.war` (from `a9c5cdc`) on 8080. It was stopped with `brew services stop tomcat@9` after checking it was only the dev copy. Undo with `brew services start tomcat@9` |
-| DB backup | `~/cs157a-backups/city_recreation_20261202_222829.sql`, sha256 `8df5533b…c311`, taken before any change. Nothing has written to the dev DB since, apart from any page visits that log in (none in the automated runs) |
+| DB backup | taken before any change (file name and sha256 kept in the owner's local backup notes, not in the repo). Nothing has been restored from it; the clean baseline used on 2026-12-03 is described in `audit/handoff/RESTORE_PROCEDURE.md` |
 
 ## 2. Test results on this build
 

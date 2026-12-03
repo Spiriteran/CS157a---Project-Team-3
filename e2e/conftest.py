@@ -12,8 +12,17 @@ Two targets:
                open city_recreation. It never creates, loads or rewrites a schema. Without all of
                that, isolated tests are reported BLOCKED_ENVIRONMENT, never run elsewhere.
 
-Every run writes e2e/results/manifest.json: one row per test with its FR markers, status
-(PASS / FAIL / BLOCKED_ENVIRONMENT / BLOCKED_SQL / BLOCKED_DECISION) and the build identity.
+Every run writes e2e/results/runs/<time>_<rev>_<war>.json: one row per test with its FR markers,
+status (PASS / FAIL / BLOCKED_ENVIRONMENT / BLOCKED_SQL / BLOCKED_DECISION / NOT_RUN) and the build
+identity. e2e/results/manifest.json ("latest full run") is written only with E2E_WRITE_MANIFEST=1,
+so a partial or headed run never replaces it.
+
+Visible runs and evidence (see e2e/README.md, "Watching a run"):
+    E2E_HEADFUL=1        open a visible browser window (default: headless)
+    E2E_SLOWMO=<ms>      pause this many milliseconds before each browser action
+    E2E_SCREENSHOTS=fail|all   full-page screenshot of each browser context at test teardown
+    E2E_TRACE=1          Playwright trace (.zip) per browser context; open with `playwright show-trace`
+Screenshots and traces go to e2e/results/artifacts/<run time>/ (git-ignored).
 """
 import datetime
 import hashlib
@@ -40,6 +49,30 @@ RESULTS = E2E_DIR / "results"
 WAR = Path(os.environ.get("E2E_WAR", ROOT / "target" / "spaces-navigator.war"))
 TOMCAT_HOME = Path(os.environ.get("CATALINA_HOME", "/opt/homebrew/opt/tomcat/libexec"))
 READONLY_BASE = os.environ.get("E2E_BASE_URL", "http://localhost:8080/spaces-navigator/")
+
+RUN_STAMP = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+ARTIFACTS = RESULTS / "artifacts" / RUN_STAMP
+
+
+def _env_int(name):
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return 0
+    if not raw.isdigit():
+        raise pytest.UsageError(f"{name} must be a whole number of milliseconds, got {raw!r}")
+    return int(raw)
+
+
+BROWSER_SETTINGS = {
+    "headless": os.environ.get("E2E_HEADFUL") != "1",
+    "slow_mo_ms": _env_int("E2E_SLOWMO"),
+    "channel": os.environ.get("E2E_BROWSER_CHANNEL") or None,
+    "screenshots": os.environ.get("E2E_SCREENSHOTS", "") or None,
+    "trace": os.environ.get("E2E_TRACE") == "1",
+}
+if BROWSER_SETTINGS["screenshots"] not in (None, "fail", "all"):
+    raise pytest.UsageError("E2E_SCREENSHOTS must be 'fail' or 'all'")
+_FAILED = set()      # node ids whose setup or call failed, for E2E_SCREENSHOTS=fail
 ISOLATED_PORT, ISOLATED_SHUTDOWN = 8081, 8006
 DEV_DB = "city_recreation"
 
@@ -181,8 +214,11 @@ def pw():
 @pytest.fixture(scope="session")
 def browser(pw):
     # E2E_BROWSER_CHANNEL=chrome uses the installed Google Chrome instead of a downloaded build.
-    channel = os.environ.get("E2E_BROWSER_CHANNEL")
-    b = pw.chromium.launch(channel=channel) if channel else pw.chromium.launch()
+    # E2E_HEADFUL=1 / E2E_SLOWMO=<ms>: watch the run (BROWSER_SETTINGS, recorded in the run file).
+    opts = {"headless": BROWSER_SETTINGS["headless"], "slow_mo": BROWSER_SETTINGS["slow_mo_ms"]}
+    if BROWSER_SETTINGS["channel"]:
+        opts["channel"] = BROWSER_SETTINGS["channel"]
+    b = pw.chromium.launch(**opts)
     yield b
     b.close()
 
@@ -259,9 +295,15 @@ def isolated_ready(isolated_base, browser):
 class Client:
     """One independent browser context (its own cookies), its page, and its dialogs."""
 
+    _serial = 0
+
     def __init__(self, browser, base):
         self.base = base
         self.context = browser.new_context(base_url=base)
+        Client._serial += 1
+        self.serial = Client._serial
+        if BROWSER_SETTINGS["trace"]:
+            self.context.tracing.start(screenshots=True, snapshots=True)
         self.page = self.context.new_page()
         self.page.set_default_timeout(10_000)
         self.dialogs = []
@@ -323,6 +365,22 @@ class Client:
         return body.get("user") if body.get("authenticated") else None
 
     def close(self):
+        current = os.environ.get("PYTEST_CURRENT_TEST", "session").split(" ")[0]
+        mode = BROWSER_SETTINGS["screenshots"]
+        shot = mode == "all" or (mode == "fail" and current in _FAILED)
+        stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", current)[-120:] + f"__c{self.serial}"
+        if shot or BROWSER_SETTINGS["trace"]:
+            ARTIFACTS.mkdir(parents=True, exist_ok=True)
+        if shot:
+            try:
+                self.page.screenshot(path=str(ARTIFACTS / f"{stem}.png"), full_page=True)
+            except Exception:
+                pass   # evidence only; never turn a result into an error
+        if BROWSER_SETTINGS["trace"]:
+            try:
+                self.context.tracing.stop(path=str(ARTIFACTS / f"{stem}.zip"))
+            except Exception:
+                pass
         self.context.close()
 
 
@@ -380,6 +438,8 @@ def pytest_runtest_makereport(item, call):
             status = m.group(1) if m else "NOT_RUN"
         else:
             status = "FAIL"
+        if status == "FAIL":
+            _FAILED.add(item.nodeid)
         frs = sorted({m.name for m in item.iter_markers() if re.fullmatch(r"FR\d\d", m.name)})
         subs = sorted({a for m in item.iter_markers("sub") for a in m.args})
         kinds = sorted({m.name for m in item.iter_markers()} & {"smoke", "workflow", "readonly", "isolated"})
@@ -388,17 +448,29 @@ def pytest_runtest_makereport(item, call):
                       "case": doc[0] if doc else "", "detail": "" if rep.passed else str(rep.longrepr)[-600:]})
 
 
+def pytest_report_header(config):
+    s = BROWSER_SETTINGS
+    return (f"e2e browser: headless={s['headless']} slow_mo_ms={s['slow_mo_ms']} channel={s['channel']} "
+            f"screenshots={s['screenshots']} trace={s['trace']} manifest_write={os.environ.get('E2E_WRITE_MANIFEST') == '1'}")
+
+
 def pytest_sessionfinish(session):
+    if session.config.option.collectonly:
+        return   # nothing ran; an empty record would only add noise
     RESULTS.mkdir(exist_ok=True)
     build = build_identity()
     build["effective_db"] = dict(EFFECTIVE_DB) or None   # what the deployment under test reported
     build["selection"] = session.config.option.markexpr or ""
     build["args"] = [str(a) for a in session.config.args]
+    build["keyword"] = session.config.option.keyword or ""
+    build["browser"] = dict(BROWSER_SETTINGS)
     out = {"generated": datetime.datetime.now().isoformat(timespec="seconds"), "build": build, "results": _rows}
     text = json.dumps(out, indent=2)
-    (RESULTS / "manifest.json").write_text(text)
+    # manifest.json means "latest full run": replace it only when asked, never from a partial run
+    if os.environ.get("E2E_WRITE_MANIFEST") == "1":
+        (RESULTS / "manifest.json").write_text(text)
     # keep every run, keyed by build, so results are never attributed to a different build
-    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    stamp = RUN_STAMP
     sha = (build.get("war_sha256") or "nowar")[:12]
     (RESULTS / "runs").mkdir(exist_ok=True)
     (RESULTS / "runs" / f"{stamp}_{build['git_revision']}_{sha}.json").write_text(text)
