@@ -89,7 +89,7 @@ const Auth = {
         const authHost = document.querySelector('.nav-auth');
         const navLinks = document.querySelector('.nav-links');
 
-        if (navLinks && !navLinks.querySelector('a[href="discussions.html"]')) {
+        if (navLinks && !navLinks.querySelector('a[href="discussions.html"], a[href="discussions"]')) {
             const discLink = document.createElement('a');
             discLink.href = 'discussions.html';
             discLink.textContent = 'Discussions';

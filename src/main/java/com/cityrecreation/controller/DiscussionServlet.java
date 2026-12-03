@@ -38,7 +38,7 @@ public class DiscussionServlet extends HttpServlet {
         }
     }
 
-    private Map<String, Object> summaries() throws Exception {
+    static Map<String, Object> summaries() throws Exception {
         String sql = "SELECT e.event_id, e.title, e.description, f.name AS facility_name, "
                 + "sp.name AS space_name, ts.start_time, ts.end_time, COUNT(c.comment_id) AS comment_count, "
                 + "MAX(c.created_time) AS latest_comment "
@@ -51,7 +51,7 @@ public class DiscussionServlet extends HttpServlet {
         return query(sql, new String[0]);
     }
 
-    private Map<String, Object> comments(String eventId) throws Exception {
+    static Map<String, Object> comments(String eventId) throws Exception {
         int id;
         try { id = Integer.parseInt(eventId); } catch (NumberFormatException e) { return error("Invalid discussion id."); }
         String sql = "SELECT c.comment_id, c.event_id, c.body, c.created_time, u.email AS author "
@@ -67,7 +67,7 @@ public class DiscussionServlet extends HttpServlet {
         return result;
     }
 
-    private Map<String, Object> query(String sql, String[] params) throws Exception {
+    private static Map<String, Object> query(String sql, String[] params) throws Exception {
         List<Map<String, String>> rows = new ArrayList<>();
         try (Connection conn = DatabaseUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             for (int i = 0; i < params.length; i++) ps.setString(i + 1, params[i]);
@@ -88,7 +88,7 @@ public class DiscussionServlet extends HttpServlet {
         return result;
     }
 
-    private Map<String, Object> error(String message) {
+    private static Map<String, Object> error(String message) {
         Map<String, Object> result = new LinkedHashMap<>(); result.put("error", message); return result;
     }
 }

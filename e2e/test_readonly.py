@@ -263,3 +263,40 @@ def test_images_endpoint_reports_pending_sql(guest):
     assert status == 501 and body["status"] == "BLOCKED_SQL"
     status, body = guest.get("api/images?event_id=999999")
     assert status == 404
+
+
+@pytest.mark.FR07
+@pytest.mark.FR15
+@pytest.mark.sub("FR07-b")
+def test_discussions_page_is_server_rendered_without_emails(guest):
+    """The JSP discussions board renders on the server: no /api calls, no e-mail addresses, every public
+    discussion from the old JSON board is listed, and the old .html address redirects to it."""
+    api_calls = []
+    guest.page.on("request", lambda r: api_calls.append(r.url) if "/api/" in r.url and "auth/me" not in r.url else None)
+    p = guest.open("discussions.html")
+    assert p.url.rstrip("/").endswith("/discussions")
+    cards = p.get_by_test_id("discussion")
+    status, board = guest.get("api/discussions")
+    assert status == 200 and cards.count() == len(board["rows"])
+    assert sorted(cards.nth(i).get_attribute("data-event-id") for i in range(cards.count())) == \
+        sorted(str(r["event_id"]) for r in board["rows"])
+    text = p.locator("main").inner_text()
+    assert "@" not in text
+    assert api_calls == [], api_calls
+    assert p.locator("details.sql").count() == 0
+    if cards.count():
+        cards.first.locator("summary").click()
+        assert cards.first.locator(".comments-container").is_visible()
+    assert guest.context.request.get(guest.base + "WEB-INF/jsp/discussions.jsp").status == 404
+
+
+@pytest.mark.FR05
+@pytest.mark.FR06
+@pytest.mark.sub("FR05-a")
+def test_fr_api_no_longer_returns_statement_text(guest):
+    """The FR data route no longer sends query text to the browser, and no page offers 'Show SQL'."""
+    status, body = guest.get("api/fr?fr=5")
+    assert status == 200 and "sql" not in body
+    p = guest.open("explore.html")
+    p.wait_for_timeout(800)
+    assert "Show SQL" not in p.content()

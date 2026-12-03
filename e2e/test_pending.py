@@ -7,7 +7,7 @@ Replace each with a real test when its blocker is cleared. None of these ever co
 """
 import pytest
 
-from conftest import blocked_decision, blocked_sql
+from conftest import blocked_sql
 
 pytestmark = [pytest.mark.readonly]
 
@@ -21,31 +21,41 @@ def pending(why):
 @pytest.mark.sub("FR01-f", "FR01-g", "FR06-e")
 def test_fee_filters():
     """Entry-fee and booking filters on search and map (scenarios S1-S5)."""
-    blocked_decision("D-18", "paid-access model not approved; no attributes to filter on")
+    blocked_sql("PAY-00/PAY-01", "P1 approved; schema and seed not yet written by a person")
 
 
 @pytest.mark.sub("FR02-b")
 def test_fee_details():
     """Details show entry fee, booking mode and fee, notes and the informational link."""
-    blocked_decision("D-18", "paid-access model not approved")
+    blocked_sql("PAY-00/PAY-01", "P1 approved; schema and seed not yet written by a person")
+
+
+COMBINATIONS = [  # PAYMENT_DEMOTION_PROPOSAL.md section 5: (entry, booking mode, booking fee)
+    ("free", "none", "-"), ("paid", "none", "-"),
+    ("free", "optional", "free"), ("free", "optional", "paid"),
+    ("free", "required", "free"), ("free", "required", "paid"),
+    ("paid", "optional", "free"), ("paid", "optional", "paid"),
+    ("paid", "required", "free"), ("paid", "required", "paid"),
+]
 
 
 @pytest.mark.sub("FR03-c", "FR05-d", "FR05-e", "FR05-f")
-def test_bookability_from_booking_mode():
-    """Paid walk-in refuses booking; free bookable books; mixed allows optional paid booking."""
-    blocked_decision("D-18", "bookability still comes from access_mode")
+@pytest.mark.parametrize("entry,mode,fee", COMBINATIONS)
+def test_bookability_from_booking_mode(entry, mode, fee):
+    """Each valid combination shows entry and booking independently; booking refused only for mode none."""
+    blocked_sql("PAY-00, R-03, B-04", "bookability still comes from access_mode")
 
 
 @pytest.mark.sub("FR22-c")
 def test_confirm_shows_mock_fee():
     """Confirm step shows the booking fee and the saved card stub, and charges nothing."""
-    blocked_decision("D-18", "no booking fee attribute yet")
+    blocked_sql("PAY-00/PAY-01", "no booking fee attribute yet")
 
 
 @pytest.mark.sub("FR28-d")
 def test_admin_edits_fee_attributes():
     """Admin sets entry fee, booking mode and booking fee with validation."""
-    blocked_decision("D-18", "paid-access model not approved")
+    blocked_sql("PAY-00/PAY-01", "P1 approved; schema and seed not yet written by a person")
 
 
 # ---- demotion (D-17, DEM-01 / DEM-02) --------------------------------------------------------
@@ -56,6 +66,25 @@ def test_demotion_cancels_outstanding_bookings():
     completed booking: future ones CANCELLED with events gone, hold released, completed one kept,
     role changed, existing session refused; a forced failure leaves everything unchanged."""
     blocked_sql("DEM-01/DEM-02", "no statements list a user's outstanding reservations or release all holds")
+
+
+@pytest.mark.sub("FR31-h")
+def test_demotion_serializes_with_concurrent_confirm():
+    """A confirm racing with a demotion of the same user is either cancelled by the demotion or refused
+    after it; it is never left CONFIRMED (lock order user -> reservation -> slot -> hold)."""
+    blocked_sql("R-02 (rev 2), DEM-01", "no locking eligibility read or demotion statements yet")
+
+
+@pytest.mark.sub("FR29-d")
+def test_concurrent_overlapping_slot_creates():
+    """Two admins add overlapping slots to one space at once: exactly one succeeds, the other gets 409."""
+    blocked_sql("A-08, A-04/A-05 (rev 2)", "no space-row lock statement yet")
+
+
+@pytest.mark.sub("FR27-d")
+def test_concurrent_first_uploads_respect_cap():
+    """Simultaneous first uploads to an empty event or comment never exceed the image cap."""
+    blocked_sql("N-03, N-05a/b (rev 2)", "no image statements yet")
 
 
 # ---- images, admin ---------------------------------------------------------------------------
@@ -88,7 +117,7 @@ def test_admin_deletes_event_reservation_survives():
 
 def test_pages_navigate_without_json_api():
     """Every page works through server-rendered JSP and form posts; no page calls /api/* with fetch."""
-    pending("Servlet/JSP migration M1-M6 not started (audit/ROUTE_MIGRATION_PLAN.md)")
+    pending("Servlet/JSP migration in progress: M0 done, M1 1 of 6 pages (discussions); see ROUTE_MIGRATION_PLAN.md")
 
 
 def test_fresh_seed_meets_course_minimums():

@@ -59,7 +59,6 @@ function renderTable(el, data) {
         });
         html += '</tbody></table></div>';
     }
-    html += sqlDetails(data.sql);
     el.innerHTML = html;
 }
 
@@ -68,7 +67,7 @@ function renderTable(el, data) {
  * @param {HTMLElement} el
  * @param {object} data        the FR payload
  * @param {(row:object)=>string} cardTemplate returns inner HTML for one card
- * @param {object} [opts]      { showSql: boolean }
+ * @param {object} [opts]      unused; kept so existing callers stay valid
  */
 function renderCards(el, data, cardTemplate, opts = {}) {
     if (data.error) { el.innerHTML = '<p class="err-state">' + esc(data.error) + '</p>'; return; }
@@ -80,13 +79,7 @@ function renderCards(el, data, cardTemplate, opts = {}) {
         data.rows.forEach(row => html += cardTemplate(row));
         html += '</div>';
     }
-    if (opts.showSql !== false) html += sqlDetails(data.sql);
     el.innerHTML = html;
-}
-
-function sqlDetails(sql) {
-    if (!sql) return '';
-    return '<details class="sql"><summary>Show SQL</summary><pre>' + esc(sql) + '</pre></details>';
 }
 
 /** "2026-10-01T08:00" / "2026-10-01 08:00:00" -> "Oct 1, 8:00 AM". */

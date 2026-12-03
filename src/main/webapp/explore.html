@@ -488,8 +488,7 @@
         ];
         body.innerHTML =
             rows.map(([k, v]) => `<div class="detail-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('')
-            + `<div style="margin-top:1.2rem;"><a class="btn btn-primary btn-block" href="availability.html?space_id=${esc(r['space_id'])}">Check availability</a></div>`
-            + sqlDetails(data.sql);
+            + `<div style="margin-top:1.2rem;"><a class="btn btn-primary btn-block" href="availability.html?space_id=${esc(r['space_id'])}">Check availability</a></div>`;
     }
 
     function closeModal() { document.getElementById('modal').classList.remove('open'); }

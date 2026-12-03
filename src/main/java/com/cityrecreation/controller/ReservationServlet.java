@@ -101,6 +101,9 @@ public class ReservationServlet extends HttpServlet {
     }
 
     /** Replaces any expired or own lock with a fresh one and returns its id. */
+    /** One hold length for both booking routes (was 10 on /api/reservations/lock and 5 on /api/booking). */
+    static final int HOLD_MINUTES = 5;
+
     static int holdSlot(Connection conn, int slotId, int userId, int minutes) throws SQLException {
         update(conn, "DELETE FROM SLOT_LOCK WHERE slot_id = ? AND (user_id = ? OR expires_at <= NOW())", slotId, userId);
         try (PreparedStatement ps = conn.prepareStatement(
@@ -229,53 +232,6 @@ public class ReservationServlet extends HttpServlet {
     }
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        resp.setContentType("application/json; charset=UTF-8");
-        Integer userId = UserServlet.getSessionUserId(req);
-        if (userId == null) {
-            sendError(resp, 401, "Not logged in.");
-            return;
-        }
-
-        String sql = "SELECT r.reservation_id, r.status AS reservation_status, r.created_at, "
-                   + "       ts.slot_id, ts.start_time, ts.end_time, "
-                   + "       s.space_id, s.name AS space_name, s.access_mode, s.price, "
-                   + "       f.name AS facility_name, c.name AS city_name "
-                   + "FROM RESERVATION r "
-                   + "JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id "
-                   + "JOIN SPACE s ON s.space_id = ts.space_id "
-                   + "JOIN FACILITY f ON f.facility_id = s.facility_id "
-                   + "JOIN CITY c ON c.city_id = f.city_id "
-                   + "WHERE r.user_id = ? ORDER BY ts.start_time DESC";
-        List<Map<String, Object>> rows = new ArrayList<>();
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, userId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Map<String, Object> row = new LinkedHashMap<>();
-                    row.put("reservation_id", rs.getInt("reservation_id"));
-                    row.put("reservation_status", rs.getString("reservation_status"));
-                    row.put("created_at", rs.getString("created_at"));
-                    row.put("slot_id", rs.getInt("slot_id"));
-                    row.put("start_time", rs.getString("start_time"));
-                    row.put("end_time", rs.getString("end_time"));
-                    row.put("space_id", rs.getInt("space_id"));
-                    row.put("space_name", rs.getString("space_name"));
-                    row.put("access_mode", rs.getString("access_mode"));
-                    row.put("price", rs.getBigDecimal("price"));
-                    row.put("facility_name", rs.getString("facility_name"));
-                    row.put("city_name", rs.getString("city_name"));
-                    rows.add(row);
-                }
-            }
-            writeJson(resp, 200, Map.of("rows", rows));
-        } catch (SQLException e) {
-            sendError(resp, 500, "Database error: " + e.getMessage());
-        }
-    }
-
-    @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         resp.setContentType("application/json; charset=UTF-8");
         Integer userId = UserServlet.getSessionUserId(req);
@@ -303,8 +259,6 @@ public class ReservationServlet extends HttpServlet {
                 handleCreateReservation(conn, userId, body, resp);
             } else if ("/cancel".equals(path)) {
                 handleCancel(conn, userId, body, resp);
-            } else if ("/event".equals(path)) {
-                handleCreateEvent(conn, userId, body, resp);
             } else {
                 sendError(resp, 404, "Unknown endpoint: " + path);
             }
@@ -356,7 +310,7 @@ public class ReservationServlet extends HttpServlet {
         try {
             requireEligible(conn, userId);
             requireBookableSlot(conn, slotId, userId);
-            holdSlot(conn, slotId, userId, 10);
+            holdSlot(conn, slotId, userId, HOLD_MINUTES);
             conn.commit();
             writeJson(resp, 201, Map.of("ok", true, "slot_id", slotId));
         } catch (Refusal e) {
@@ -412,50 +366,6 @@ public class ReservationServlet extends HttpServlet {
         } catch (SQLException e) {
             conn.rollback();
             throw e;
-        }
-    }
-
-    private void handleCreateEvent(Connection conn, int userId, JsonObject body, HttpServletResponse resp)
-            throws SQLException, IOException {
-        if (!body.has("reservation_id")) {
-            sendError(resp, 400, "reservation_id is required.");
-            return;
-        }
-        int resId = body.get("reservation_id").getAsInt();
-        String title = UserServlet.getStr(body, "title");
-        String desc = UserServlet.getStr(body, "description");
-        String visibility = UserServlet.getStr(body, "visibility");
-        if (visibility == null || visibility.isEmpty()) visibility = "PUBLIC";
-        if (title == null || title.isEmpty()) {
-            sendError(resp, 400, "title is required.");
-            return;
-        }
-
-        // Verify ownership of confirmed reservation
-        try (PreparedStatement psChk = conn.prepareStatement(
-                "SELECT reservation_id FROM RESERVATION WHERE reservation_id = ? AND user_id = ? AND status = 'CONFIRMED'")) {
-            psChk.setInt(1, resId);
-            psChk.setInt(2, userId);
-            try (ResultSet rs = psChk.executeQuery()) {
-                if (!rs.next()) {
-                    sendError(resp, 403, "Confirmed reservation not found for user.");
-                    return;
-                }
-            }
-        }
-
-        try (PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO EVENT (reservation_id, title, description, visibility) VALUES (?, ?, ?, ?)",
-                Statement.RETURN_GENERATED_KEYS)) {
-            ps.setInt(1, resId);
-            ps.setString(2, title);
-            ps.setString(3, desc != null ? desc : "");
-            ps.setString(4, visibility);
-            ps.executeUpdate();
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                int eventId = keys.next() ? keys.getInt(1) : 0;
-                writeJson(resp, 201, Map.of("ok", true, "event_id", eventId));
-            }
         }
     }
 

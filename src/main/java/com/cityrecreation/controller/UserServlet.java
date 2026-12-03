@@ -97,9 +97,8 @@ public class UserServlet extends HttpServlet {
         JsonObject body = readJsonBody(req);
         try (Connection conn = DatabaseUtil.getConnection()) {
             if ("/register".equals(path) || "/login".equals(path)) {
-                // Disabled: these routes accepted a client-chosen role_id (admin escalation),
-                // stored plain-text passwords and compared them as plain text. The handlers and
-                // their SQL are left unchanged but unreachable; use /api/auth/register and /api/auth/login.
+                // Removed (U-05/U-06): these routes accepted a client-chosen role and plain-text
+                // passwords. Their handlers and statements were deleted; the paths stay answered with 410.
                 sendError(resp, 410, "This endpoint was removed. Use /api/auth/register or /api/auth/login.");
             } else if ("/preferences".equals(path)) {
                 Integer userId = getSessionUserId(req);
@@ -148,80 +147,6 @@ public class UserServlet extends HttpServlet {
             }
         } else {
             sendError(resp, 404, "Unknown endpoint: " + path);
-        }
-    }
-
-    private void handleRegister(Connection conn, HttpServletRequest req, HttpServletResponse resp, JsonObject body)
-            throws SQLException, IOException {
-        String email = getStr(body, "email");
-        String password = getStr(body, "password");
-        String phone = getStr(body, "phone_num");
-        int roleId = body.has("role_id") && !body.get("role_id").isJsonNull()
-                ? body.get("role_id").getAsInt() : 1;
-
-        if (email == null || email.isEmpty() || password == null || password.isEmpty()) {
-            sendError(resp, 400, "Email and password are required.");
-            return;
-        }
-
-        String sql = "INSERT INTO USER (role_id, email, password_hash, phone_num, email_verified, twofa_enabled) "
-                   + "VALUES (?, ?, ?, ?, TRUE, FALSE)";
-        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setInt(1, roleId);
-            ps.setString(2, email);
-            ps.setString(3, password);
-            if (phone != null && !phone.isEmpty()) ps.setString(4, phone);
-            else ps.setNull(4, Types.VARCHAR);
-            ps.executeUpdate();
-
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    int userId = keys.getInt(1);
-                    HttpSession session = req.getSession(true);
-                    setSessionUser(session, userId, email, "GENERAL_USER");
-                    writeJson(resp, 201, Map.of("ok", true, "user_id", userId, "email", email));
-                }
-            }
-        }
-    }
-
-    private void handleLogin(Connection conn, HttpServletRequest req, HttpServletResponse resp, JsonObject body)
-            throws SQLException, IOException {
-        String email = getStr(body, "email");
-        String password = getStr(body, "password");
-        if (email == null || password == null) {
-            sendError(resp, 400, "Email and password are required.");
-            return;
-        }
-
-        String sql = "SELECT u.user_id, u.role_id, r.role_name, u.email, u.password_hash, "
-                   + "       u.email_verified, u.twofa_enabled, u.billing_address, u.payment_method_stub "
-                   + "FROM USER u JOIN ROLE r ON r.role_id = u.role_id WHERE u.email = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, email);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    sendError(resp, 401, "Invalid email or password.");
-                    return;
-                }
-                String storedHash = rs.getString("password_hash");
-                if (!password.equals(storedHash)) {
-                    sendError(resp, 401, "Invalid email or password.");
-                    return;
-                }
-                int userId = rs.getInt("user_id");
-                HttpSession session = req.getSession(true);
-                setSessionUser(session, userId, rs.getString("email"), rs.getString("role_name"));
-
-                Map<String, Object> out = new LinkedHashMap<>();
-                out.put("ok", true);
-                out.put("user_id", userId);
-                out.put("email", rs.getString("email"));
-                out.put("role_name", rs.getString("role_name"));
-                out.put("email_verified", rs.getBoolean("email_verified"));
-                out.put("twofa_enabled", rs.getBoolean("twofa_enabled"));
-                writeJson(resp, 200, out);
-            }
         }
     }
 

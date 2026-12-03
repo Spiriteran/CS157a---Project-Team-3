@@ -1958,7 +1958,7 @@
   {
    "hash": "f49c3888e7045f66",
    "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 105,
+   "line": 108,
    "class": "GENERATED",
    "origin_commit": "d87a824",
    "author": null,
@@ -1968,7 +1968,7 @@
   {
    "hash": "79ffaae762ef44a7",
    "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 107,
+   "line": 110,
    "class": "GENERATED",
    "origin_commit": "d87a824",
    "author": null,
@@ -1978,7 +1978,7 @@
   {
    "hash": "589a93a981d69ac8",
    "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 119,
+   "line": 122,
    "class": "GENERATED",
    "origin_commit": "d87a824",
    "author": null,
@@ -1988,7 +1988,7 @@
   {
    "hash": "a80dbdf0c7305668",
    "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 124,
+   "line": 127,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1998,7 +1998,7 @@
   {
    "hash": "23794c654bc4d914",
    "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 129,
+   "line": 132,
    "class": "GENERATED",
    "origin_commit": "a9c5cdc",
    "author": null,
@@ -2008,7 +2008,7 @@
   {
    "hash": "23794c654bc4d914",
    "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 137,
+   "line": 140,
    "class": "GENERATED",
    "origin_commit": "a9c5cdc",
    "author": null,
@@ -2028,7 +2028,7 @@
   {
    "hash": "04adcd49a7352f43",
    "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 136,
+   "line": 139,
    "class": "GENERATED",
    "origin_commit": "d87a824",
    "author": null,
@@ -2038,7 +2038,7 @@
   {
    "hash": "b270d2317dd5e28d",
    "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 148,
+   "line": 151,
    "class": "GENERATED",
    "origin_commit": "d87a824",
    "author": null,
@@ -2048,39 +2048,9 @@
   {
    "hash": "a6e9bdbd73339f5a",
    "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 158,
+   "line": 161,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "c2e9429dd0a00d21",
-   "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 240,
-   "class": "GENERATED",
-   "origin_commit": "a9c5cdc",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "015f23d4ce863c7e",
-   "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 436,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "5851d52fcf19f728",
-   "path": "src/main/java/com/cityrecreation/controller/ReservationServlet.java",
-   "line": 448,
-   "class": "GENERATED",
-   "origin_commit": "a9c5cdc",
    "author": null,
    "replacement_commit": null,
    "checklist_id": null
@@ -2088,7 +2058,7 @@
   {
    "hash": "2159d61568c66a4d",
    "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 141,
+   "line": 140,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -2106,29 +2076,9 @@
    "checklist_id": null
   },
   {
-   "hash": "760a9fe64764a3a0",
-   "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 167,
-   "class": "GENERATED",
-   "origin_commit": "a9c5cdc",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "6bb324d3dc5507ea",
-   "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 197,
-   "class": "GENERATED",
-   "origin_commit": "a9c5cdc",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
    "hash": "472a38774d3e1b35",
    "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 230,
+   "line": 155,
    "class": "GENERATED",
    "origin_commit": "a9c5cdc",
    "author": null,
@@ -2138,7 +2088,7 @@
   {
    "hash": "021a878e672673ac",
    "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 311,
+   "line": 236,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -2158,7 +2108,7 @@
   {
    "hash": "3b843a707c4a7cfb",
    "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 338,
+   "line": 263,
    "class": "GENERATED",
    "origin_commit": "a9c5cdc",
    "author": null,
@@ -2168,7 +2118,7 @@
   {
    "hash": "f155b3e4252916f0",
    "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 380,
+   "line": 305,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,

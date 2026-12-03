@@ -72,7 +72,7 @@ public class BookingServlet extends HttpServlet {
             ReservationServlet.requireEligible(conn, userId);
             ReservationServlet.requireBookableSlot(conn, slotId, userId);
             Map<String, Object> result = ok("Slot held for five minutes.");
-            result.put("lockId", ReservationServlet.holdSlot(conn, slotId, userId, 5));
+            result.put("lockId", ReservationServlet.holdSlot(conn, slotId, userId, ReservationServlet.HOLD_MINUTES));
             return new Reply(200, result);
         });
     }

@@ -28,7 +28,7 @@ import java.util.Map;
  * Endpoint:  GET /api/fr?fr=1..6  (plus optional per-FR filter params)
  *
  * Response shape:
- *   { "fr": 1, "title": "...", "sql": "...",
+ *   { "fr": 1, "title": "...",
  *     "columns": [...], "rows": [ {col:val, ...}, ... ] }
  */
 @WebServlet("/api/fr")
@@ -179,7 +179,6 @@ public class FunctionalRequirementServlet extends HttpServlet {
             Map<String, Object> payload = runQuery(sql, params);
             payload.put("fr", fr);
             payload.put("title", title);
-            payload.put("sql", sql);
             resp.getWriter().write(gson.toJson(payload));
 
         } catch (SQLException e) {

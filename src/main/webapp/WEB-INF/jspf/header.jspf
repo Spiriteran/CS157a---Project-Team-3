@@ -1,0 +1,21 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- Shared site header. Set request attribute "active" (explore, events, discussions) to highlight a nav link. --%>
+<header class="site-header">
+    <div class="inner">
+        <a class="brand" href="index.html">
+            <span class="mark">&#127795;</span>
+            <span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span>
+        </a>
+        <nav class="nav-links">
+            <a href="explore.html"<c:if test="${active == 'explore'}"> class="active"</c:if>>Explore</a>
+            <a href="events.html"<c:if test="${active == 'events'}"> class="active"</c:if>>Events</a>
+            <a href="discussions"<c:if test="${active == 'discussions'}"> class="active"</c:if>>Discussions</a>
+        </nav>
+        <div class="nav-spacer"></div>
+        <%-- Filled by js/auth.js until the account pages move to JSP (phase M2). --%>
+        <div class="nav-auth"></div>
+    </div>
+</header>
+<c:if test="${not empty flash}">
+    <div class="page"><div class="guest-banner" role="status"><c:out value="${flash}"/></div></div>
+</c:if>
