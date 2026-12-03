@@ -1,0 +1,27 @@
+{
+  "generated": "2026-12-03T14:40:07",
+  "build": {
+    "git_revision": "922c687",
+    "git_dirty": true,
+    "war": "target/spaces-navigator.war",
+    "war_sha256": "c861f1b1d5452a1faa0fa55bbb856d0e22be75e051f5124d3d75fe1dc36fb79e",
+    "readonly_base_url": "http://localhost:8081/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": true,
+    "effective_db": null,
+    "selection": "",
+    "args": [
+      "test_favorites.py"
+    ],
+    "keyword": "",
+    "browser": {
+      "headless": true,
+      "slow_mo_ms": 0,
+      "channel": null,
+      "screenshots": null,
+      "trace": false
+    }
+  },
+  "results": []
+}

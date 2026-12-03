@@ -437,17 +437,19 @@
             return;
         }
         fillFilterOptions(data);
+        await loadFavState();
         if (!data.rows.length) {
             el.innerHTML = '<p class="empty-state" data-testid="search-empty">No spaces match these filters.</p>';
             return;
         }
         el.innerHTML = '<p class="result-meta" data-testid="search-count">' + data.rows.length + ' space' + (data.rows.length === 1 ? '' : 's') + '</p>' +
-            '<div class="table-scroll"><table class="data"><thead><tr><th>Space</th><th>Type</th><th>Facility</th><th>City</th><th>Access</th><th>Open slots</th></tr></thead><tbody>' +
+            '<div class="table-scroll"><table class="data"><thead><tr><th>Space</th><th>Type</th><th>Facility</th><th>City</th><th>Access</th><th>Open slots</th>' + (favUser ? '<th>Favorite</th>' : '') + '</tr></thead><tbody>' +
             data.rows.map(r => '<tr class="map-result-row" data-testid="search-row" data-space-id="' + esc(r.space_id) + '" title="Show on map">' +
                 '<td><a href="#" onclick="event.preventDefault(); showDetails(' + Number(r.space_id) + ')">' + esc(r.space_name) + '</a></td>' +
                 '<td>' + esc(r.space_type) + '</td><td>' + esc(r.facility_name) + '</td><td>' + esc(r.city_name) + '</td>' +
                 '<td><span class="badge ' + (ACCESS_BADGE[r.access_mode] || 'slate') + '">' + esc(r.access_label) + '</span></td>' +
-                '<td>' + (r.reservable ? esc(r.open_slots) : 'Walk-in') + '</td></tr>').join('') +
+                '<td>' + (r.reservable ? esc(r.open_slots) : 'Walk-in') + '</td>' +
+                (favUser ? '<td>' + favButton(r.space_id) + '</td>' : '') + '</tr>').join('') +
             '</tbody></table></div>';
         el.querySelectorAll('tr[data-space-id]').forEach((tr, i) => {
             tr.addEventListener('click', () => {
@@ -480,6 +482,7 @@
         const el = document.getElementById('spaces-result');
         el.innerHTML = '<p class="result-meta">Loading...</p>';
         const data = await fetchFr(5);
+        await loadFavState();
         renderCards(el, data, row => {
             const badge = ACCESS_BADGE[row['access_mode']] || 'slate';
             const price = Number(row['price']) > 0 ? ('$' + row['price']) : 'Free';
@@ -494,30 +497,78 @@
                     <div style="margin-top:.6rem;font-size:.82rem;display:flex;gap:1rem;align-items:center;">
                         <a href="availability.html?space_id=${esc(row['space_id'])}"
                            onclick="event.stopPropagation()">Check availability &rarr;</a>
-                        <button type="button" class="btn btn-ghost" style="padding:.2rem .5rem;font-size:.78rem;"
-                                data-testid="favorite-${esc(row['space_id'])}" onclick="event.stopPropagation(); saveFavorite(${esc(row['space_id'])})">&#9734; Favorite</button>
+                        ${favButton(row['space_id'])}
                     </div>
                 </div>`;
         });
     }
 
-    // FR-8: add a space to the signed-in user's favorites (POST /api/user/favorites)
-    async function saveFavorite(spaceId) {
-        const user = await Auth.getMe();
-        if (!user) {
-            window.location.href = 'login.html?next=explore.html';
-            return;
+    // FR-8: favorite / unfavorite a space. Signed-in users of every role get the button;
+    // guests get none (the servlet also answers 401 without a session).
+    // Uses the existing UserServlet calls: GET, POST and DELETE /api/user/favorites.
+    let favUser = null;          // signed-in user, or null for a guest
+    let favSet = new Set();      // space_ids this user has favorited
+    let favStatePromise = null;
+    function loadFavState() {
+        if (!favStatePromise) {
+            favStatePromise = (async () => {
+                favUser = await Auth.getMe();
+                favSet = new Set();
+                if (!favUser) return;
+                try {
+                    const res = await fetch('api/user/favorites');
+                    if (res.ok) {
+                        const data = await res.json();
+                        (data.rows || []).forEach(r => favSet.add(Number(r.space_id)));
+                    }
+                } catch (e) { console.warn('Could not load favorites', e); }
+            })();
         }
-        const res = await fetch('api/user/favorites', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ space_id: Number(spaceId) })
+        return favStatePromise;
+    }
+
+    function favButton(spaceId) {
+        if (!favUser) return '';
+        const id = Number(spaceId);
+        const on = favSet.has(id);
+        return '<button type="button" class="btn btn-ghost fav-toggle' + (on ? ' is-fav' : '') + '"'
+            + ' style="padding:.2rem .5rem;font-size:.78rem;"'
+            + ' data-testid="favorite-' + id + '" data-fav-space="' + id + '" aria-pressed="' + on + '"'
+            + ' title="' + (on ? 'Remove from favorites' : 'Add to favorites') + '"'
+            + ' onclick="event.stopPropagation(); event.preventDefault(); toggleFavorite(' + id + ')">'
+            + (on ? '&#9733; Favorited' : '&#9734; Favorite') + '</button>';
+    }
+
+    function refreshFavButtons(spaceId) {
+        document.querySelectorAll('[data-fav-space="' + spaceId + '"]').forEach(b => {
+            b.outerHTML = favButton(spaceId);
         });
-        const data = await res.json();
-        if (res.ok) {
-            alert('Saved to your favorites.');
-        } else {
-            alert(data.error || 'Could not save favorite.');
+    }
+
+    async function toggleFavorite(spaceId) {
+        await loadFavState();
+        if (!favUser) return;
+        const id = Number(spaceId);
+        const removing = favSet.has(id);
+        try {
+            const res = removing
+                ? await fetch('api/user/favorites?space_id=' + id, { method: 'DELETE' })
+                : await fetch('api/user/favorites', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ space_id: id })
+                });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 401) {
+                alert('Your session ended. Please sign in again.');
+                window.location.href = 'login.html?next=explore.html';
+                return;
+            }
+            if (!res.ok) { alert(data.error || 'Could not update favorite.'); return; }
+            if (removing) favSet.delete(id); else favSet.add(id);
+            refreshFavButtons(id);
+        } catch (e) {
+            alert('Could not update favorite.');
         }
     }
 
@@ -534,6 +585,7 @@
         if (!data.rows || data.rows.length === 0) { body.innerHTML = '<p class="empty-state">No such space.</p>'; return; }
 
         const r = data.rows[0];
+        await loadFavState();
         document.getElementById('modal-title').textContent = r['space_name'];
         const price = Number(r['price']) > 0 ? ('$' + r['price']) : 'Free';
         const rows = [
@@ -546,6 +598,7 @@
         ];
         body.innerHTML =
             rows.map(([k, v]) => `<div class="detail-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('')
+            + (favUser ? `<div style="margin-top:1rem;">${favButton(r['space_id'])}</div>` : '')
             + `<div style="margin-top:1.2rem;"><a class="btn btn-primary btn-block" href="availability.html?space_id=${esc(r['space_id'])}">Check availability</a></div>`;
     }
 

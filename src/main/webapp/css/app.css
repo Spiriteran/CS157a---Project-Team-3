@@ -651,3 +651,6 @@ details.sql pre {
     .map-space-row .map-space-arrow { display: none; }
 }
 .split > * { min-width: 0; }
+
+/* FR-8 favorite toggle on the explore page */
+.fav-toggle.is-fav { background: #fef3c7; border-color: #f59e0b; color: #92400e; font-weight: 600; }
