@@ -43,7 +43,7 @@
         <section class="card card-pad">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
                 <h2 style="font-size:1.2rem;">Account Overview</h2>
-                <span id="role-badge" class="badge green"></span>
+                <span id="role-badge" class="badge green" data-testid="profile-role"></span>
             </div>
 
             <div class="detail-row">
@@ -60,8 +60,46 @@
             </div>
             <div class="detail-row">
                 <span class="k">Two-Factor Authentication (2FA)</span>
-                <span id="u-2fa" class="v"></span>
+                <span id="u-2fa" data-testid="u-2fa" class="v"></span>
             </div>
+        </section>
+
+        <!-- Reservation onboarding (FR-10, FR-19) -->
+        <section class="card card-pad" id="upgrade">
+            <h2 style="font-size:1.2rem;margin-bottom:.5rem;">Reservations</h2>
+            <div id="upgrade-msg" data-testid="upgrade-msg" style="display:none;padding:.6rem .8rem;margin-bottom:1rem;border-radius:var(--radius);font-size:.86rem;"></div>
+
+            <div id="upgrade-general" style="display:none;">
+                <p style="font-size:.88rem;color:var(--text-muted);">You have a general account. To reserve spaces, confirm your
+                    U.S. phone number with a simulated 2FA code. Two-factor sign-in will then be required each time you sign in.</p>
+                <form id="upgrade-start-form" class="controls">
+                    <div class="field"><label for="upgrade-phone">Phone on file</label>
+                        <input type="tel" id="upgrade-phone" data-testid="upgrade-phone" placeholder="408-555-0123" required></div>
+                    <button type="submit" class="btn btn-primary" data-testid="upgrade-start">Become a reservation user</button>
+                </form>
+                <form id="upgrade-verify-form" class="controls" style="display:none;margin-top:.8rem;">
+                    <div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:.6rem;border-radius:var(--radius);font-size:.86rem;width:100%;">
+                        <strong>Simulated SMS</strong> &middot; <span id="upgrade-demo-code" data-testid="upgrade-demo-code"></span></div>
+                    <div class="field"><label for="upgrade-code">2FA code</label>
+                        <input type="text" id="upgrade-code" data-testid="upgrade-code" maxlength="6" required></div>
+                    <button type="submit" class="btn btn-primary" data-testid="upgrade-verify">Verify and upgrade</button>
+                </form>
+            </div>
+
+            <div id="upgrade-done" style="display:none;">
+                <p style="font-size:.88rem;">Two-factor sign-in is on. Before booking you also need a billing address and a payment placeholder.</p>
+            </div>
+
+            <form id="billing-form" style="display:none;margin-top:1rem;">
+                <h3 style="font-size:1rem;margin-bottom:.5rem;">Billing and payment placeholder</h3>
+                <p style="font-size:.82rem;color:var(--text-muted);">No real payment is taken. Enter a card brand and last four digits only, such as VISA-4242.</p>
+                <div class="field"><label for="billing-address">Billing address</label>
+                    <input type="text" id="billing-address" data-testid="billing-address" maxlength="255" required></div>
+                <div class="field"><label for="payment-stub">Payment placeholder</label>
+                    <input type="text" id="payment-stub" data-testid="payment-stub" placeholder="VISA-4242" required></div>
+                <button type="submit" class="btn btn-primary" data-testid="billing-save">Save billing</button>
+                <span id="billing-state" data-testid="billing-state" style="margin-left:.6rem;font-size:.84rem;"></span>
+            </form>
         </section>
 
         <!-- Preferences card (FR-7) -->
@@ -71,12 +109,12 @@
                 Customize how the interactive map, default sports filters, and schedules appear for your account.
             </p>
 
-            <div id="pref-msg" style="display:none;padding:.6rem .8rem;margin-bottom:1rem;border-radius:var(--radius);font-size:.86rem;"></div>
+            <div id="pref-msg" data-testid="pref-msg" style="display:none;padding:.6rem .8rem;margin-bottom:1rem;border-radius:var(--radius);font-size:.86rem;"></div>
 
             <form id="pref-form">
                 <div class="field">
                     <label for="pref-city">Default City</label>
-                    <select id="pref-city">
+                    <select id="pref-city" data-testid="pref-city">
                         <option value="1">San Jose, CA</option>
                         <option value="2">Santa Clara, CA</option>
                         <option value="3">Sunnyvale, CA</option>
@@ -92,7 +130,7 @@
 
                 <div class="field">
                     <label for="pref-sport">Preferred Sport</label>
-                    <select id="pref-sport">
+                    <select id="pref-sport" data-testid="pref-sport">
                         <option value="Soccer">Soccer</option>
                         <option value="Basketball">Basketball</option>
                         <option value="Tennis">Tennis</option>
@@ -109,14 +147,14 @@
                 <div class="field">
                     <label for="pref-radius">Map Search Radius (miles)</label>
                     <div style="display:flex;align-items:center;gap:1rem;">
-                        <input type="range" id="pref-radius" min="1" max="50" step="1" value="10" style="flex:1;">
+                        <input type="range" id="pref-radius" data-testid="pref-radius" min="1" max="50" step="1" value="10" style="flex:1;">
                         <span id="radius-val" style="font-weight:600;min-width:50px;">10 mi</span>
                     </div>
                 </div>
 
                 <div class="field">
                     <label for="pref-notify">Notification Preference</label>
-                    <select id="pref-notify">
+                    <select id="pref-notify" data-testid="pref-notify">
                         <option value="EMAIL">Email notifications</option>
                         <option value="SMS">SMS text alerts</option>
                         <option value="NONE">None</option>
@@ -125,14 +163,14 @@
 
                 <div class="field">
                     <label for="pref-calendar">Calendar Schedule View</label>
-                    <select id="pref-calendar">
+                    <select id="pref-calendar" data-testid="pref-calendar">
                         <option value="MONTH">Month view</option>
                         <option value="WEEK">Week view</option>
                         <option value="DAY">Day view</option>
                     </select>
                 </div>
 
-                <button type="submit" id="save-btn" class="btn btn-primary btn-block" style="margin-top:1rem;">Save Preferences</button>
+                <button type="submit" id="save-btn" data-testid="save-btn" class="btn btn-primary btn-block" style="margin-top:1rem;">Save Preferences</button>
             </form>
         </section>
 
@@ -173,20 +211,24 @@
             ? '<span class="badge green">Enabled</span>'
             : '<span class="badge slate">Disabled</span>';
         document.getElementById('role-badge').textContent = user.roleName;
+        renderReservationCard(user);
 
         // Fetch preferences
         try {
+            // The API answers in snake_case (GET /api/user/preferences = account + preferences).
             const res = await fetch('api/user/preferences');
             if (res.ok) {
                 const p = await res.json();
-                if (p.defaultCityId) document.getElementById('pref-city').value = p.defaultCityId;
-                if (p.defaultSport) document.getElementById('pref-sport').value = p.defaultSport;
-                if (p.mapRadius) {
-                    radiusInput.value = p.mapRadius;
-                    radiusVal.textContent = p.mapRadius + ' mi';
+                if (p.default_city_id) document.getElementById('pref-city').value = p.default_city_id;
+                if (p.default_sport) document.getElementById('pref-sport').value = p.default_sport;
+                if (p.map_radius) {
+                    radiusInput.value = p.map_radius;
+                    radiusVal.textContent = p.map_radius + ' mi';
                 }
-                if (p.notifyPref) document.getElementById('pref-notify').value = p.notifyPref;
-                if (p.calendarView) document.getElementById('pref-calendar').value = p.calendarView;
+                if (p.notify_pref) document.getElementById('pref-notify').value = p.notify_pref;
+                if (p.calendar_view) document.getElementById('pref-calendar').value = p.calendar_view;
+                document.getElementById('billing-address').value = p.billing_address || '';
+                document.getElementById('payment-stub').value = p.payment_method_stub || '';
             }
         } catch (err) {
             console.error('Failed to load preferences', err);
@@ -203,12 +245,11 @@
 
         const citySelect = document.getElementById('pref-city');
         const payload = {
-            defaultCityId: parseInt(citySelect.value),
-            defaultCityName: citySelect.options[citySelect.selectedIndex].text.split(',')[0].trim(),
-            defaultSport: document.getElementById('pref-sport').value,
-            mapRadius: parseInt(radiusInput.value),
-            notifyPref: document.getElementById('pref-notify').value,
-            calendarView: document.getElementById('pref-calendar').value
+            default_city_id: parseInt(citySelect.value),
+            default_sport: document.getElementById('pref-sport').value,
+            map_radius: parseInt(radiusInput.value),
+            notify_pref: document.getElementById('pref-notify').value,
+            calendar_view: document.getElementById('pref-calendar').value
         };
 
         try {
@@ -218,7 +259,7 @@
                 body: JSON.stringify(payload)
             });
             const data = await res.json();
-            if (data.success) {
+            if (res.ok && data.ok) {
                 msg.style.display = 'block';
                 msg.style.background = '#ecfdf5';
                 msg.style.color = '#065f46';
@@ -237,6 +278,70 @@
             btn.disabled = false;
             btn.textContent = 'Save Preferences';
         }
+    });
+
+    function flash(id, text, ok) {
+        const el = document.getElementById(id);
+        el.style.display = 'block';
+        el.style.background = ok ? '#ecfdf5' : '#fef2f2';
+        el.style.color = ok ? '#065f46' : '#b91c1c';
+        el.style.border = '1px solid ' + (ok ? '#a7f3d0' : '#fecaca');
+        el.textContent = text;
+    }
+
+    function renderReservationCard(user) {
+        const general = user.roleName === 'GENERAL_USER';
+        document.getElementById('upgrade-general').style.display = general ? 'block' : 'none';
+        document.getElementById('upgrade-done').style.display = general ? 'none' : 'block';
+        document.getElementById('billing-form').style.display = general ? 'none' : 'block';
+        document.getElementById('upgrade-phone').value = user.phoneNum || '';
+        document.getElementById('billing-state').textContent =
+            (user.billingOnFile && user.paymentOnFile) ? 'Ready to book.' : 'Missing billing or payment.';
+    }
+
+    document.getElementById('upgrade-start-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('api/account/upgrade/start', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: document.getElementById('upgrade-phone').value.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok) { flash('upgrade-msg', data.error || 'Could not start the upgrade.', false); return; }
+        flash('upgrade-msg', data.message, true);
+        document.getElementById('upgrade-demo-code').textContent = 'Demo 2FA code: ' + data.code;
+        document.getElementById('upgrade-verify-form').style.display = 'flex';
+    });
+
+    document.getElementById('upgrade-verify-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('api/account/upgrade/verify', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: document.getElementById('upgrade-code').value.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok) { flash('upgrade-msg', data.error || 'Upgrade failed.', false); return; }
+        flash('upgrade-msg', data.message, true);
+        Auth._currentUser = null;
+        await Auth.updateHeader();
+        const user = await Auth.getMe();
+        document.getElementById('role-badge').textContent = user.roleName;
+        document.getElementById('u-2fa').innerHTML = '<span class="badge green">Enabled</span>';
+        renderReservationCard(user);
+    });
+
+    document.getElementById('billing-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('api/account/billing', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                billing_address: document.getElementById('billing-address').value,
+                payment_method_stub: document.getElementById('payment-stub').value
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) { flash('upgrade-msg', data.error || 'Could not save billing.', false); return; }
+        flash('upgrade-msg', data.message, true);
+        renderReservationCard(data.user);
     });
 
     window.addEventListener('DOMContentLoaded', initProfile);

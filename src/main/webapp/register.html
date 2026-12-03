@@ -34,33 +34,33 @@
     </div>
 
     <section class="card card-pad">
-        <div id="status-box" style="display:none;margin-bottom:1rem;padding:.65rem .85rem;border-radius:var(--radius);font-size:.86rem;"></div>
+        <div id="status-box" data-testid="reg-status-box" style="display:none;margin-bottom:1rem;padding:.65rem .85rem;border-radius:var(--radius);font-size:.86rem;"></div>
 
         <form id="reg-form">
             <div class="field">
                 <label for="email">Email address</label>
-                <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
+                <input type="email" id="email" data-testid="reg-email" placeholder="you@example.com" required autocomplete="email">
             </div>
             <div class="field">
                 <label for="password">Password (at least 8 characters)</label>
-                <input type="password" id="password" placeholder="Choose a password" minlength="8" required autocomplete="new-password">
+                <input type="password" id="password" data-testid="reg-password" placeholder="Choose a password" minlength="8" required autocomplete="new-password">
             </div>
             <div class="field">
                 <label for="confirm">Confirm password</label>
-                <input type="password" id="confirm" placeholder="Re-enter your password" minlength="8" required autocomplete="new-password">
+                <input type="password" id="confirm" data-testid="reg-confirm" placeholder="Re-enter your password" minlength="8" required autocomplete="new-password">
             </div>
             <div class="field">
-                <label for="phone">Phone number (used for 2FA on Reservation accounts)</label>
-                <input type="tel" id="phone" placeholder="555-123-4567" autocomplete="tel">
+                <label for="phone">U.S. phone number (optional; needed later to become a reservation user)</label>
+                <input type="tel" id="phone" placeholder="408-555-0123" autocomplete="tel" data-testid="reg-phone">
             </div>
-            <div class="field">
-                <label for="role">Account type</label>
-                <select id="role">
-                    <option value="GENERAL_USER">General user — browse, favorite, join events, comment</option>
-                    <option value="RESERVATION_USER">Reservation user — also enables 2FA &amp; space reservations</option>
-                </select>
-            </div>
-            <button type="submit" id="submit-btn" class="btn btn-primary btn-block">Create account</button>
+            <p style="font-size:.84rem;color:var(--text-muted);margin:.2rem 0 .8rem;">
+                Every account starts as a <strong>general user</strong>: browse, favorite spaces, join events and comment.
+            </p>
+            <label style="display:flex;gap:.5rem;align-items:flex-start;font-size:.86rem;margin-bottom:1rem;">
+                <input type="checkbox" id="want-reservation" data-testid="reg-want-reservation">
+                <span>I also want to reserve spaces. After you sign in, you will confirm your phone with a 2FA code to become a reservation user.</span>
+            </label>
+            <button type="submit" id="submit-btn" data-testid="reg-submit-btn" class="btn btn-primary btn-block">Create account</button>
         </form>
 
         <!-- Step 2: Simulated Email Verification -->
@@ -71,17 +71,17 @@
             </div>
             <div class="field">
                 <label for="email-code">Enter 4-digit verification code</label>
-                <input type="text" id="email-code" maxlength="6" placeholder="4-digit code" required>
+                <input type="text" id="email-code" data-testid="reg-email-code" maxlength="6" placeholder="4-digit code" required>
             </div>
             <div style="display:flex;gap:.5rem;">
-                <button type="submit" id="verify-btn" class="btn btn-primary" style="flex:1;">Verify Email</button>
+                <button type="submit" id="verify-btn" data-testid="reg-verify-btn" class="btn btn-primary" style="flex:1;">Verify Email</button>
                 <button type="button" id="resend-btn" class="btn btn-ghost">Resend Code</button>
             </div>
         </form>
 
         <div id="verified-done" style="display:none;text-align:center;padding:.8rem 0;">
             <p style="margin-bottom:1rem;color:var(--text-muted);">Your account is verified and ready to sign in.</p>
-            <a id="goto-login-btn" class="btn btn-primary btn-block" href="login.html">Continue to Sign in</a>
+            <a id="goto-login-btn" data-testid="reg-goto-login-btn" class="btn btn-primary btn-block" href="login.html">Continue to Sign in</a>
         </div>
 
         <p style="margin-top:1.2rem;font-size:.88rem;text-align:center;">
@@ -98,6 +98,7 @@
 
 <script>
     let registeredEmail = '';
+    let wantsUpgrade = false;
 
     function showStatus(msg, isError) {
         const box = document.getElementById('status-box');
@@ -123,7 +124,7 @@
         const pass = document.getElementById('password').value;
         const confirm = document.getElementById('confirm').value;
         const phone = document.getElementById('phone').value.trim();
-        const role = document.getElementById('role').value;
+        const role = document.getElementById('want-reservation').checked ? 'RESERVATION_USER' : 'GENERAL_USER';
 
         if (pass.length < 8) {
             showStatus('Password must be at least 8 characters.', true);
@@ -141,6 +142,7 @@
             const res = await Auth.register(email, pass, confirm, phone, role);
             if (res.success && res.requiresEmailVerification) {
                 registeredEmail = res.email || email;
+                wantsUpgrade = !!res.offerReservationUpgrade;
                 showStatus(res.message, false);
                 document.getElementById('reg-form').style.display = 'none';
                 document.getElementById('demo-email-banner').innerHTML =
@@ -173,7 +175,11 @@
                 showStatus(res.message, false);
                 document.getElementById('verify-email-form').style.display = 'none';
                 document.getElementById('goto-login-btn').href =
-                    'login.html?verified=1&email=' + encodeURIComponent(registeredEmail);
+                    'login.html?verified=1&email=' + encodeURIComponent(registeredEmail)
+                    + (wantsUpgrade ? '&next=' + encodeURIComponent('profile.html#upgrade') : '');
+                if (wantsUpgrade) {
+                    document.getElementById('goto-login-btn').textContent = 'Sign in to set up reservations';
+                }
                 document.getElementById('verified-done').style.display = 'block';
             } else {
                 showStatus(res.error || 'Invalid verification code.', true);

@@ -175,15 +175,46 @@ public class AdminServlet extends HttpServlet {
         }
     }
 
+    /** "2026-12-10T18:00" or "2026-12-10 18:00[:ss]" as "2026-12-10 18:00:00"; null if it does not parse. */
+    static String normalizeTimestamp(String raw) {
+        if (raw == null) return null;
+        String v = raw.trim().replace('T', ' ');
+        if (v.length() == 16) v += ":00";
+        try {
+            java.time.LocalDateTime.parse(v, TIMESTAMP);
+            return v;
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    private static final java.time.format.DateTimeFormatter TIMESTAMP =
+            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    /** Both times parse, end is after start, and the slot begins in the future. */
+    static String slotTimeProblem(String start, String end) {
+        if (start == null || end == null) return "Times must look like 2026-12-10 18:00.";
+        java.time.LocalDateTime s = java.time.LocalDateTime.parse(start, TIMESTAMP);
+        java.time.LocalDateTime e = java.time.LocalDateTime.parse(end, TIMESTAMP);
+        if (!e.isAfter(s)) return "End time must be after start time.";
+        if (!s.isAfter(java.time.LocalDateTime.now())) return "New time slots must start in the future.";
+        return null;
+    }
+
     private void handleCreateSlot(Connection conn, int adminId, JsonObject body, HttpServletResponse resp)
             throws SQLException, IOException {
         int spaceId = body.get("space_id").getAsInt();
-        String startTime = UserServlet.getStr(body, "start_time");
-        String endTime = UserServlet.getStr(body, "end_time");
+        String startTime = normalizeTimestamp(UserServlet.getStr(body, "start_time"));
+        String endTime = normalizeTimestamp(UserServlet.getStr(body, "end_time"));
         String status = UserServlet.getStr(body, "status");
         if (status == null || status.isEmpty()) status = "AVAILABLE";
         if (!isSettableSlotStatus(status)) {
             sendError(resp, 400, SLOT_STATUS_MESSAGE);
+            return;
+        }
+        String timeProblem = slotTimeProblem(startTime, endTime);
+        if (timeProblem != null) {
+            sendError(resp, 400, timeProblem);
             return;
         }
 

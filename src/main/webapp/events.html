@@ -35,6 +35,7 @@
         <span><strong>Events &amp; Community Forum</strong> &middot; FR-4 (public events), FR-9 (RSVP attendance), and FR-10 (comments).</span>
     </div>
 
+    <section id="invites" data-testid="invites"></section>
     <section id="events"></section>
 </main>
 
@@ -56,6 +57,58 @@
         return isNaN(d) ? '' : d.getDate();
     }
 
+    function eventCard(r) {
+        const eid = esc(r.event_id);
+        return `
+                    <article class="card event-card" id="event-card-${eid}" data-testid="event-card" data-event-id="${eid}">
+                        <div class="event-when">
+                            <span class="mon">${esc(monthAbbr(r.start_time))}</span>
+                            <span class="day">${esc(dayNum(r.start_time))}</span>
+                        </div>
+                        <div class="event-body">
+                            <h3>${esc(r.title)} ${r.visibility === 'PRIVATE' ? '<span class="badge slate" data-testid="private-badge">Private</span>' : ''}</h3>
+                            <p>${esc(r.description)}</p>
+                            ${r.facility_name ? `<div class="where">
+                                ${esc(r.facility_name)} &middot; ${esc(r.space_name)}
+                                &middot; ${formatDateTime(r.start_time)} – ${formatDateTime(r.end_time)}
+                            </div>` : ''}
+
+                            <!-- FR-9: RSVP attendance bar -->
+                            <div class="rsvp-bar" id="rsvp-bar-${eid}">
+                                <div class="rsvp-stats" id="rsvp-stats-${eid}">Loading RSVPs...</div>
+                                <div class="rsvp-actions" id="rsvp-actions-${eid}"></div>
+                            </div>
+
+                            <!-- FR-10: Discussion & Comments -->
+                            <div class="discussion-section">
+                                <button class="discussion-toggle" data-testid="comments-toggle-${eid}" onclick="toggleComments(${eid})">
+                                    <span>&#128172;</span> <span id="comments-toggle-label-${eid}">Discussion & Comments</span>
+                                </button>
+                                <div id="comments-drawer-${eid}" style="display:none;" class="comments-container">
+                                    <div id="comments-list-${eid}">Loading discussion...</div>
+                                    <div id="comment-form-host-${eid}"></div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </article>`;
+    }
+
+    // Private events the signed-in user was invited to (GET /api/events/mine); nobody else sees them.
+    async function loadInvites() {
+        const host = document.getElementById('invites');
+        const user = await Auth.getMe();
+        if (!user) { host.innerHTML = ''; return; }
+        const res = await fetch('api/events/mine', { credentials: 'same-origin' });
+        if (!res.ok) { host.innerHTML = ''; return; }
+        const data = await res.json();
+        const rows = data.rows || [];
+        if (!rows.length) { host.innerHTML = ''; return; }
+        host.innerHTML = '<h2>Private events you are invited to</h2><div style="display:flex;flex-direction:column;gap:1.2rem;margin-bottom:1.5rem;">'
+            + rows.map(eventCard).join('') + '</div>';
+        rows.forEach(r => loadRsvp(r.event_id));
+    }
+
     // Load events and overlay RSVP & comments
     async function loadEvents() {
         const host = document.getElementById('events');
@@ -74,40 +127,7 @@
             const user = await Auth.getMe();
             html += '<div style="display:flex;flex-direction:column;gap:1.2rem;">';
             for (const r of data.rows) {
-                const eid = esc(r.event_id);
-                html += `
-                    <article class="card event-card" id="event-card-${eid}">
-                        <div class="event-when">
-                            <span class="mon">${esc(monthAbbr(r.start_time))}</span>
-                            <span class="day">${esc(dayNum(r.start_time))}</span>
-                        </div>
-                        <div class="event-body">
-                            <h3>${esc(r.title)}</h3>
-                            <p>${esc(r.description)}</p>
-                            <div class="where">
-                                ${esc(r.facility_name)} &middot; ${esc(r.space_name)}
-                                &middot; ${formatDateTime(r.start_time)} – ${formatDateTime(r.end_time)}
-                            </div>
-
-                            <!-- FR-9: RSVP attendance bar -->
-                            <div class="rsvp-bar" id="rsvp-bar-${eid}">
-                                <div class="rsvp-stats" id="rsvp-stats-${eid}">Loading RSVPs...</div>
-                                <div class="rsvp-actions" id="rsvp-actions-${eid}"></div>
-                            </div>
-
-                            <!-- FR-10: Discussion & Comments -->
-                            <div class="discussion-section">
-                                <button class="discussion-toggle" onclick="toggleComments(${eid})">
-                                    <span>&#128172;</span> <span id="comments-toggle-label-${eid}">Discussion & Comments</span>
-                                </button>
-                                <div id="comments-drawer-${eid}" style="display:none;" class="comments-container">
-                                    <div id="comments-list-${eid}">Loading discussion...</div>
-                                    <div id="comment-form-host-${eid}"></div>
-                                </div>
-                            </div>
-
-                        </div>
-                    </article>`;
+                html += eventCard(r);
             }
             html += '</div>';
         }
@@ -120,6 +140,12 @@
                 loadRsvp(r.event_id);
             }
         }
+        // Map pins link here as events.html#event-card-ID: scroll to and open that event.
+        const target = window.location.hash && document.querySelector(window.location.hash);
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.classList.add('focused-event');
+        }
     }
 
     // FR-9: Fetch and render RSVP state
@@ -130,7 +156,8 @@
 
         try {
             // Backend returns { rows: [{ user_id, user_email, status, joined_time }] }
-            const res = await fetch(`api/user/rsvp?event_id=${eventId}`);
+            // { rows: [{status, display_name, is_me}], my_status } — no emails for non-hosts.
+            const res = await fetch(`api/events/participants?event_id=${eventId}`);
             const data = await res.json();
             const rows = data.rows || [];
             const user = await Auth.getMe();
@@ -139,12 +166,13 @@
             statsEl.textContent = `${going} going · ${maybe} maybe`;
 
             if (user) {
-                const mine = rows.find(r => Number(r.user_id) === Number(user.userId));
-                const cur = mine ? String(mine.status).toUpperCase() : '';
+                const cur = data.my_status ? String(data.my_status).toUpperCase() : '';
                 actionsEl.innerHTML = `
-                    <button class="rsvp-btn ${cur === 'GOING' ? 'active-going' : ''}" onclick="submitRsvp(${eventId}, 'GOING')">Going</button>
-                    <button class="rsvp-btn ${cur === 'MAYBE' ? 'active-maybe' : ''}" onclick="submitRsvp(${eventId}, 'MAYBE')">Maybe</button>
-                    ${cur ? `<button class="rsvp-btn" onclick="submitRsvp(${eventId}, 'NONE')" style="color:var(--text-faint);">Leave</button>` : ''}
+                    <button class="rsvp-btn ${cur === 'GOING' ? 'active-going' : ''}" data-testid="rsvp-going-${eventId}" onclick="submitRsvp(${eventId}, 'GOING')">Going</button>
+                    <button class="rsvp-btn ${cur === 'MAYBE' ? 'active-maybe' : ''}" data-testid="rsvp-maybe-${eventId}" onclick="submitRsvp(${eventId}, 'MAYBE')">Maybe</button>
+                    <button class="rsvp-btn ${cur === 'DECLINED' ? 'active-maybe' : ''}" data-testid="rsvp-declined-${eventId}" onclick="submitRsvp(${eventId}, 'DECLINED')">Not going</button>
+                    ${cur ? `<button class="rsvp-btn" data-testid="rsvp-leave-${eventId}" onclick="submitRsvp(${eventId}, 'NONE')" style="color:var(--text-faint);">Leave</button>` : ''}
+                    <span class="meta" data-testid="rsvp-mine-${eventId}">${cur ? 'You: ' + esc(cur) : ''}</span>
                 `;
             } else {
                 actionsEl.innerHTML = `<span style="font-size:.8rem;color:var(--text-faint);"><a href="login.html">Sign in</a> to RSVP</span>`;
@@ -156,7 +184,7 @@
 
     async function submitRsvp(eventId, status) {
         try {
-            const res = await fetch('api/user/rsvp', {
+            const res = await fetch('api/events/rsvp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ event_id: eventId, status: status })
@@ -191,11 +219,11 @@
         if (!listEl) return;
 
         try {
-            const res = await fetch(`api/user/comments?event_id=${eventId}`);
+            const res = await fetch(`api/events/comments?event_id=${eventId}`);
             const data = await res.json();
             // Backend returns { rows: [{ comment_id, user_id, user_email, body, created_time }] }
             const comments = (data.rows || []).map(c => ({
-                commentId: c.comment_id, userId: Number(c.user_id), userEmail: c.user_email,
+                commentId: c.comment_id, userId: Number(c.user_id), userEmail: c.author || c.user_email,
                 body: c.body, createdTime: c.created_time
             }));
             const user = await Auth.getMe();
@@ -209,7 +237,7 @@
                 listEl.innerHTML = '<p style="font-size:.85rem;color:var(--text-muted);margin:0 0 .5rem 0;">No comments yet. Start the discussion!</p>';
             } else {
                 listEl.innerHTML = comments.map(c => `
-                    <div class="comment-card" id="comment-${c.commentId}">
+                    <div class="comment-card" id="comment-${c.commentId}" data-testid="comment">
                         <div class="comment-meta">
                             <span class="comment-author">${esc(c.userEmail)}</span>
                             <span>
@@ -226,8 +254,8 @@
                 if (user) {
                     formHost.innerHTML = `
                         <form class="comment-form" onsubmit="postComment(event, ${eventId})">
-                            <input type="text" id="comment-input-${eventId}" placeholder="Add a comment to this event..." required autocomplete="off">
-                            <button type="submit" class="btn btn-primary" style="padding:.45rem .8rem;font-size:.84rem;">Post</button>
+                            <input type="text" id="comment-input-${eventId}" data-testid="comment-input-${eventId}" placeholder="Add a comment to this event..." required autocomplete="off" maxlength="2000">
+                            <button type="submit" class="btn btn-primary" data-testid="comment-post-${eventId}" style="padding:.45rem .8rem;font-size:.84rem;">Post</button>
                         </form>
                     `;
                 } else {
@@ -251,7 +279,7 @@
         if (!body) return;
 
         try {
-            const res = await fetch('api/user/comments', {
+            const res = await fetch('api/events/comments', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ event_id: eventId, body: body })
@@ -271,7 +299,7 @@
     async function deleteComment(eventId, commentId) {
         if (!confirm('Delete this comment?')) return;
         try {
-            const res = await fetch(`api/user/comments?comment_id=${commentId}`, {
+            const res = await fetch(`api/events/comments?comment_id=${commentId}`, {
                 method: 'DELETE'
             });
             const data = await res.json();
@@ -285,7 +313,7 @@
         }
     }
 
-    window.addEventListener('DOMContentLoaded', loadEvents);
+    window.addEventListener('DOMContentLoaded', async () => { await loadInvites(); loadEvents(); });
 </script>
 </body>
 </html>

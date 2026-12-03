@@ -58,16 +58,14 @@
         <div class="controls">
             <div class="field">
                 <label for="elig-billing">Billing address</label>
-                <input id="elig-billing" type="text" placeholder="123 Main St, San Jose, CA">
+                <input id="elig-billing" data-testid="elig-billing" type="text" placeholder="123 Main St, San Jose, CA">
             </div>
             <div class="field">
                 <label for="elig-payment">Payment method (test stub)</label>
-                <input id="elig-payment" type="text" placeholder="e.g. VISA-TEST-4242">
+                <input id="elig-payment" data-testid="elig-payment" type="text" placeholder="e.g. VISA-4242">
             </div>
-            <label style="font-size:.88rem;display:flex;gap:.4rem;align-items:center;">
-                <input id="elig-2fa" type="checkbox" checked> Enable two-factor sign-in
-            </label>
-            <button class="btn btn-primary" type="button" onclick="saveEligibility()">Save &amp; reserve</button>
+            <p class="form-note">Two-factor sign-in is turned on when you verify your phone in <a href="profile.html#upgrade">your profile</a>.</p>
+            <button class="btn btn-primary" type="button" data-testid="elig-save" onclick="saveEligibility()">Save &amp; reserve</button>
         </div>
         <p id="elig-msg" class="err-state" style="display:none;margin-top:.8rem;"></p>
     </section>
@@ -95,6 +93,7 @@
         if (data.error || !data.rows) { sel.innerHTML = '<option>Could not load spaces</option>'; return; }
         // FR-5 isn't ordered by id; sort for a sensible dropdown.
         const rows = data.rows.slice().sort((a, b) => Number(a.space_id) - Number(b.space_id));
+        window.spaceRows = rows;
         sel.innerHTML = rows.map(r =>
             `<option value="${esc(r.space_id)}">#${esc(r.space_id)} — ${esc(r.space_name)} (${esc(r.facility_name)})</option>`
         ).join('');
@@ -109,23 +108,32 @@
         const host = document.getElementById('schedule');
         host.innerHTML = '<p class="result-meta">Loading...</p>';
         const data = await fetchFr(3, { space_id: spaceId });
+        // Only reservation users and admins get booking controls; OPEN_PLAY spaces are walk-up only.
+        const me = await Auth.getMe();
+        const role = me && me.roleName;
+        const space = (window.spaceRows || []).find(s => String(s.space_id) === String(spaceId));
+        const openPlay = space && space.access_mode === 'OPEN_PLAY';
+        const canBook = !openPlay && (role === 'RESERVATION_USER' || role === 'ADMIN' || !me);
 
         if (data.error) { host.innerHTML = '<div class="card card-pad"><p class="err-state">' + esc(data.error) + '</p></div>'; return; }
 
-        let inner = '<p class="result-meta">' + data.rowCount + ' time slot(s) for space #' + esc(spaceId) + '</p>';
+        let inner = '<p class="result-meta">Upcoming time slots for space #' + esc(spaceId) + '</p>';
+        if (openPlay) inner += '<p class="form-note" data-testid="open-play-note">This is an open-play space: drop in when it is open. It cannot be reserved.</p>';
+        else if (me && !canBook) inner += '<p class="form-note" data-testid="upgrade-note">Reserving needs a reservation account. <a href="profile.html#upgrade">Upgrade in your profile</a>.</p>';
         if (!data.rows || data.rows.length === 0) {
             inner += '<p class="empty-state">No time slots scheduled for this space.</p>';
         } else {
             data.rows.forEach(r => {
                 const isPast = !(new Date(String(r.start_time).replace(' ', 'T')) > new Date());
-                const label = isPast ? 'PAST' : r.availability;
-                const canReserve = !isPast && String(r.availability).toUpperCase() === 'AVAILABLE';
+                if (isPast) return; // past slots are never offered
+                const label = r.availability;
+                const canReserve = canBook && String(r.availability).toUpperCase() === 'AVAILABLE';
                 inner += `
-                    <div class="slot-row">
+                    <div class="slot-row" data-testid="avail-slot" data-slot-id="${esc(r.slot_id)}">
                         <span class="slot-time">${formatDateTime(r.start_time)}
                             <small>until ${formatDateTime(r.end_time)}</small></span>
                         <span class="badge ${isPast ? 'slate' : statusClass(r.availability)}">${esc(label)}</span>
-                        ${canReserve ? `<button class="btn btn-primary btn-sm" type="button" data-reserve="${esc(r.slot_id)}">Reserve</button>` : ''}
+                        ${canReserve ? `<button class="btn btn-primary btn-sm" type="button" data-testid="reserve-${esc(r.slot_id)}" data-reserve="${esc(r.slot_id)}">Reserve</button>` : ''}
                     </div>`;
             });
         }
@@ -137,7 +145,7 @@
         const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slot_id: Number(slotId) })
+            body: JSON.stringify({ slot_id: Number(slotId), space_id: Number(document.getElementById('space').value) })
         });
         const data = await res.json();
         if (res.status === 401) {
@@ -198,7 +206,6 @@
             body: JSON.stringify({
                 billing_address: billing,
                 payment_method_stub: payment,
-                twofa_enabled: document.getElementById('elig-2fa').checked
             })
         });
         const data = await res.json();

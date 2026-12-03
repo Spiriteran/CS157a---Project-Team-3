@@ -123,6 +123,7 @@ const Auth = {
                     const link = document.createElement('a');
                     link.href = href;
                     link.textContent = label;
+                    link.dataset.testid = 'nav-' + href.replace('.html', '');
                     if (window.location.pathname.endsWith(href)) link.classList.add('active');
                     navLinks.appendChild(link);
                 });
@@ -135,10 +136,10 @@ const Auth = {
                 authHost.innerHTML = `
                     <div class="user-chip">
                         <span class="user-chip-name">&#128100; ${this.esc(user.email)}</span>
-                        <span class="badge slate">${this.esc(roleLabel)}</span>
+                        <span class="badge slate" data-testid="nav-role">${this.esc(roleLabel)}</span>
                     </div>
                     <a class="btn btn-ghost" href="profile.html">Profile</a>
-                    <button class="btn btn-ghost" onclick="Auth.logout()">Sign out</button>
+                    <button class="btn btn-ghost" data-testid="nav-signout" onclick="Auth.logout()">Sign out</button>
                 `;
             }
         } else {

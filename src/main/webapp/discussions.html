@@ -123,13 +123,13 @@
         container.innerHTML = '<p class="result-meta">Loading comments...</p>';
 
         try {
-            const response = await fetch('api/user/comments?event_id=' + encodeURIComponent(eventId));
+            const response = await fetch('api/events/comments?event_id=' + encodeURIComponent(eventId));
             const data = await response.json();
             const user = await Auth.getMe();
             const currentUserId = user ? Number(user.userId) : null;
             // Backend returns { rows: [{ comment_id, user_id, user_email, body, created_time }] }
             const comments = (data.rows || []).map(c => ({
-                commentId: c.comment_id, userId: Number(c.user_id), userEmail: c.user_email,
+                commentId: c.comment_id, userId: Number(c.user_id), userEmail: c.author || c.user_email,
                 body: c.body, createdTime: c.created_time
             }));
 
@@ -178,7 +178,7 @@
         const input = document.getElementById('disc-input-' + eventId);
         const body = input ? input.value.trim() : '';
         if (!body) return;
-        const res = await fetch('api/user/comments', {
+        const res = await fetch('api/events/comments', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ event_id: Number(eventId), body: body })
@@ -193,7 +193,7 @@
 
     async function deleteComment(eventId, commentId) {
         if (!confirm('Delete this comment?')) return;
-        const res = await fetch('api/user/comments?comment_id=' + commentId, { method: 'DELETE' });
+        const res = await fetch('api/events/comments?comment_id=' + commentId, { method: 'DELETE' });
         const data = await res.json();
         if (res.ok) {
             await loadComments(eventId);

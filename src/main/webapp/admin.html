@@ -8,8 +8,10 @@
 <header class="site-header"><div class="inner"><a class="brand" href="home.html"><span class="mark">&#127795;</span><span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span></a><nav class="nav-links"><a href="home.html">Home</a><a href="explore.html">Explore</a><a href="events.html">Events</a><a href="discussions.html">Discussions</a></nav><div class="nav-spacer"></div><div class="nav-auth"></div></div></header>
 <main class="page">
     <div class="page-head"><h1>Administration</h1><p>Manage facilities, spaces, availability, reservations, events, and comments.</p></div>
-    <section class="card card-pad" style="margin-bottom:1rem;"><h2>Create facility</h2><form class="controls" onsubmit="createFacility(event)"><input name="cityId" placeholder="city id" required><input name="name" placeholder="facility name" required><input name="address" placeholder="address"><button class="btn btn-primary">Create facility</button></form><h2 style="margin-top:1rem">Create space</h2><form class="controls" onsubmit="createSpace(event)"><input name="facilityId" placeholder="facility id" required><input name="name" placeholder="space name" required><input name="spaceType" placeholder="space type" required><select name="accessMode"><option>OPEN_PLAY</option><option>PAY_TO_PLAY</option><option>RESERVATION_ONLY</option></select><input name="price" type="number" min="0" step="0.01" value="0"><button class="btn btn-primary">Create space</button></form></section>
-    <section id="admin" class="card card-pad"><p class="result-meta">Loading…</p></section>
+    <section class="card card-pad" style="margin-bottom:1rem;"><h2>Create facility</h2><form class="controls" onsubmit="createFacility(event)"><input name="city_id" placeholder="city id" required inputmode="numeric" data-testid="fac-city"><input name="name" placeholder="facility name" required data-testid="fac-name"><input name="address" placeholder="address" data-testid="fac-address"><input name="latitude" placeholder="latitude (e.g. 37.3382)" data-testid="fac-lat"><input name="longitude" placeholder="longitude (e.g. -121.8863)" data-testid="fac-lng"><button class="btn btn-primary" data-testid="fac-create">Create facility</button></form><h2 style="margin-top:1rem">Create space</h2><form class="controls" onsubmit="createSpace(event)"><input name="facilityId" placeholder="facility id" required data-testid="space-facility"><input name="name" placeholder="space name" required data-testid="space-name"><input name="spaceType" placeholder="space type" required data-testid="space-type"><select name="accessMode" data-testid="space-access"><option>OPEN_PLAY</option><option>PAY_TO_PLAY</option><option>RESERVATION_ONLY</option></select><input name="price" type="number" min="0" step="0.01" value="0"><button class="btn btn-primary" data-testid="space-create">Create space</button></form>
+        <h2 style="margin-top:1rem">Add time slot</h2><form class="controls" onsubmit="createSlot(event)"><input name="space_id" placeholder="space id" required inputmode="numeric" data-testid="slot-space"><input name="start_time" type="datetime-local" required data-testid="slot-start"><input name="end_time" type="datetime-local" required data-testid="slot-end"><select name="status" data-testid="slot-status"><option>AVAILABLE</option><option>OPEN_PLAY</option><option>CLOSED</option></select><button class="btn btn-primary" data-testid="slot-create">Add slot</button></form></section>
+    <section class="card card-pad" style="margin-bottom:1rem;"><h2>Users and roles</h2><div id="users" data-testid="admin-users"><p class="result-meta">Loading…</p></div></section>
+    <section id="admin" class="card card-pad" data-testid="admin-console"><p class="result-meta">Loading…</p></section>
 </main>
 <footer class="site-footer"><div class="inner"><p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator · Team 3, CS157A</p></div></footer>
 <script src="js/fr-api.js"></script><script src="js/auth.js"></script><script>
@@ -26,7 +28,45 @@ async function adminPost(action, values) {
     if (data.ok) loadAdmin();
 }
 function formValues(form) { return Object.fromEntries(new FormData(form).entries()); }
-function createFacility(event) { event.preventDefault(); adminPost('create_facility', formValues(event.target)); event.target.reset(); }
+// /api/admin/* endpoints take snake_case JSON and answer {ok} or {error}.
+async function adminApi(path, body) {
+    const response = await fetch('api/admin/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
+    const data = await response.json().catch(() => ({}));
+    alert(response.ok ? 'Saved.' : (data.error || 'Request failed.'));
+    return response.ok;
+}
+function numberOrNull(v) { return v === '' || v === undefined ? null : Number(v); }
+async function createFacility(event) {
+    event.preventDefault();
+    const v = formValues(event.target);
+    const lat = numberOrNull(v.latitude), lng = numberOrNull(v.longitude);
+    if ((lat !== null && !(lat >= -90 && lat <= 90)) || (lng !== null && !(lng >= -180 && lng <= 180))) { alert('Latitude must be -90..90 and longitude -180..180.'); return; }
+    if (await adminApi('facilities', { city_id: Number(v.city_id), name: v.name.trim(), address: v.address.trim(), latitude: lat, longitude: lng })) { event.target.reset(); loadAdmin(); }
+}
+async function createSlot(event) {
+    event.preventDefault();
+    const v = formValues(event.target);
+    if (await adminApi('slots', { space_id: Number(v.space_id), start_time: v.start_time, end_time: v.end_time, status: v.status })) { event.target.reset(); loadAdmin(); }
+}
+const ROLES = [[1, 'GENERAL_USER'], [2, 'RESERVATION_USER'], [3, 'ADMIN']];
+async function loadUsers() {
+    const host = document.getElementById('users');
+    const response = await fetch('api/admin/users', { credentials: 'same-origin' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) { host.replaceChildren(el('p', { className: 'err-state', textContent: data.error || 'Administrator access is required.' })); return; }
+    host.replaceChildren(...data.rows.map(u => {
+        const select = el('select', { 'aria-label': 'Role for ' + u.email });
+        select.dataset.testid = 'role-select-' + u.user_id;
+        ROLES.forEach(([id, name]) => select.append(el('option', { value: String(id), textContent: name, selected: name === u.role_name })));
+        const save = el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Save role' });
+        save.dataset.testid = 'role-save-' + u.user_id;
+        save.addEventListener('click', async () => { if (await adminApi('users/role', { user_id: u.user_id, role_id: Number(select.value) })) loadUsers(); });
+        const meta = [u.role_name, u.email_verified ? 'email verified' : 'email unverified', u.twofa_enabled ? '2FA on' : '2FA off'].join(' · ');
+        const r = row(u.email, meta, el('div', { className: 'reservation-actions' }, select, save));
+        r.dataset.testid = 'admin-user';
+        return r;
+    }));
+}
 function createSpace(event) { event.preventDefault(); adminPost('create_space', formValues(event.target)); event.target.reset(); }
 function button(label, action, data) {
     const node = el('button', { type: 'button', className: 'btn btn-ghost', textContent: label });
@@ -74,5 +114,5 @@ document.getElementById('admin').addEventListener('click', event => {
     const target = event.target.closest('button[data-action]');
     if (target) ACTIONS[target.dataset.action](target.dataset);
 });
-window.addEventListener('DOMContentLoaded', loadAdmin);
+window.addEventListener('DOMContentLoaded', () => { loadAdmin(); loadUsers(); });
 </script></body></html>
