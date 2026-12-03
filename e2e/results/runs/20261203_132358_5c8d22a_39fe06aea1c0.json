@@ -1,0 +1,43 @@
+{
+  "generated": "2026-12-03T13:24:12",
+  "build": {
+    "git_revision": "5c8d22a",
+    "git_dirty": true,
+    "war": "target/spaces-navigator.war",
+    "war_sha256": "39fe06aea1c010fc902ab68dc7121f7b39f4d694e04075afd8832af46eaf9a38",
+    "readonly_base_url": "http://localhost:8080/spaces-navigator/",
+    "isolated_db": null,
+    "isolated_user": null,
+    "dev_db_opt_in": false,
+    "effective_db": null,
+    "selection": "",
+    "args": [
+      "test_readonly.py::test_map_pins_link_to_spaces"
+    ],
+    "keyword": "",
+    "browser": {
+      "headless": true,
+      "slow_mo_ms": 0,
+      "channel": "chrome",
+      "screenshots": null,
+      "trace": false
+    }
+  },
+  "results": [
+    {
+      "test": "test_readonly.py::test_map_pins_link_to_spaces",
+      "frs": [
+        "FR06"
+      ],
+      "subs": [
+        "FR06-a"
+      ],
+      "kinds": [
+        "readonly"
+      ],
+      "status": "FAIL",
+      "case": "Map shows San Jose pins whose popups link to a space page.",
+      "detail": "lement is visible, enabled and stable\nE                  - scrolling into view if needed\nE                  - done scrolling\nE                  - <span data-facility=\"10\" data-testid=\"map-pin\" class=\"facility-marker\" aria-label=\"Vasona Park, 1 space\">\u2026</span> from <div tabindex=\"0\" role=\"button\" class=\"leaflet-marker-icon facility-marker-wrap leaflet-zoom-animated leaflet-interactive\">\u2026</div> subtree intercepts pointer events\nE                - retrying click action\nE                  - waiting 500ms\n\n/opt/anaconda3/lib/python3.12/site-packages/playwright/_impl/_connection.py:563: TimeoutError"
+    }
+  ]
+}

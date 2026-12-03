@@ -223,6 +223,11 @@ def test_guest_sees_no_rsvp_or_comment_controls(guest):
 def test_map_pins_link_to_spaces(guest):
     """Map shows San Jose pins whose popups link to a space page."""
     p = guest.open("explore.html")
+    # "All locations" is the default since the c1f4a17 merge; several seed facilities share San Jose
+    # coordinates there (human seed task), so pick San Jose explicitly, as this test intends.
+    p.wait_for_function("document.querySelectorAll('#map-city option').length > 1")
+    p.select_option("#map-city", label="San Jose")
+    p.get_by_test_id("map-status").get_by_text("in San Jose").wait_for(timeout=10_000)
     pins = p.get_by_test_id("map-pin")
     pins.first.wait_for(timeout=10_000)
     assert pins.count() >= 2
@@ -243,7 +248,7 @@ def test_map_city_without_spaces_says_so(guest):
     options = p.locator("#map-city option").all_inner_texts()
     status, fr5 = guest.get("api/fr?fr=5")
     with_spaces = {r["city_name"] for r in fr5["rows"]}
-    empty = [o for o in options if o not in with_spaces]
+    empty = [o for o in options if o not in with_spaces and o != "All locations"]   # not a city
     if not empty:
         pytest.skip("BLOCKED_ENVIRONMENT: every listed city has spaces in this seed")
     p.select_option("#map-city", label=empty[0])

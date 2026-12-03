@@ -162,12 +162,16 @@ public class FunctionalRequirementServlet extends HttpServlet {
                     params = new Object[]{};
                     break;
                 case 6: {
-                    String mapCity = defaultStr(req.getParameter("city"), "San Jose");
+                    String mapCity = req.getParameter("city");
+                    boolean allCities = mapCity == null || mapCity.trim().isEmpty()
+                            || "all".equalsIgnoreCase(mapCity.trim())
+                            || "all cities".equalsIgnoreCase(mapCity.trim());
                     sql = SQL_FR6_BASE
-                            + " AND c.name = ?"
-                            + " ORDER BY f.name, s.name";
+                            + (allCities ? "" : " AND c.name = ?")
+                            + " ORDER BY c.name, f.name, s.name";
                     title = "FR-6: Explore map facilities";
-                    params = new Object[]{mapCity};
+                    params = allCities ? new Object[]{}
+                            : new Object[]{mapCity.trim()};
                     break;
                 }
                 default:

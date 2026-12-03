@@ -47,3 +47,42 @@
 6. Also fix the search-table overflow seen in the screenshot of 2026-12-03, after the merge, because both versions share that markup.
 
 **Who resolves:** Rishil, or Bradley with Rishil's review. Suggested commit message for the merge resolution: "Merge Rishil's map rework (c1f4a17), keeping test hooks, event links and favorites route".
+
+## Resolution prepared 2026-12-03 (staged, not committed: awaiting team approval of the merge approach)
+
+`git merge --no-ff --no-commit c1f4a17` on top of `5c8d22a`. Rishil's commit stays a parent of the merge, so his authorship is kept.
+
+**Taken from `c1f4a17` (Rishil Patel):**
+* the FR-6 servlet change as written (optional city, "all", sort by city, facility, space);
+* the "All locations" view as default;
+* facility markers with space counts;
+* fit-to-markers framing;
+* availability shown in popups;
+* the space directory under the map;
+* his CSS block.
+
+**Kept from `bradley-dev`:**
+* the city dropdown with every seeded city (test hook `map-city`) and the empty-city message;
+* `map-pin` / `map-status` hooks;
+* popup links to spaces and to public events (now `events#event-card-N`, the JSP page);
+* favorites through `/api/user/favorites`;
+* no Show SQL, no `/api/community`.
+
+**Fixes made in the resolution:**
+* Count markers are centered (flex, 34 px icon, anchor at center) and readable (bold white on red).
+* Popup spacing: one row per space, with a separator and the availability pill on the same line.
+* Availability now matches the booking page:
+  * it comes from `/api/spaces/search`, which counts open slots with `BookingServlet.querySlots` (B-04): future, AVAILABLE, no confirmed reservation, no live hold, active space and facility;
+  * walk-in spaces say "Walk-in only";
+  * this replaces per-popup FR-3 counts that included past and held slots.
+* Search table: scrolls inside its card (no page overflow at 1366 px or 375 px); grid columns may shrink.
+* Legend: "Facility · number of spaces there"; the misleading "Live" badge was removed.
+
+**FR-6 statement provenance:** `SQL_FR6_BASE` is unchanged. Rishil's edit changes only the clause appended at run time. He should confirm it in the ledger at merge.
+
+**Human SQL tasks found:**
+
+* **SD-11 (seed coordinates).** The latitude and longitude of facilities 3–8 and 10 place them inside San Jose, although their cities are Santa Clara, Sunnyvale, Mountain View, Palo Alto, Cupertino, Milpitas and Los Gatos. On "All locations" they overlap, so a person must zoom in to click them.
+  * A team member writes the corrected seed values (`schema.sql`/`workbench_setup.sql` FACILITY insert) and, for the dev DB, an update per facility (same contract as N-08a, or a coordinates-only update: inputs latitude DECIMAL(9,6), longitude DECIMAL(9,6), facility_id INT → 1 row).
+  * Not applied: no agent-written SQL, and the demo DB is not changed.
+* **Inactive cities and booking mode on the map:** these wait for B-04 rev 2, R-03 rev 2 and PAY-02 (`PAY00_SPEC.md`). No new statement is needed beyond those contracts.
