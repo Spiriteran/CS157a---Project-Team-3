@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.function.Function;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -84,38 +85,53 @@ public class AccountServlet extends HttpServlet {
             send(resp, 400, err("Request body must be JSON."));
             return;
         }
+        Reply r = act(req, user, path, k -> UserServlet.getStr(body, k));
+        send(resp, r.status, r.payload);
+    }
+
+    /**
+     * One account action for a signed-in user: /upgrade/start, /upgrade/verify, /billing, /phone/start,
+     * /phone/verify. Shared by this JSON route and the server-rendered profile page (ProfilePageServlet);
+     * {@code in} reads a field from the JSON body or from the form. Nothing is thrown.
+     */
+    static Reply act(HttpServletRequest req, User user, String path, Function<String, String> in) {
         try {
             switch (path) {
-                case "/upgrade/start": start(req, resp, user, body); break;
-                case "/upgrade/verify": verify(req, resp, user, body); break;
-                case "/billing": billing(resp, user, body); break;
-                case "/phone/start": phoneStart(req, resp, user, body); break;
-                case "/phone/verify": phoneVerify(req, resp, user, body); break;
-                default: send(resp, 404, err("Unknown endpoint: " + path));
+                case "/upgrade/start": return start(req, user, in);
+                case "/upgrade/verify": return verify(req, user, in);
+                case "/billing": return billing(user, in);
+                case "/phone/start": return phoneStart(req, user, in);
+                case "/phone/verify": return phoneVerify(req, user, in);
+                default: return new Reply(404, err("Unknown endpoint: " + path));
             }
         } catch (SQLException e) {
             e.printStackTrace();
-            send(resp, 500, err("The account change could not be saved."));
+            return new Reply(500, err("The account change could not be saved."));
         }
     }
 
-    private void start(HttpServletRequest req, HttpServletResponse resp, User user, JsonObject body) throws IOException {
+    static final class Reply {
+        final int status;
+        final Map<String, Object> payload;
+        Reply(int status, Map<String, Object> payload) { this.status = status; this.payload = payload; }
+        boolean ok() { return status < 400; }
+        String message() { Object m = payload.get(ok() ? "message" : "error"); return m == null ? "" : String.valueOf(m); }
+    }
+
+    private static Reply start(HttpServletRequest req, User user, Function<String, String> in) {
         if (!Authz.GENERAL.equals(user.getRoleName())) {
-            send(resp, 409, err("Only general accounts can be upgraded. Your account is " + user.getRoleName() + "."));
-            return;
+            return new Reply(409, err("Only general accounts can be upgraded. Your account is " + user.getRoleName() + "."));
         }
-        if (!user.isEmailVerified()) { send(resp, 403, err("Verify your email first.")); return; }
-        String phone = UserServlet.getStr(body, "phone");
-        if (!isUsPhone(phone)) { send(resp, 400, err("Enter a U.S. phone number such as 408-555-0123.")); return; }
+        if (!user.isEmailVerified()) return new Reply(403, err("Verify your email first."));
+        String phone = in.apply("phone");
+        if (!isUsPhone(phone)) return new Reply(400, err("Enter a U.S. phone number such as 408-555-0123."));
         if (user.getPhoneNum() == null || user.getPhoneNum().trim().isEmpty()) {
             // Saving a new phone number needs an UPDATE that does not exist yet (human SQL handoff H-4).
-            send(resp, 409, err("No phone number is on file for this account. Add a phone number when you register; "
+            return new Reply(409, err("No phone number is on file for this account. Add a phone number when you register; "
                     + "changing it later is not available yet."));
-            return;
         }
         if (!digits(phone).equals(digits(user.getPhoneNum()))) {
-            send(resp, 400, err("That phone number does not match the one on file."));
-            return;
+            return new Reply(400, err("That phone number does not match the one on file."));
         }
         HttpSession session = req.getSession(true);
         String code = AuthServlet.newCode();
@@ -128,33 +144,28 @@ public class AccountServlet extends HttpServlet {
         out.put("code", code);
         out.put("message", "A demo 2FA code was sent to your phone ending in "
                 + digits(user.getPhoneNum()).substring(Math.max(0, digits(user.getPhoneNum()).length() - 4)) + ".");
-        send(resp, 200, out);
+        return new Reply(200, out);
     }
 
-    private void verify(HttpServletRequest req, HttpServletResponse resp, User user, JsonObject body)
-            throws IOException, SQLException {
+    private static Reply verify(HttpServletRequest req, User user, Function<String, String> in) throws SQLException {
         HttpSession session = req.getSession(false);
         Object pendingUser = session == null ? null : session.getAttribute("upgradeUserId");
         if (pendingUser == null || (Integer) pendingUser != user.getUserId()) {
-            send(resp, 400, err("Start the upgrade first."));
-            return;
+            return new Reply(400, err("Start the upgrade first."));
         }
         int attempts = (Integer) session.getAttribute("upgradeAttempts") + 1;
         session.setAttribute("upgradeAttempts", attempts);
         long issued = (Long) session.getAttribute("upgradeIssuedAt");
         if (attempts > MAX_ATTEMPTS || System.currentTimeMillis() - issued > CODE_TTL_MS) {
             clearUpgrade(session);
-            send(resp, 400, err("That code expired. Start again."));
-            return;
+            return new Reply(400, err("That code expired. Start again."));
         }
-        if (!String.valueOf(session.getAttribute("upgradeCode")).equals(UserServlet.getStr(body, "code"))) {
-            send(resp, 400, err("That 2FA code is not valid."));
-            return;
+        if (!String.valueOf(session.getAttribute("upgradeCode")).equals(in.apply("code"))) {
+            return new Reply(400, err("That 2FA code is not valid."));
         }
         if (!Authz.GENERAL.equals(user.getRoleName())) {
             clearUpgrade(session);
-            send(resp, 409, err("This account is not a general account."));
-            return;
+            return new Reply(409, err("This account is not a general account."));
         }
 
         try (Connection conn = DatabaseUtil.getConnection()) {
@@ -189,8 +200,7 @@ public class AccountServlet extends HttpServlet {
                 ps.setInt(2, user.getUserId());
                 ps.executeUpdate();
             }
-            send(resp, 500, err("The reservation role could not be assigned. Ask an administrator."));
-            return;
+            return new Reply(500, err("The reservation role could not be assigned. Ask an administrator."));
         }
         clearUpgrade(session);
         AuthServlet.establishSession(req, updated);
@@ -198,16 +208,15 @@ public class AccountServlet extends HttpServlet {
         out.put("ok", true);
         out.put("message", "You are now a reservation user. Two-factor sign-in is on.");
         out.put("user", AuthServlet.sanitizeUser(updated));
-        send(resp, 200, out);
+        return new Reply(200, out);
     }
 
     /** FR-11: change the phone number. A simulated code is "sent" to the NEW number; it must be entered to save. */
-    private void phoneStart(HttpServletRequest req, HttpServletResponse resp, User user, JsonObject body) throws IOException {
-        String phone = UserServlet.getStr(body, "phone");
-        if (!isUsPhone(phone)) { send(resp, 400, err("Enter a U.S. phone number such as 408-555-0123.")); return; }
+    private static Reply phoneStart(HttpServletRequest req, User user, Function<String, String> in) {
+        String phone = in.apply("phone");
+        if (!isUsPhone(phone)) return new Reply(400, err("Enter a U.S. phone number such as 408-555-0123."));
         if (user.getPhoneNum() != null && digits(phone).equals(digits(user.getPhoneNum()))) {
-            send(resp, 409, err("That is already the phone number on file."));
-            return;
+            return new Reply(409, err("That is already the phone number on file."));
         }
         HttpSession session = req.getSession(true);
         String code = AuthServlet.newCode();
@@ -221,28 +230,24 @@ public class AccountServlet extends HttpServlet {
         out.put("code", code);
         out.put("message", "A demo code was sent to the new number ending in "
                 + digits(phone).substring(Math.max(0, digits(phone).length() - 4)) + ".");
-        send(resp, 200, out);
+        return new Reply(200, out);
     }
 
-    private void phoneVerify(HttpServletRequest req, HttpServletResponse resp, User user, JsonObject body)
-            throws IOException, SQLException {
+    private static Reply phoneVerify(HttpServletRequest req, User user, Function<String, String> in) throws SQLException {
         HttpSession session = req.getSession(false);
         Object pending = session == null ? null : session.getAttribute("phoneUserId");
         if (pending == null || (Integer) pending != user.getUserId()) {
-            send(resp, 400, err("Ask for a code for the new number first."));
-            return;
+            return new Reply(400, err("Ask for a code for the new number first."));
         }
         int attempts = (Integer) session.getAttribute("phoneAttempts") + 1;
         session.setAttribute("phoneAttempts", attempts);
         long issued = (Long) session.getAttribute("phoneIssuedAt");
         if (attempts > MAX_ATTEMPTS || System.currentTimeMillis() - issued > CODE_TTL_MS) {
             clearPhone(session);
-            send(resp, 400, err("That code expired. Start again."));
-            return;
+            return new Reply(400, err("That code expired. Start again."));
         }
-        if (!String.valueOf(session.getAttribute("phoneCode")).equals(UserServlet.getStr(body, "code"))) {
-            send(resp, 400, err("That code is not valid."));
-            return;
+        if (!String.valueOf(session.getAttribute("phoneCode")).equals(in.apply("code"))) {
+            return new Reply(400, err("That code is not valid."));
         }
         String phone = String.valueOf(session.getAttribute("phoneNew"));
         try (Connection conn = DatabaseUtil.getConnection()) {
@@ -256,8 +261,7 @@ public class AccountServlet extends HttpServlet {
                 }
                 if (n == 0) {
                     conn.rollback();
-                    send(resp, 404, err("Account not found."));
-                    return;
+                    return new Reply(404, err("Account not found."));
                 }
                 AdminServlet.logAction(conn, user.getUserId(), "PHONE_CHANGE", "user_id=" + user.getUserId());
                 conn.commit();
@@ -271,18 +275,18 @@ public class AccountServlet extends HttpServlet {
         out.put("ok", true);
         out.put("message", "Phone number updated.");
         out.put("phone", phone);
-        send(resp, 200, out);
+        return new Reply(200, out);
     }
 
     private static void clearPhone(HttpSession session) {
         for (String k : new String[]{"phoneUserId", "phoneNew", "phoneCode", "phoneIssuedAt", "phoneAttempts"}) session.removeAttribute(k);
     }
 
-    private void billing(HttpServletResponse resp, User user, JsonObject body) throws IOException, SQLException {
-        String billingAddress = UserServlet.getStr(body, "billing_address");
-        String payment = UserServlet.getStr(body, "payment_method_stub");
+    private static Reply billing(User user, Function<String, String> in) throws SQLException {
+        String billingAddress = in.apply("billing_address");
+        String payment = in.apply("payment_method_stub");
         String problem = billingProblem(billingAddress, payment);
-        if (problem != null) { send(resp, 400, err(problem)); return; }
+        if (problem != null) return new Reply(400, err(problem));
         try (Connection conn = DatabaseUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(ReservationServlet.UPDATE_ELIGIBILITY_SQL)) {
             ps.setBoolean(1, user.isTwofaEnabled());   // never changed here
@@ -296,7 +300,7 @@ public class AccountServlet extends HttpServlet {
         out.put("ok", true);
         out.put("message", "Billing and payment placeholder saved.");
         out.put("user", AuthServlet.sanitizeUser(updated));
-        send(resp, 200, out);
+        return new Reply(200, out);
     }
 
     private static void clearUpgrade(HttpSession s) {
@@ -306,7 +310,7 @@ public class AccountServlet extends HttpServlet {
         s.removeAttribute("upgradeAttempts");
     }
 
-    private Map<String, Object> err(String m) {
+    private static Map<String, Object> err(String m) {
         Map<String, Object> o = new LinkedHashMap<>();
         o.put("ok", false);
         o.put("error", m);

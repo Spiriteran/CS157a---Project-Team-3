@@ -152,3 +152,30 @@ def test_reservations_page_offers_general_user_no_booking_and_server_refuses(new
     p.goto(r.headers["location"] if r.headers["location"].startswith("http") else c.base.split("/spaces-navigator/")[0] + r.headers["location"])
     assert _status(p) == "A reservation-user account is required."
     assert any(x["slot_id"] == slot for x in flows.open_slots(c, sid))
+
+
+@pytest.mark.FR12
+@pytest.mark.sub("FR12-a")
+def test_profile_is_server_rendered_and_refuses_forged_forms(new):
+    """profile.html is rendered by ProfilePageServlet: the account and saved preferences come with the page,
+    there is no fetch(), and a form post with a wrong CSRF token changes nothing."""
+    c = new()
+    flows.register(c)
+    c.login(c.email, flows.PASSWORD)
+    html = _html(c, "profile.html")
+    assert "fetch(" not in html and c.email in html
+    before = c.get("api/user/preferences")[1]
+    forged = c.context.request.post(c.base + "profile.html", form={
+        "action": "preferences", "default_city_id": "2", "default_sport": "Tennis", "map_radius": "33",
+        "notify_pref": "NONE", "calendar_view": "DAY", "csrfToken": "x"})
+    assert forged.status == 403
+    assert c.get("api/user/preferences")[1].get("map_radius") == before.get("map_radius")
+    p = c.open("profile.html")
+    p.get_by_test_id("pref-radius").fill("33")
+    p.select_option("[data-testid=pref-sport]", "Tennis")
+    p.get_by_test_id("save-btn").click()
+    p.wait_for_load_state("load")
+    assert p.get_by_test_id("pref-msg").inner_text() == "Preferences successfully saved!"
+    after = c.get("api/user/preferences")[1]
+    assert after["map_radius"] == 33 and after["default_sport"] == "Tennis"
+    assert p.locator("[data-testid=pref-sport]").input_value() == "Tennis"

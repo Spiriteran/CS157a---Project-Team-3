@@ -151,14 +151,18 @@ public class UserServlet extends HttpServlet {
 
     private void handleGetMe(Connection conn, int userId, HttpServletResponse resp)
             throws SQLException, IOException {
+        Map<String, Object> out = readProfile(conn, userId);
+        if (out == null) sendError(resp, 404, "User not found.");
+        else writeJson(resp, 200, out);
+    }
+
+    /** Account and preferences of one user (U-01), or null. Shared with ProfilePageServlet. */
+    static Map<String, Object> readProfile(Connection conn, int userId) throws SQLException {
         String sql = ProfileSql.READ_PROFILE;                                                           // U-01
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    sendError(resp, 404, "User not found.");
-                    return;
-                }
+                if (!rs.next()) return null;
                 Map<String, Object> out = new LinkedHashMap<>();
                 out.put("user_id", rs.getInt("user_id"));
                 out.put("email", rs.getString("email"));
@@ -174,7 +178,7 @@ public class UserServlet extends HttpServlet {
                 out.put("map_radius", rs.getObject("map_radius"));
                 out.put("notify_pref", rs.getString("notify_pref"));
                 out.put("calendar_view", rs.getString("calendar_view"));
-                writeJson(resp, 200, out);
+                return out;
             }
         }
     }
@@ -218,11 +222,18 @@ public class UserServlet extends HttpServlet {
 
     private void handleUpdatePreferences(Connection conn, int userId, HttpServletResponse resp, JsonObject rawBody)
             throws SQLException, IOException {
+        String problem = savePreferences(conn, userId, rawBody);
+        if (problem != null) sendError(resp, 400, problem);
+        else writeJson(resp, 200, Map.of("ok", true));
+    }
+
+    /** Validates and saves the preferences; returns null when saved, otherwise the message to show.
+     *  Shared with ProfilePageServlet. Statement text unchanged. */
+    static String savePreferences(Connection conn, int userId, JsonObject rawBody) throws SQLException {
         JsonObject body = normalizePreferences(rawBody);
         String problem = preferenceProblem(body);
         if (problem != null) {
-            sendError(resp, 400, problem);
-            return;
+            return problem;
         }
         String sql = "INSERT INTO PREFERENCE (user_id, default_city_id, default_sport, map_radius, notify_pref, calendar_view) "
                    + "VALUES (?, ?, ?, ?, ?, ?) "
@@ -243,9 +254,9 @@ public class UserServlet extends HttpServlet {
             ps.setString(5, getStr(body, "notify_pref") != null ? getStr(body, "notify_pref") : "EMAIL");
             ps.setString(6, getStr(body, "calendar_view") != null ? getStr(body, "calendar_view") : "MONTH");
             ps.executeUpdate();
-            writeJson(resp, 200, Map.of("ok", true));
+            return null;
         } catch (java.sql.SQLIntegrityConstraintViolationException e) {
-            sendError(resp, 400, "Choose a listed city.");   // foreign key on default_city_id
+            return "Choose a listed city.";   // foreign key on default_city_id
         }
     }
 
