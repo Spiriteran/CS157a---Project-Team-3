@@ -120,7 +120,10 @@ None of the following touches SQL:
 |---|---|
 | M0 | **Done.** JSTL 3.0 (Jakarta Tags) in `pom.xml`. Views under `WEB-INF/jsp`, so they are not reachable directly (404). Shared header `WEB-INF/jspf/header.jspf`. `PageSupport`: render, Post/Redirect/Get flash, per-session CSRF token, date format. No scriptlets |
 | M1 | **1 of 6 pages.** Discussions moved to `/discussions` (`DiscussionPageServlet` + `discussions.jsp`). It reuses `DiscussionServlet.summaries()/comments()` unchanged; their statements were not moved. `discussions.html` redirects there. Posting and deleting stay on the Events page until E-02..E-04 are rewritten (batch 2). Next: public events read view, then space details/availability. Explore waits for the `c1f4a17` reconciliation |
-| M2–M6 | not started. M2 (accounts) is unblocked except FR-11b phone (N-02) |
+| M1 (2026-12-03 evening) | **3 of 6 pages**: home (`/home`), public events (`/events`, with RSVP and comment forms) and discussions are server-rendered. Remaining: explore + map, space details, availability. The "1 of 6" row above is kept as the earlier state |
+| M2 | **favorites done** (`FavoritesPageServlet` + `favorites.jsp` at `/favorites.html`, CSRF remove form, PRG). Profile, login, register remain |
+| M5 | admin locations and admin log are server-rendered (`/admin/locations`, `/admin/log`); `admin.html` remains |
+| M3, M4, M6 | not started. Authoritative inventory: `REMEDIATION_R5.md` §8 |
 
 **Also done:**
 * R-12, R-13 (+UJ-32), U-05 and U-06 removed.
@@ -135,4 +138,4 @@ None of the following touches SQL:
 
 **`/api/health/db` retirement plan:** the harness's fail-closed identity check stays mandatory. Before the route goes, it moves to a non-public path that is enabled only by `EXPOSE_DB_IDENTITY=1`, and the harness is updated in the same change. The check is never dropped.
 
-**Still not compliant:** 14 JSON routes remain in use. No compliance is claimed.
+**Still not compliant:** 9 static pages still use `fetch`, and their JSON routes remain in use. No compliance is claimed.
