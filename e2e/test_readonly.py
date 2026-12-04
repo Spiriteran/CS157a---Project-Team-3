@@ -260,12 +260,13 @@ def test_map_city_without_spaces_says_so(guest):
 
 @pytest.mark.FR27
 @pytest.mark.sub("FR27-a")
-def test_images_endpoint_reports_pending_sql(guest):
-    """Image listing for a public event answers 501 BLOCKED_SQL until IMAGE statements exist (H-14)."""
+def test_images_endpoint_lists_public_and_hides_unknown(guest):
+    """Image listing for a public event answers 200 with a list; an unknown event is 404.
+    Historical expectation (until 2026-12-03, before N-03..N-13 were integrated): 501 BLOCKED_SQL."""
     status, fr4 = guest.get("api/fr?fr=4")
     eid = fr4["rows"][0]["event_id"]
     status, body = guest.get(f"api/images?event_id={eid}")
-    assert status == 501 and body["status"] == "BLOCKED_SQL"
+    assert status == 200 and isinstance(body["rows"], list) and isinstance(body["comments"], dict)
     status, body = guest.get("api/images?event_id=999999")
     assert status == 404
 

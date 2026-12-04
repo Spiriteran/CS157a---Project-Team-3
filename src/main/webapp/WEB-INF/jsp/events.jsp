@@ -72,6 +72,25 @@
 </footer>
 
 <script>
+    // FR-27: images go to the JSON image servlet (multipart); the page then reloads its server-rendered cards.
+    async function uploadImage(form) {
+        const btn = form.querySelector('button'); btn.disabled = true;
+        try {
+            const res = await fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form) });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { alert(data.error || 'The image could not be uploaded.'); return false; }
+            location.reload();
+        } catch (e) { alert('The image could not be uploaded.'); }
+        finally { btn.disabled = false; }
+        return false;
+    }
+    async function removeImage(id) {
+        if (!confirm('Remove this image?')) return;
+        const res = await fetch('api/images/' + id, { method: 'DELETE' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { alert(data.error || 'The image could not be removed.'); return; }
+        location.reload();
+    }
     // Map pins link here as events#event-card-ID: bring that event into view and highlight it.
     (function () {
         var target = window.location.hash && document.querySelector(window.location.hash);

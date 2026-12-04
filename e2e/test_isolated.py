@@ -481,11 +481,7 @@ def test_rsvp_comment_and_delete_own_only(new):
 
 # ---------------------------------------------------------------- images
 
-@pytest.mark.FR27
-@pytest.mark.sub("FR27-b")
-def test_image_upload():
-    """Upload JPEG/PNG/WebP up to 5 MB, 5 per event and 3 per comment."""
-    blocked_sql("H-14", "no statements insert, list, count or delete IMAGE rows")
+# FR27-b: moved to test_images.py on 2026-12-03 (was BLOCKED_SQL H-14 until the image SQL was integrated).
 
 
 # ---------------------------------------------------------------- admin

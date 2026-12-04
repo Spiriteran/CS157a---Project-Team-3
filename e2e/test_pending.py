@@ -60,34 +60,21 @@ def test_admin_edits_fee_attributes():
 
 # ---- demotion (D-17, DEM-01 / DEM-02) --------------------------------------------------------
 
-@pytest.mark.sub("FR31-d", "FR31-e", "FR31-f", "FR31-g")
-def test_demotion_cancels_outstanding_bookings():
-    """Demote a user with two future bookings (one with event, images, RSVPs), a live hold and a
-    completed booking: future ones CANCELLED with events gone, hold released, completed one kept,
-    role changed, existing session refused; a forced failure leaves everything unchanged."""
-    blocked_sql("DEM-01/DEM-02", "no statements list a user's outstanding reservations or release all holds")
+# ("FR31-d", "FR31-e", "FR31-f", "FR31-g": replaced on 2026-12-03 by test_d17_concurrency.py (D-17 revised: demotion preserves bookings;
+# the old expectation "demotion cancels outstanding bookings" is kept in subfeatures.SUPERSEDED).
 
 
-@pytest.mark.sub("FR31-h")
-def test_demotion_serializes_with_concurrent_confirm():
-    """A confirm racing with a demotion of the same user is either cancelled by the demotion or refused
-    after it; it is never left CONFIRMED (lock order user -> reservation -> slot -> hold)."""
-    blocked_sql("R-02 (rev 2), DEM-01", "no locking eligibility read or demotion statements yet")
+# ("FR31-h": replaced on 2026-12-03 by test_d17_concurrency.py (D-17 revised: demotion preserves bookings;
+# the old expectation "demotion cancels outstanding bookings" is kept in subfeatures.SUPERSEDED).
 
 
 
-@pytest.mark.sub("FR27-d")
-def test_concurrent_first_uploads_respect_cap():
-    """Simultaneous first uploads to an empty event or comment never exceed the image cap."""
-    blocked_sql("N-03, N-05a/b (rev 2)", "no image statements yet")
+# FR27-d: moved to test_images.py on 2026-12-03 (image SQL integrated).
 
 
 # ---- images, admin ---------------------------------------------------------------------------
 
-@pytest.mark.sub("FR07-f")
-def test_private_event_images_hidden():
-    """An outsider cannot list or fetch images of a private event or its comments."""
-    blocked_sql("H-14", "no statements list or look up IMAGE rows")
+# FR07-f: moved to test_images.py on 2026-12-03 (image SQL integrated).
 
 
 
@@ -97,10 +84,17 @@ def test_private_event_images_hidden():
 
 def test_pages_navigate_without_json_api():
     """Every page works through server-rendered JSP and form posts; no page calls /api/* with fetch."""
-    pending("Servlet/JSP migration in progress: M0 done, M1 1 of 6 pages (discussions); see ROUTE_MIGRATION_PLAN.md")
+    pending("Servlet/JSP migration in progress: 6 server-rendered views (home, events, discussions, favorites, admin locations, admin log), 9 static pages left; see REMEDIATION_R5.md section 8")
 
 
 def test_fresh_seed_meets_course_minimums():
     """A fresh load gives valid demo data: row counts per table, eligible owners, real image files,
     relative future slots, no stale holds (CT-01, SD-07..SD-10, S-04)."""
     pending("seed rework is human work (HUMAN_SQL_ASSIGNMENT.md batch 5)")
+
+
+@pytest.mark.sub("FR18-c")
+def test_billing_only_for_paid_reservations():
+    """D-18 rev: a free reservation (R1, R2) confirms without billing; a paid one (R3, R4) needs it; an access
+    fee alone never asks for billing."""
+    blocked_sql("PAY-01a, PAY-02 (R-03 output)", "no reservation_fee / is_reservable attributes yet")

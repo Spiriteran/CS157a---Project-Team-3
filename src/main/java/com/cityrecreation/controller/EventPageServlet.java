@@ -87,6 +87,18 @@ public class EventPageServlet extends HttpServlet {
         }
         e.put("comments", comments);
 
+        // FR-27: images of the event and of each comment (ImageServlet, team image SQL). Upload and remove
+        // go to /api/images; the card only decides which controls to show (the servlet re-checks everything).
+        Map<String, Object> images = ImageServlet.imagesFor(eventId);
+        e.put("images", images.get("event"));
+        Map<Integer, Object> byComment = (Map<Integer, Object>) images.get("comments");
+        for (Map<String, Object> c : comments) c.put("images", byComment.get((Integer) c.get("comment_id")));
+        e.put("is_host", level == EventAccess.Level.HOST);
+        e.put("is_admin", level == EventAccess.Level.ADMIN);
+        e.put("can_upload", viewer != null && Authz.hasReservationRole(viewer));
+        e.put("max_event_images", ImageStore.MAX_PER_EVENT);
+        e.put("max_comment_images", ImageStore.MAX_PER_COMMENT);
+
         Object start = row.get("start_time");
         if (start != null) {
             String iso = String.valueOf(start).replace(' ', 'T');
