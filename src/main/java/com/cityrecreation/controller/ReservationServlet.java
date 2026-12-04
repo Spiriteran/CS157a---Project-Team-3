@@ -1,5 +1,7 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.*;
+
 import com.google.gson.JsonParser;
 import com.google.gson.JsonElement;
 import com.cityrecreation.util.DatabaseUtil;
@@ -36,10 +38,8 @@ public class ReservationServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final Gson gson = new Gson();
 
-    /** Existing statement, moved verbatim into a constant so AccountServlet can reuse it. */
-    static final String UPDATE_ELIGIBILITY_SQL =
-            "UPDATE USER SET twofa_enabled = ?, billing_address = ?, payment_method_stub = ? "
-          + "WHERE user_id = ?";
+    /** R-01 (team SQL); AccountServlet reuses it. */
+    static final String UPDATE_ELIGIBILITY_SQL = AccountSql.SAVE_ELIGIBILITY;
 
     // ----- booking rules shared with BookingServlet and AdminConsoleServlet -----
 
@@ -57,11 +57,14 @@ public class ReservationServlet extends HttpServlet {
         conn.setAutoCommit(false);
     }
 
-    /** Refuses unless the account, as stored now, may reserve. */
+    /**
+     * Refuses unless the account, as stored now, may reserve. R-02 rev 2 locks the USER row, so this is
+     * the first lock of every booking transaction (lock order USER, RESERVATION, TIME_SLOT). A role change
+     * (A-06) writes the same row, so a confirm and a demotion serialize (D-17 rev): whichever commits
+     * first wins, and a confirm that waited behind a demotion reads the new role and is refused.
+     */
     static void requireEligible(Connection conn, int userId) throws SQLException, Refusal {
-        String sql = "SELECT r.role_name, u.email_verified, u.twofa_enabled, u.billing_address, u.payment_method_stub "
-                   + "FROM `USER` u JOIN ROLE r ON r.role_id = u.role_id WHERE u.user_id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_ELIGIBILITY)) {   // R-02 rev 2
             ps.setInt(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new Refusal(404, "User not found.");
@@ -81,10 +84,7 @@ public class ReservationServlet extends HttpServlet {
 
     /** Locks the slot row, then refuses unless this user may take the slot right now. */
     static void requireBookableSlot(Connection conn, int slotId, int userId) throws SQLException, Refusal {
-        String sql = "SELECT ts.status, ts.start_time > NOW() AS is_future, s.is_active AS space_active, "
-                   + "f.is_active AS facility_active FROM TIME_SLOT ts JOIN SPACE s ON s.space_id = ts.space_id "
-                   + "JOIN FACILITY f ON f.facility_id = s.facility_id WHERE ts.slot_id = ? FOR UPDATE";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_SLOT)) {          // R-03
             ps.setInt(1, slotId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new Refusal(404, "Time slot not found.");
@@ -95,8 +95,8 @@ public class ReservationServlet extends HttpServlet {
                 }
             }
         }
-        if (exists(conn, "SELECT 1 FROM RESERVATION WHERE slot_id = ? AND status = 'CONFIRMED'", slotId)
-                || exists(conn, "SELECT 1 FROM SLOT_LOCK WHERE slot_id = ? AND user_id <> ? AND expires_at > NOW()", slotId, userId)) {
+        if (exists(conn, ReservationSql.SLOT_IS_RESERVED, slotId)                                       // R-04
+                || exists(conn, ReservationSql.OTHER_LIVE_HOLD, slotId, userId)) {                        // R-05
             throw new Refusal(409, "The slot is no longer available.");
         }
     }
@@ -106,9 +106,8 @@ public class ReservationServlet extends HttpServlet {
     static final int HOLD_MINUTES = 5;
 
     static int holdSlot(Connection conn, int slotId, int userId, int minutes) throws SQLException {
-        update(conn, "DELETE FROM SLOT_LOCK WHERE slot_id = ? AND (user_id = ? OR expires_at <= NOW())", slotId, userId);
-        try (PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO SLOT_LOCK (slot_id, user_id, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? MINUTE))",
+        update(conn, ReservationSql.CLEAR_OWN_OR_EXPIRED_HOLD, slotId, userId);                          // R-06
+        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.CREATE_HOLD,                     // R-07
                 Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, slotId); ps.setInt(2, userId); ps.setInt(3, minutes);
             ps.executeUpdate();
@@ -116,11 +115,19 @@ public class ReservationServlet extends HttpServlet {
         }
     }
 
-    /** Turns the user's live hold into a confirmed reservation. Returns the reservation id. */
-    static int confirmHeldSlot(Connection conn, int slotId, int userId) throws SQLException, Refusal {
+    /**
+     * Turns the user's live hold into a confirmed reservation. Returns the reservation id.
+     * With a lock id (the /api/booking route) R-08a checks that this very hold is still live after the
+     * locks were taken, so a hold that expired while waiting, or was replaced by a newer hold of the same
+     * user, is refused (M-HOLD-1/2). Without one (/api/reservations) R-08 checks any live own hold.
+     */
+    static int confirmHeldSlot(Connection conn, int slotId, int userId, Integer lockId) throws SQLException, Refusal {
         requireEligible(conn, userId);
         requireBookableSlot(conn, slotId, userId);
-        if (!exists(conn, "SELECT 1 FROM SLOT_LOCK WHERE slot_id = ? AND user_id = ? AND expires_at > NOW()", slotId, userId)) {
+        boolean live = lockId == null
+                ? exists(conn, ReservationSql.OWN_LIVE_HOLD, slotId, userId)                              // R-08
+                : exists(conn, ReservationSql.THIS_HOLD_IS_LIVE, lockId, userId, slotId);                 // R-08a
+        if (!live) {
             throw new Refusal(409, "Your hold on this slot has expired or was never placed.");
         }
         int reservationId;
@@ -130,15 +137,15 @@ public class ReservationServlet extends HttpServlet {
             ps.setInt(1, userId); ps.setInt(2, slotId); ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) { keys.next(); reservationId = keys.getInt(1); }
         }
-        update(conn, "DELETE FROM SLOT_LOCK WHERE slot_id = ? AND user_id = ?", slotId, userId);
+        update(conn, ReservationSql.REMOVE_OWN_HOLD, slotId, userId);                                      // R-09
         AdminServlet.logAction(conn, userId, "BOOKING_CONFIRM", "reservation_id=" + reservationId + ", slot_id=" + slotId);
         return reservationId;
     }
 
     /** Makes a slot bookable again once nobody holds it. Older seed data stored RESERVED on the slot. */
     static void freeSlot(Connection conn, int slotId, int userId) throws SQLException {
-        update(conn, "UPDATE TIME_SLOT SET status = 'AVAILABLE' WHERE slot_id = ? AND status = 'RESERVED'", slotId);
-        update(conn, "DELETE FROM SLOT_LOCK WHERE slot_id = ? AND user_id = ?", slotId, userId);
+        update(conn, ReservationSql.SLOT_BACK_TO_AVAILABLE, slotId);                                       // R-10
+        update(conn, ReservationSql.REMOVE_OWN_HOLD, slotId, userId);                                      // R-09
     }
 
     /**
@@ -148,8 +155,7 @@ public class ReservationServlet extends HttpServlet {
     static int[] cancelAndFree(Connection conn, int reservationId, Integer ownerId) throws SQLException, Refusal {
         int slotId;
         int owner;
-        try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT slot_id, user_id FROM RESERVATION WHERE reservation_id = ? AND status = 'CONFIRMED' FOR UPDATE")) {
+        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_RESERVATION_FOR_CANCEL)) { // R-11
             ps.setInt(1, reservationId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
@@ -184,15 +190,15 @@ public class ReservationServlet extends HttpServlet {
         com.cityrecreation.service.GeneralUserService users =
                 com.cityrecreation.service.ServiceRegistry.getGeneralUserService();
         for (com.cityrecreation.model.Comment c : users.getEventComments(eventId)) {
-            imageFiles(conn, HumanSql.COMMENT_IMAGES_SQL, c.getCommentId());          // N-04b
+            imageFiles(conn, ImageSql.COMMENT_IMAGES, c.getCommentId());          // N-04b
             update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, c.getCommentId());
             update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, c.getCommentId());
         }
         for (com.cityrecreation.model.EventParticipant p : users.getEventParticipants(eventId)) {
             update(conn, EventServlet.DELETE_RSVP_SQL, p.getUserId(), eventId);
         }
-        imageFiles(conn, HumanSql.EVENT_IMAGES_SQL, eventId);                           // N-04a
-        update(conn, HumanSql.DELETE_EVENT_IMAGES_SQL, eventId);                         // N-01
+        imageFiles(conn, ImageSql.EVENT_IMAGES, eventId);                           // N-04a
+        update(conn, ImageSql.DELETE_EVENT_IMAGES, eventId);                         // N-01
         try {
             if (update(conn, MyEventsServlet.DELETE_OWN_EVENT_SQL, eventId, owner) != 1) {
                 throw new Refusal(409, "The event on this reservation could not be removed.");
@@ -213,16 +219,16 @@ public class ReservationServlet extends HttpServlet {
         com.cityrecreation.service.GeneralUserService users =
                 com.cityrecreation.service.ServiceRegistry.getGeneralUserService();
         for (com.cityrecreation.model.Comment c : users.getEventComments(eventId)) {
-            imageFiles(conn, HumanSql.COMMENT_IMAGES_SQL, c.getCommentId());          // N-04b
+            imageFiles(conn, ImageSql.COMMENT_IMAGES, c.getCommentId());          // N-04b
             update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, c.getCommentId());
             update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, c.getCommentId());
         }
         for (com.cityrecreation.model.EventParticipant p : users.getEventParticipants(eventId)) {
             update(conn, EventServlet.DELETE_RSVP_SQL, p.getUserId(), eventId);
         }
-        imageFiles(conn, HumanSql.EVENT_IMAGES_SQL, eventId);                           // N-04a
-        update(conn, HumanSql.DELETE_EVENT_IMAGES_SQL, eventId);                         // N-01
-        return update(conn, HumanSql.ADMIN_DELETE_EVENT_SQL, eventId) == 1;              // N-10
+        imageFiles(conn, ImageSql.EVENT_IMAGES, eventId);                           // N-04a
+        update(conn, ImageSql.DELETE_EVENT_IMAGES, eventId);                         // N-01
+        return update(conn, AdminSql.DELETE_EVENT, eventId) == 1;              // N-10
     }
 
     /**
@@ -376,7 +382,7 @@ public class ReservationServlet extends HttpServlet {
         int slotId = body.get("slot_id").getAsInt();
         beginBooking(conn);
         try {
-            int reservationId = confirmHeldSlot(conn, slotId, userId);
+            int reservationId = confirmHeldSlot(conn, slotId, userId, null);
             conn.commit();
             writeJson(resp, 201, Map.of("ok", true, "reservation_id", reservationId));
         } catch (Refusal e) {

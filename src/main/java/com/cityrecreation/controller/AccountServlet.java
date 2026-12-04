@@ -1,5 +1,7 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.*;
+
 import com.cityrecreation.model.User;
 import com.cityrecreation.service.ServiceRegistry;
 import com.cityrecreation.util.DatabaseUtil;
@@ -247,7 +249,7 @@ public class AccountServlet extends HttpServlet {
             conn.setAutoCommit(false);
             try {
                 int n;
-                try (PreparedStatement ps = conn.prepareStatement(HumanSql.SAVE_PHONE_SQL)) {   // N-02
+                try (PreparedStatement ps = conn.prepareStatement(AccountSql.SAVE_PHONE)) {   // N-02
                     ps.setString(1, phone);
                     ps.setInt(2, user.getUserId());
                     n = ps.executeUpdate();

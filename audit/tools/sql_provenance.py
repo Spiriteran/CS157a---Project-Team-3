@@ -57,7 +57,11 @@ def h(s):
 
 def java_statements(text):
     for m in JAVA_STMT.finditer(text):
-        joined = "".join(LIT.findall(m.group(0)))
+        # Decode Java escapes (\n, \t, \", \\) so a statement kept with its line breaks hashes the same as
+        # its one-line form. No baseline or generated revision has an escaped SQL literal (checked 2026-12-03),
+        # so this changes no historical classification.
+        joined = re.sub(r"\\(.)", lambda e: {"n": "\n", "t": "\t", "r": "\r"}.get(e.group(1), e.group(1)),
+                        "".join(LIT.findall(m.group(0))))
         if KW.match(norm(joined)) or KW.search(norm(joined)[:12]):
             yield norm(joined), text.count("\n", 0, m.start()) + 1
 

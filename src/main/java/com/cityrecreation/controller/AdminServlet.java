@@ -1,5 +1,7 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.*;
+
 import com.cityrecreation.util.DatabaseUtil;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -48,11 +50,9 @@ public class AdminServlet extends HttpServlet {
             return;
         }
 
-        String sql = "SELECT u.user_id, u.email, r.role_name, u.email_verified, u.twofa_enabled, u.phone_num "
-                   + "FROM USER u JOIN ROLE r ON r.role_id = u.role_id ORDER BY u.user_id";
         List<Map<String, Object>> rows = new ArrayList<>();
         try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
+             PreparedStatement ps = conn.prepareStatement(AdminSql.LIST_USERS);                  // A-01
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Map<String, Object> row = new LinkedHashMap<>();
@@ -114,12 +114,50 @@ public class AdminServlet extends HttpServlet {
             sendError(resp, 409, "You cannot remove your own administrator role.");
             return;
         }
-        try (PreparedStatement ps = conn.prepareStatement(UPDATE_USER_ROLE_SQL)) {
-            ps.setInt(1, roleId);
-            ps.setInt(2, targetUserId);
-            ps.executeUpdate();
+        // D-17 rev: the role change touches nothing but the role. Reservations stay CONFIRMED and holds
+        // expire on their own. One transaction locks both USER rows with R-02 rev 2, lower user_id first,
+        // so two admins demoting each other serialize (M-ADM-2): the second re-reads its own role under
+        // the lock and is refused once the first has committed. A booking confirm locks the same target
+        // row first (ReservationServlet.requireEligible), so confirm and demotion serialize too (FR31-h).
+        conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+        conn.setAutoCommit(false);
+        try {
+            String actingRole = null;
+            boolean targetFound = false;
+            for (int id : new int[] {Math.min(adminId, targetUserId), Math.max(adminId, targetUserId)}) {
+                try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_ELIGIBILITY)) {   // R-02 rev 2
+                    ps.setInt(1, id);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            if (id == adminId) actingRole = rs.getString("role_name");
+                            if (id == targetUserId) targetFound = true;
+                        }
+                    }
+                }
+            }
+            if (!"ADMIN".equals(actingRole)) {
+                conn.rollback();
+                sendError(resp, 403, "Admin role required.");
+                return;
+            }
+            if (!targetFound) {
+                conn.rollback();
+                sendError(resp, 404, "User not found.");
+                return;
+            }
+            try (PreparedStatement ps = conn.prepareStatement(AdminSql.CHANGE_ROLE)) {                   // A-06
+                ps.setInt(1, roleId);
+                ps.setInt(2, targetUserId);
+                ps.executeUpdate();
+            }
+            logAction(conn, adminId, "UPDATE_USER_ROLE", "user_id=" + targetUserId + ", role_id=" + roleId);
+            conn.commit();
+        } catch (SQLException | RuntimeException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(true);
         }
-        logAction(conn, adminId, "UPDATE_USER_ROLE", "user_id=" + targetUserId + ", role_id=" + roleId);
         writeJson(resp, 200, Map.of("ok", true));
     }
 
@@ -128,9 +166,8 @@ public class AdminServlet extends HttpServlet {
         int cityId = body.get("city_id").getAsInt();
         String name = UserServlet.getStr(body, "name");
         String address = UserServlet.getStr(body, "address");
-        String sql = "INSERT INTO FACILITY (city_id, name, address, latitude, longitude, is_active) "
-                   + "VALUES (?, ?, ?, ?, ?, TRUE)";
-        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        // A-02 leaves is_active to its column default (TRUE), as the older statement set explicitly.
+        try (PreparedStatement ps = conn.prepareStatement(AdminSql.ADD_FACILITY, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, cityId);
             ps.setString(2, name);
             ps.setString(3, address);
@@ -223,7 +260,7 @@ public class AdminServlet extends HttpServlet {
         // A-08, A-04, A-05, A-07, commit. Any refusal or error rolls back.
         conn.setAutoCommit(false);
         try {
-            try (PreparedStatement lock = conn.prepareStatement(HumanSql.LOCK_SPACE_SQL)) {
+            try (PreparedStatement lock = conn.prepareStatement(AdminSql.LOCK_SPACE)) {
                 lock.setInt(1, spaceId);
                 try (ResultSet rs = lock.executeQuery()) {
                     if (!rs.next()) {
@@ -246,8 +283,7 @@ public class AdminServlet extends HttpServlet {
     private void createSlotLocked(Connection conn, int adminId, int spaceId, String startTime, String endTime,
                                   String status, HttpServletResponse resp) throws SQLException, IOException {
         // Partial-overlap prevention
-        String overlapSql = "SELECT slot_id FROM TIME_SLOT WHERE space_id = ? AND start_time < ? AND end_time > ?";
-        try (PreparedStatement psChk = conn.prepareStatement(overlapSql)) {
+        try (PreparedStatement psChk = conn.prepareStatement(AdminSql.FIND_OVERLAPPING_SLOT)) {         // A-04
             psChk.setInt(1, spaceId);
             psChk.setString(2, endTime);
             psChk.setString(3, startTime);
@@ -260,8 +296,7 @@ public class AdminServlet extends HttpServlet {
             }
         }
 
-        String sql = "INSERT INTO TIME_SLOT (space_id, start_time, end_time, status) VALUES (?, ?, ?, ?)";
-        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = conn.prepareStatement(AdminSql.ADD_SLOT, Statement.RETURN_GENERATED_KEYS)) { // A-05
             ps.setInt(1, spaceId);
             ps.setString(2, startTime);
             ps.setString(3, endTime);
@@ -293,8 +328,8 @@ public class AdminServlet extends HttpServlet {
         writeJson(resp, 200, Map.of("ok", true));
     }
 
-    /** Existing statement, moved verbatim into a constant so the reservation upgrade can reuse it. */
-    static final String UPDATE_USER_ROLE_SQL = "UPDATE USER SET role_id = ? WHERE user_id = ?";
+    /** A-06 (team SQL); the reservation upgrade in AccountServlet reuses it. */
+    static final String UPDATE_USER_ROLE_SQL = AdminSql.CHANGE_ROLE;
 
     static final String SLOT_STATUS_MESSAGE =
             "Status must be AVAILABLE, OPEN_PLAY or CLOSED. Reserved is derived from reservations.";
@@ -310,8 +345,8 @@ public class AdminServlet extends HttpServlet {
         if (entry.codePointCount(0, entry.length()) > LOG_ACTION_LIMIT) {
             entry = entry.substring(0, entry.offsetByCodePoints(0, LOG_ACTION_LIMIT));
         }
-        try (PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO SYSTEM_LOG (user_id, action, logged_at) VALUES (?, ?, NOW())")) {
+        // A-07: logged_at takes its column default (CURRENT_TIMESTAMP), the same value NOW() wrote before.
+        try (PreparedStatement ps = conn.prepareStatement(AdminSql.WRITE_LOG)) {
             ps.setInt(1, userId);
             ps.setString(2, entry);
             ps.executeUpdate();

@@ -1,5 +1,7 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.*;
+
 import com.cityrecreation.model.User;
 import com.cityrecreation.service.ServiceRegistry;
 import com.cityrecreation.util.DatabaseUtil;
@@ -44,10 +46,10 @@ public class EventServlet extends HttpServlet {
     private static final int MAX_COMMENT = 2000;
 
     static final String DELETE_RSVP_SQL = "DELETE FROM EVENT_PARTICIPANT WHERE user_id = ? AND event_id = ?";
-    static final String UPSERT_RSVP_SQL = "INSERT INTO EVENT_PARTICIPANT (user_id, event_id, status, joined_time) "
-                   + "VALUES (?, ?, ?, NOW()) "
-                   + "ON DUPLICATE KEY UPDATE status = VALUES(status), joined_time = NOW()";
-    static final String INSERT_COMMENT_SQL = "INSERT INTO COMMENT (event_id, user_id, body, created_time) VALUES (?, ?, ?, NOW())";
+    /** E-01 (team SQL): binds user_id, event_id, status. For RSVPs only; invitations use E-01i. */
+    static final String UPSERT_RSVP_SQL = EventSql.SET_RSVP;
+    /** E-02 (team SQL): created_time takes its column default (CURRENT_TIMESTAMP), as NOW() did before. */
+    static final String INSERT_COMMENT_SQL = EventSql.ADD_COMMENT;
 
     private final Gson gson = new Gson();
 
@@ -146,16 +148,13 @@ public class EventServlet extends HttpServlet {
         try (Connection conn = DatabaseUtil.getConnection()) {
             conn.setAutoCommit(false);
             try {
-                try (PreparedStatement psImg = conn.prepareStatement(
-                        "DELETE i FROM IMAGE i JOIN COMMENT c ON c.comment_id = i.comment_id "
-                      + "WHERE c.comment_id = ? AND c.user_id = ?")) {
+                try (PreparedStatement psImg = conn.prepareStatement(EventSql.DELETE_OWN_COMMENT_IMAGES)) { // E-03
                     psImg.setInt(1, commentId);
                     psImg.setInt(2, userId);
                     psImg.executeUpdate();
                 }
                 int deleted;
-                try (PreparedStatement psDel = conn.prepareStatement(
-                        "DELETE FROM COMMENT WHERE comment_id = ? AND user_id = ?")) {
+                try (PreparedStatement psDel = conn.prepareStatement(EventSql.DELETE_OWN_COMMENT)) {      // E-04
                     psDel.setInt(1, commentId);
                     psDel.setInt(2, userId);
                     deleted = psDel.executeUpdate();
@@ -178,9 +177,7 @@ public class EventServlet extends HttpServlet {
 
     /** Participants as the viewer may see them: {rows, my_status, access}. Emails only for host/admin. */
     static Map<String, Object> participants(User viewer, EventAccess.Level level, int eventId) throws SQLException {
-        String sql = "SELECT ep.user_id, u.email AS user_email, ep.status, ep.joined_time "
-                   + "FROM EVENT_PARTICIPANT ep JOIN USER u ON u.user_id = ep.user_id "
-                   + "WHERE ep.event_id = ? ORDER BY ep.joined_time";
+        String sql = EventSql.LIST_PARTICIPANTS;                                                         // E-05
         boolean full = level == EventAccess.Level.HOST || level == EventAccess.Level.ADMIN;
         List<Map<String, Object>> rows = new ArrayList<>();
         String myStatus = null;
@@ -218,10 +215,7 @@ public class EventServlet extends HttpServlet {
 
     /** Comments of an event, oldest first; authors as display names (emails for admins only). */
     static List<Map<String, Object>> comments(EventAccess.Level level, int eventId) throws SQLException {
-        String sql = "SELECT c.comment_id, c.event_id, c.user_id, u.email AS user_email, "
-                   + "       c.body, c.created_time "
-                   + "FROM COMMENT c JOIN USER u ON u.user_id = c.user_id "
-                   + "WHERE c.event_id = ? ORDER BY c.created_time";
+        String sql = EventSql.LIST_COMMENTS;                                                             // E-06
         boolean full = level == EventAccess.Level.ADMIN;
         List<Map<String, Object>> rows = new ArrayList<>();
         try (Connection conn = DatabaseUtil.getConnection();
@@ -365,16 +359,25 @@ public class EventServlet extends HttpServlet {
             return;
         }
         // E-01i (team SQL): adds INVITED only if the pair does not exist, so an RSVP given in the meantime is
-        // never overwritten. The invitee and the event were both confirmed to exist above (INSERT IGNORE
-        // would otherwise turn a missing foreign key into "0 rows").
+        // never overwritten. The invitee and the event were confirmed to exist above. INSERT IGNORE still turns
+        // any error into "0 rows", so a 0 is classified by the warning MySQL records for it (B-NEW-2): 1062 =
+        // the pair exists (409); 1452 = the event or account disappeared in between (404); anything else = 500.
         int added;
-        try (PreparedStatement ps = conn.prepareStatement(HumanSql.INVITE_SQL)) {
+        java.util.Set<Integer> ignored = new java.util.HashSet<>();
+        try (PreparedStatement ps = conn.prepareStatement(EventSql.INVITE)) {
             ps.setInt(1, invitee.getUserId());
             ps.setInt(2, eventId);
             added = ps.executeUpdate();
+            for (java.sql.SQLWarning w = ps.getWarnings(); w != null; w = w.getNextWarning()) ignored.add(w.getErrorCode());
         }
         if (added == 0) {
-            sendError(resp, 409, "That person is already invited or attending.");
+            if (ignored.contains(1452)) {
+                sendError(resp, 404, "The event or the invited account no longer exists.");
+            } else if (ignored.isEmpty() || ignored.contains(1062)) {
+                sendError(resp, 409, "That person is already invited or attending.");
+            } else {
+                sendError(resp, 500, "The invitation could not be saved (MySQL warning " + ignored + ").");
+            }
             return;
         }
         AdminServlet.logAction(conn, viewer.getUserId(), "EVENT_INVITE", "event_id=" + eventId + ", invitee_id=" + invitee.getUserId());

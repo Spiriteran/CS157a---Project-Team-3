@@ -1,5 +1,8 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.FavoritesSql;
+import com.cityrecreation.sql.ProfileSql;
+
 import com.cityrecreation.util.DatabaseUtil;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -135,12 +138,8 @@ public class UserServlet extends HttpServlet {
                 sendError(resp, 400, "space_id is required.");
                 return;
             }
-            try (Connection conn = DatabaseUtil.getConnection();
-                 PreparedStatement ps = conn.prepareStatement(
-                         "DELETE FROM USER_FAVORITE WHERE user_id = ? AND space_id = ?")) {
-                ps.setInt(1, userId);
-                ps.setInt(2, Integer.parseInt(spaceIdStr));
-                int rows = ps.executeUpdate();
+            try (Connection conn = DatabaseUtil.getConnection()) {
+                int rows = removeFavorite(conn, userId, Integer.parseInt(spaceIdStr));
                 writeJson(resp, 200, Map.of("ok", true, "deleted", rows));
             } catch (SQLException | NumberFormatException e) {
                 sendError(resp, 500, "Error removing favorite: " + e.getMessage());
@@ -152,15 +151,7 @@ public class UserServlet extends HttpServlet {
 
     private void handleGetMe(Connection conn, int userId, HttpServletResponse resp)
             throws SQLException, IOException {
-        String sql = "SELECT u.user_id, u.email, r.role_name, u.phone_num, u.email_verified, "
-                   + "       u.twofa_enabled, u.billing_address, u.payment_method_stub, "
-                   + "       p.default_city_id, c.name AS default_city_name, p.default_sport, "
-                   + "       p.map_radius, p.notify_pref, p.calendar_view "
-                   + "FROM USER u "
-                   + "JOIN ROLE r ON r.role_id = u.role_id "
-                   + "LEFT JOIN PREFERENCE p ON p.user_id = u.user_id "
-                   + "LEFT JOIN CITY c ON c.city_id = p.default_city_id "
-                   + "WHERE u.user_id = ?";
+        String sql = ProfileSql.READ_PROFILE;                                                           // U-01
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -260,13 +251,12 @@ public class UserServlet extends HttpServlet {
 
     private void handleGetFavorites(Connection conn, int userId, HttpServletResponse resp)
             throws SQLException, IOException {
-        String sql = "SELECT s.space_id, s.name AS space_name, s.space_type, s.access_mode, s.price, "
-                   + "       f.name AS facility_name, c.name AS city_name, uf.created_at AS favorited_at "
-                   + "FROM USER_FAVORITE uf "
-                   + "JOIN SPACE s ON s.space_id = uf.space_id "
-                   + "JOIN FACILITY f ON f.facility_id = s.facility_id "
-                   + "JOIN CITY c ON c.city_id = f.city_id "
-                   + "WHERE uf.user_id = ? ORDER BY uf.created_at DESC";
+        writeJson(resp, 200, Map.of("rows", listFavorites(conn, userId)));
+    }
+
+    /** The user's favorite spaces (U-03). Shared by this JSON route and FavoritesPageServlet. */
+    static List<Map<String, Object>> listFavorites(Connection conn, int userId) throws SQLException {
+        String sql = FavoritesSql.LIST_FAVORITES;                                                       // U-03
         List<Map<String, Object>> rows = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
@@ -285,7 +275,18 @@ public class UserServlet extends HttpServlet {
                 }
             }
         }
-        writeJson(resp, 200, Map.of("rows", rows));
+        return rows;
+    }
+
+    /** Removes one of the user's own favorites; returns rows deleted (0 or 1). Statement text unchanged
+     *  from the earlier inline DELETE route (not yet team-authored; see sql_provenance.json). */
+    static int removeFavorite(Connection conn, int userId, int spaceId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "DELETE FROM USER_FAVORITE WHERE user_id = ? AND space_id = ?")) {
+            ps.setInt(1, userId);
+            ps.setInt(2, spaceId);
+            return ps.executeUpdate();
+        }
     }
 
     private void handleAddFavorite(Connection conn, int userId, HttpServletResponse resp, JsonObject body)

@@ -1,5 +1,7 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.*;
+
 import com.cityrecreation.model.User;
 import com.cityrecreation.util.DatabaseUtil;
 
@@ -21,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Administrator pages built on the team-supplied SQL of round 4 (HumanSql):
+ * Administrator pages built on the team-supplied SQL of round 4 (com.cityrecreation.sql.AdminSql):
  * <ul>
  *   <li>GET/POST /admin/locations: cities (N-07a..d), facility edit and active flag (N-08a/b), space active
  *       flag (N-09). FR-28.</li>
@@ -46,7 +48,7 @@ public class AdminLocationsServlet extends HttpServlet {
             return;
         }
         try {
-            req.setAttribute("cities", rows(HumanSql.LIST_CITIES_SQL));
+            req.setAttribute("cities", rows(AdminSql.LIST_CITIES));
             req.setAttribute("facilities", AdminConsoleServlet.query(AdminConsoleServlet.FACILITIES_SQL));
             req.setAttribute("spaces", AdminConsoleServlet.query(AdminConsoleServlet.SPACES_SQL));
         } catch (SQLException e) {
@@ -65,7 +67,7 @@ public class AdminLocationsServlet extends HttpServlet {
         req.setAttribute("limit", limit);
         List<Map<String, Object>> entries = new ArrayList<>();
         try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(HumanSql.SYSTEM_LOG_SQL)) {
+             PreparedStatement ps = conn.prepareStatement(AdminSql.READ_SYSTEM_LOG)) {
             // N-11 positions: 1 = prefix, 2 = prefix, 3 = user_id, 4 = user_id, 5 = limit.
             for (int i : new int[]{1, 2}) {
                 if (prefix == null) ps.setNull(i, Types.VARCHAR); else ps.setString(i, prefix);
@@ -136,7 +138,7 @@ public class AdminLocationsServlet extends HttpServlet {
                 String bad = cityProblem(name, state);
                 if (bad != null) return bad;
                 int id;
-                try (PreparedStatement ps = conn.prepareStatement(HumanSql.CREATE_CITY_SQL, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                try (PreparedStatement ps = conn.prepareStatement(AdminSql.CREATE_CITY, java.sql.Statement.RETURN_GENERATED_KEYS)) {
                     ps.setString(1, name);
                     ps.setString(2, state);
                     ps.executeUpdate();
@@ -152,13 +154,13 @@ public class AdminLocationsServlet extends HttpServlet {
                 if (cityId == null) return "Choose a city.";
                 String bad = cityProblem(name, state);
                 if (bad != null) return bad;
-                if (update(conn, HumanSql.UPDATE_CITY_SQL, name, state, cityId) == 0) return "City not found.";
+                if (update(conn, AdminSql.UPDATE_CITY, name, state, cityId) == 0) return "City not found.";
                 AdminServlet.logAction(conn, adminId, "UPDATE_CITY", "city_id=" + cityId + ", name=" + name);
                 return "OK City " + cityId + " saved.";
             }
-            case "city-active": return setActive(conn, adminId, req, "city_id", HumanSql.SET_CITY_ACTIVE_SQL, "CITY", "City");
-            case "facility-active": return setActive(conn, adminId, req, "facility_id", HumanSql.SET_FACILITY_ACTIVE_SQL, "FACILITY", "Facility");
-            case "space-active": return setActive(conn, adminId, req, "space_id", HumanSql.SET_SPACE_ACTIVE_SQL, "SPACE", "Space");
+            case "city-active": return setActive(conn, adminId, req, "city_id", AdminSql.SET_CITY_ACTIVE, "CITY", "City");
+            case "facility-active": return setActive(conn, adminId, req, "facility_id", AdminSql.SET_FACILITY_ACTIVE, "FACILITY", "Facility");
+            case "space-active": return setActive(conn, adminId, req, "space_id", AdminSql.SET_SPACE_ACTIVE, "SPACE", "Space");
             case "facility-update": {
                 Integer facilityId = EventServlet.intParam(req.getParameter("facility_id"));
                 Integer cityId = EventServlet.intParam(req.getParameter("city_id"));
@@ -173,7 +175,7 @@ public class AdminLocationsServlet extends HttpServlet {
                         || lng.abs().compareTo(BigDecimal.valueOf(180)) > 0)
                     return "Latitude (-90..90) and longitude (-180..180) are required numbers.";
                 int n;
-                try (PreparedStatement ps = conn.prepareStatement(HumanSql.UPDATE_FACILITY_SQL)) {
+                try (PreparedStatement ps = conn.prepareStatement(AdminSql.UPDATE_FACILITY)) {
                     ps.setInt(1, cityId);
                     ps.setString(2, name);
                     if (address == null) ps.setNull(3, Types.VARCHAR); else ps.setString(3, address);

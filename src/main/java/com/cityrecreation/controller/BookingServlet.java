@@ -1,5 +1,7 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.ReservationSql;
+
 import com.cityrecreation.util.DatabaseUtil;
 import com.google.gson.Gson;
 
@@ -80,7 +82,7 @@ public class BookingServlet extends HttpServlet {
     private void confirm(HttpServletResponse resp, int userId, int lockId) throws SQLException, IOException {
         inTransaction(resp, conn -> {
             int slotId;
-            try (PreparedStatement ps = conn.prepareStatement("SELECT slot_id FROM SLOT_LOCK WHERE lock_id = ? AND user_id = ? AND expires_at > NOW()")) {
+            try (PreparedStatement ps = conn.prepareStatement(ReservationSql.RESOLVE_HOLD)) {               // B-01, no lock
                 ps.setInt(1, lockId); ps.setInt(2, userId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) throw new ReservationServlet.Refusal(409, "Your hold on this slot has expired or was never placed.");
@@ -88,7 +90,7 @@ public class BookingServlet extends HttpServlet {
                 }
             }
             Map<String, Object> result = ok("Reservation confirmed.");
-            result.put("reservationId", ReservationServlet.confirmHeldSlot(conn, slotId, userId));
+            result.put("reservationId", ReservationServlet.confirmHeldSlot(conn, slotId, userId, lockId));  // R-08a
             return new Reply(201, result);
         });
     }
@@ -97,7 +99,7 @@ public class BookingServlet extends HttpServlet {
         inTransaction(resp, conn -> {
             ReservationServlet.requireEligible(conn, userId);
             int oldSlotId;
-            try (PreparedStatement ps = conn.prepareStatement("SELECT r.slot_id, ts.start_time > NOW() AS is_future FROM RESERVATION r JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id WHERE r.reservation_id = ? AND r.user_id = ? AND r.status = 'CONFIRMED' FOR UPDATE")) {
+            try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_RESERVATION_FOR_MOVE)) { // B-02
                 ps.setInt(1, reservationId); ps.setInt(2, userId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) throw new ReservationServlet.Refusal(404, "Reservation not found.");
@@ -106,9 +108,12 @@ public class BookingServlet extends HttpServlet {
                 }
             }
             ReservationServlet.requireBookableSlot(conn, slotId, userId);
-            ReservationServlet.update(conn, "UPDATE RESERVATION SET slot_id = ? WHERE reservation_id = ?", slotId, reservationId);
+            // B-03 has no status condition; it is safe only because B-02 locked this CONFIRMED row above.
+            if (ReservationServlet.update(conn, ReservationSql.MOVE_RESERVATION, slotId, reservationId) != 1) {   // B-03
+                throw new ReservationServlet.Refusal(409, "The reservation changed while it was being moved.");
+            }
             ReservationServlet.freeSlot(conn, oldSlotId, userId);
-            ReservationServlet.update(conn, "DELETE FROM SLOT_LOCK WHERE slot_id = ? AND user_id = ?", slotId, userId);
+            ReservationServlet.update(conn, ReservationSql.REMOVE_OWN_HOLD, slotId, userId);                      // R-09
             AdminServlet.logAction(conn, userId, "BOOKING_MOVE", "reservation_id=" + reservationId + ", from_slot=" + oldSlotId + ", to_slot=" + slotId);
             return new Reply(200, ok("Reservation updated."));
         });
@@ -181,8 +186,7 @@ public class BookingServlet extends HttpServlet {
     }
 
     static List<Map<String, String>> querySlots(int spaceId) throws SQLException {
-        String sql = "SELECT ts.slot_id, ts.start_time, ts.end_time, ts.status FROM TIME_SLOT ts LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' JOIN SPACE sp ON sp.space_id = ts.space_id JOIN FACILITY f ON f.facility_id = sp.facility_id LEFT JOIN SLOT_LOCK l ON l.slot_id = ts.slot_id AND l.expires_at > NOW() WHERE ts.space_id = ? AND ts.status = 'AVAILABLE' AND ts.start_time > NOW() AND sp.is_active = TRUE AND f.is_active = TRUE AND r.reservation_id IS NULL AND l.lock_id IS NULL ORDER BY ts.start_time";
-        return query(sql, new String[]{String.valueOf(spaceId)});
+        return query(ReservationSql.LIST_BOOKABLE_SLOTS, new String[]{String.valueOf(spaceId)});            // B-04
     }
 
     private List<Map<String, String>> queryReservations(int userId) throws SQLException {
