@@ -269,24 +269,37 @@ def test_closed_and_past_slots_refused(new):
 @pytest.mark.FR24
 @pytest.mark.sub("FR24-c")
 def test_started_reservation_cannot_move(new):
-    """Legacy test_started_reservation_cannot_move, using a past reservation already in the seed."""
-    admin = new()
+    """A reservation whose slot has started cannot be moved. Deterministic since 2026-12-03: the test makes its
+    own slot that starts about two minutes from now (admin API, which refuses past starts), books it, waits until
+    it has started (database clock), then tries to move it. Historical version: looked for a started CONFIRMED
+    seed reservation and skipped (BLOCKED_ENVIRONMENT) when earlier tests or the date had used it up."""
+    import time
+    admin, user = new(), new()
     flows.login_seed(admin, "admin")
-    owners = {SEED["reserver"][0]: "reserver", SEED["reserver2"][0]: "reserver2"}
-    started = [r for r in admin_data(admin)["reservations"]
-               if r["status"] == "CONFIRMED" and r["email"] in owners and parse_time(r["start_time"]) < dt.datetime.now()]
-    if not started:
-        pytest.skip("BLOCKED_ENVIRONMENT: no started reservation for a seed reservation user")
-    r = started[0]
-    user = new()
-    flows.login_seed(user, owners[r["email"]])
-    space = flows.reservable_space(user)
-    target = flows.open_slots(user, space["space_id"])[-1]["slot_id"]
-    s, _ = user.post("api/booking", {"action": "update", "reservationId": str(r["reservation_id"]),
-                                     "slotId": str(target), "spaceId": str(space["space_id"])})
-    assert s in (400, 409)
-    after = [x for x in admin_data(admin)["reservations"] if x["reservation_id"] == r["reservation_id"]][0]
-    assert after["start_time"] == r["start_time"]
+    flows.login_seed(user, "reserver")
+    start = (dt.datetime.now() + dt.timedelta(minutes=2)).replace(second=0, microsecond=0)
+    made = None
+    for sp in user.get("api/spaces/search")[1]["rows"]:
+        if not sp.get("reservable"):
+            continue
+        s, body = admin.post("api/admin/slots", {"space_id": int(sp["space_id"]), "status": "AVAILABLE",
+                                                 "start_time": start.strftime("%Y-%m-%d %H:%M"),
+                                                 "end_time": (start + dt.timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M")})
+        if s == 201:
+            made = (int(sp["space_id"]), body["slot_id"])
+            break
+    assert made, "could not create a test slot on any reservable space"
+    space_id, slot_id = made
+    s, booked = flows.book(user, space_id, slot_id)
+    assert s == 201, booked
+    time.sleep(max(0.0, (start - dt.datetime.now()).total_seconds()) + 5)
+    others = [x["slot_id"] for x in flows.open_slots(user, space_id) if x["slot_id"] != slot_id]
+    assert others, "need another open slot to move to"
+    s, body = user.post("api/booking", {"action": "update", "reservationId": str(booked["reservationId"]),
+                                        "slotId": str(others[-1]), "spaceId": str(space_id)})
+    assert s == 409, body
+    mine = [r for r in flows.my_reservations(user) if r["reservation_id"] == booked["reservationId"]][0]
+    assert mine["slot_id"] == slot_id and mine["status"] == "CONFIRMED"
 
 
 @pytest.mark.isolated

@@ -56,7 +56,6 @@ public class SpaceSearchServlet extends HttpServlet {
             List<Map<String, Object>> results = new ArrayList<>();
             TreeSet<String> cities = new TreeSet<>();
             TreeSet<String> types = new TreeSet<>();
-            LocalDateTime now = LocalDateTime.now();
             for (Map<String, Object> s : rows(FunctionalRequirementServlet.SQL_FR5, new Object[0])) {
                 int spaceId = Integer.parseInt(String.valueOf(s.get("space_id")));
                 List<Map<String, Object>> detail = rows(FunctionalRequirementServlet.SQL_FR2, new Object[]{spaceId});
@@ -79,7 +78,9 @@ public class SpaceSearchServlet extends HttpServlet {
                 if (reservable) {
                     for (Map<String, String> slot : BookingServlet.querySlots(spaceId)) {
                         LocalDateTime start = parse(slot.get("start_time"));
-                        if (start == null || !start.isAfter(now)) continue;
+                        // B-21: "future" is decided by the database clock only (B-04's start_time > NOW()),
+                        // the same clock the hold and confirm statements use; no second JVM clock check.
+                        if (start == null) continue;
                         if (date != null && !start.toLocalDate().equals(date)) continue;
                         open++;
                         if (nextOpen == null) nextOpen = String.valueOf(slot.get("start_time"));
