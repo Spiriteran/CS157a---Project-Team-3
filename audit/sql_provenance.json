@@ -1398,17 +1398,7 @@
   {
    "hash": "7854bc2cca29ad01",
    "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 31,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "7854bc2cca29ad01",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 478,
+   "line": 32,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1418,7 +1408,7 @@
   {
    "hash": "8f589e9900f78ba2",
    "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 32,
+   "line": 33,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1428,7 +1418,7 @@
   {
    "hash": "22546cada141f023",
    "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 33,
+   "line": 34,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1438,7 +1428,7 @@
   {
    "hash": "60854c128629c3f8",
    "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 34,
+   "line": 35,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1448,7 +1438,7 @@
   {
    "hash": "d8b1bb6284d6e51f",
    "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 35,
+   "line": 36,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1458,7 +1448,7 @@
   {
    "hash": "f35b13b94da1e253",
    "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 40,
+   "line": 41,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1468,7 +1458,7 @@
   {
    "hash": "790e4f1914422a18",
    "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 40,
+   "line": 41,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1478,17 +1468,7 @@
   {
    "hash": "f3eef5a02d502608",
    "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 40,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "ac87d6185af9a8fd",
-   "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 74,
+   "line": 41,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1499,16 +1479,6 @@
    "hash": "6a11e9ae1b42942d",
    "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
    "line": 84,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "e7dcb9813c4b37d6",
-   "path": "src/main/java/com/cityrecreation/controller/AdminConsoleServlet.java",
-   "line": 89,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1568,7 +1538,7 @@
   {
    "hash": "b0920c933d74220d",
    "path": "src/main/java/com/cityrecreation/controller/BookingServlet.java",
-   "line": 193,
+   "line": 204,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1599,16 +1569,6 @@
    "hash": "47e108b5e8da32a3",
    "path": "src/main/java/com/cityrecreation/controller/EventServlet.java",
    "line": 48,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "47e108b5e8da32a3",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 357,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1768,17 +1728,7 @@
   {
    "hash": "021a878e672673ac",
    "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 227,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "021a878e672673ac",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 195,
+   "line": 238,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1788,17 +1738,7 @@
   {
    "hash": "2159d61568c66a4d",
    "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 285,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "2159d61568c66a4d",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 277,
+   "line": 296,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1808,17 +1748,7 @@
   {
    "hash": "f155b3e4252916f0",
    "path": "src/main/java/com/cityrecreation/controller/UserServlet.java",
-   "line": 306,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "f155b3e4252916f0",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 261,
+   "line": 317,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1828,7 +1758,7 @@
   {
    "hash": "a4403ed0007574a2",
    "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 31,
+   "line": 21,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1838,7 +1768,7 @@
   {
    "hash": "dd48af2bb34dd841",
    "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 60,
+   "line": 50,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1848,47 +1778,7 @@
   {
    "hash": "8d4be83f9a2706f6",
    "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 103,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "74cc561d55e12528",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 161,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "f954ca5fb7873bce",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 226,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "c1cfc9531bbe6423",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 291,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "27bc950d71ee1f54",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 307,
+   "line": 93,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,
@@ -1898,67 +1788,7 @@
   {
    "hash": "4c0319d86ec31d59",
    "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 336,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "88e525cedcc2462b",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 375,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "ba40252509a229ef",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 395,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "5221b168f5258023",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 423,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "38372e1c33027fc5",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 448,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "264dfe0dfc223b02",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 477,
-   "class": "UNESTABLISHED",
-   "origin_commit": "pre-2392e99",
-   "author": null,
-   "replacement_commit": null,
-   "checklist_id": null
-  },
-  {
-   "hash": "e4755e353d151c4e",
-   "path": "src/main/java/com/cityrecreation/service/JdbcGeneralUserService.java",
-   "line": 479,
+   "line": 151,
    "class": "UNESTABLISHED",
    "origin_commit": "pre-2392e99",
    "author": null,

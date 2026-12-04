@@ -1,5 +1,6 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.AdminSql;
 import com.cityrecreation.util.DatabaseUtil;
 import com.google.gson.Gson;
 
@@ -70,12 +71,11 @@ public class AdminConsoleServlet extends HttpServlet {
         String action = String.valueOf(in.get("action"));
         String details;
         switch (action) {
-            case "create_facility": {
-                int id = insert(c, "INSERT INTO FACILITY (city_id, name, address, is_active) VALUES (?, ?, ?, TRUE)", in.get("cityId"), in.get("name"), in.get("address"));
-                details = "facility_id=" + id + ", city_id=" + in.get("cityId") + ", name=" + in.get("name") + ", address=" + in.get("address");
-                break;
-            }
-            case "create_space": {
+            // create_facility was retired in R6: no page or test used it, and it duplicated POST /api/admin/facilities
+            // (team A-02, which admin.html uses). Answered 410, like U-05/U-06.
+            case "create_facility":
+                throw new ReservationServlet.Refusal(410, "This action was removed. Use POST /api/admin/facilities.");
+            case "create_space": {   // kept: admin.html "Create space" form and test_restored FR28 use it
                 int id = insert(c, "INSERT INTO SPACE (facility_id, name, space_type, access_mode, price, is_active) VALUES (?, ?, ?, ?, ?, TRUE)", in.get("facilityId"), in.get("name"), in.get("spaceType"), in.get("accessMode"), in.get("price"));
                 details = "space_id=" + id + ", facility_id=" + in.get("facilityId") + ", name=" + in.get("name") + ", type=" + in.get("spaceType") + ", mode=" + in.get("accessMode") + ", price=" + in.get("price");
                 break;
@@ -86,7 +86,7 @@ public class AdminConsoleServlet extends HttpServlet {
                 details = "space_id=" + in.get("spaceId") + ", name=" + in.get("name") + ", type=" + in.get("spaceType") + ", mode=" + in.get("accessMode") + ", price=" + in.get("price");
                 break;
             case "deactivate_space":
-                changed(ReservationServlet.update(c, "UPDATE SPACE SET is_active = FALSE WHERE space_id = ?", Integer.parseInt(in.get("spaceId"))));
+                changed(ReservationServlet.update(c, AdminSql.SET_SPACE_ACTIVE, false, Integer.parseInt(in.get("spaceId"))));   // N-09
                 details = "space_id=" + in.get("spaceId");
                 break;
             case "cancel_reservation": {

@@ -187,15 +187,15 @@ public class ReservationServlet extends HttpServlet {
             }
         }
         if (eventId == 0) return 0;
-        com.cityrecreation.service.GeneralUserService users =
-                com.cityrecreation.service.ServiceRegistry.getGeneralUserService();
-        for (com.cityrecreation.model.Comment c : users.getEventComments(eventId)) {
-            imageFiles(conn, ImageSql.COMMENT_IMAGES, c.getCommentId());          // N-04b
-            update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, c.getCommentId());
-            update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, c.getCommentId());
+        // Comments (E-06) and participants (E-05) are read on this transaction's connection, so the deletes
+        // below see the same rows (earlier: a separate connection through JdbcGeneralUserService).
+        for (int commentId : ints(conn, EventSql.LIST_COMMENTS, eventId, "comment_id")) {              // E-06
+            imageFiles(conn, ImageSql.COMMENT_IMAGES, commentId);                  // N-04b
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, commentId);
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, commentId);
         }
-        for (com.cityrecreation.model.EventParticipant p : users.getEventParticipants(eventId)) {
-            update(conn, EventServlet.DELETE_RSVP_SQL, p.getUserId(), eventId);
+        for (int userId : ints(conn, EventSql.LIST_PARTICIPANTS, eventId, "user_id")) {                // E-05
+            update(conn, EventServlet.DELETE_RSVP_SQL, userId, eventId);
         }
         imageFiles(conn, ImageSql.EVENT_IMAGES, eventId);                           // N-04a
         update(conn, ImageSql.DELETE_EVENT_IMAGES, eventId);                         // N-01
@@ -210,21 +210,33 @@ public class ReservationServlet extends HttpServlet {
         return eventId;
     }
 
+    /** One integer column of a read that takes the event id as its only parameter. */
+    private static List<Integer> ints(Connection conn, String sql, int eventId, String column) throws SQLException {
+        List<Integer> out = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, eventId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) out.add(rs.getInt(column));
+            }
+        }
+        return out;
+    }
+
     /**
      * FR-32 (H-18): an administrator deletes an event, whoever hosts it, on the caller's transaction.
      * Same order as deleteEventOf (comment images, comments, RSVPs, event images) and then the
      * team-supplied N-10. The reservation is not touched and stays CONFIRMED. False if no such event.
      */
     static boolean adminDeleteEvent(Connection conn, int eventId) throws SQLException {
-        com.cityrecreation.service.GeneralUserService users =
-                com.cityrecreation.service.ServiceRegistry.getGeneralUserService();
-        for (com.cityrecreation.model.Comment c : users.getEventComments(eventId)) {
-            imageFiles(conn, ImageSql.COMMENT_IMAGES, c.getCommentId());          // N-04b
-            update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, c.getCommentId());
-            update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, c.getCommentId());
+        // Comments (E-06) and participants (E-05) are read on this transaction's connection, so the deletes
+        // below see the same rows (earlier: a separate connection through JdbcGeneralUserService).
+        for (int commentId : ints(conn, EventSql.LIST_COMMENTS, eventId, "comment_id")) {              // E-06
+            imageFiles(conn, ImageSql.COMMENT_IMAGES, commentId);                  // N-04b
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, commentId);
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, commentId);
         }
-        for (com.cityrecreation.model.EventParticipant p : users.getEventParticipants(eventId)) {
-            update(conn, EventServlet.DELETE_RSVP_SQL, p.getUserId(), eventId);
+        for (int userId : ints(conn, EventSql.LIST_PARTICIPANTS, eventId, "user_id")) {                // E-05
+            update(conn, EventServlet.DELETE_RSVP_SQL, userId, eventId);
         }
         imageFiles(conn, ImageSql.EVENT_IMAGES, eventId);                           // N-04a
         update(conn, ImageSql.DELETE_EVENT_IMAGES, eventId);                         // N-01
