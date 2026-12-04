@@ -49,6 +49,7 @@ def test_guest_has_no_favorite_button_and_api_refuses(new):
     assert c.delete(f"api/user/favorites?space_id={sid}")[0] == 401
 
 
+@pytest.mark.sub("FR13-a")
 @pytest.mark.parametrize("who", ["general", "general2", "reserver", "reserver2", "admin"])
 def test_signed_in_user_can_favorite_and_unfavorite(new, who):
     c = new()
@@ -96,3 +97,32 @@ def test_pages_and_scripts_are_revalidated(new):
     for path in ("explore.html", "favorites.html", "js/auth.js", "css/app.css"):
         r = c.context.request.get(c.base + path)
         assert r.status == 200 and "no-cache" in r.headers.get("cache-control", ""), path
+
+
+@pytest.mark.sub("FR13-a")
+def test_favorites_page_is_server_rendered_and_removes_by_form(new):
+    """favorites.html is rendered by FavoritesPageServlet (JSP): the list comes with the page, and
+    Remove is a CSRF-checked form post followed by a redirect back (no fetch on this page)."""
+    c = new()
+    flows.login_seed(c, "general2")
+    sid = _first_space_id(c)
+    was_favorite = sid in _fav_ids(c)
+    c.post("api/user/favorites", {"space_id": sid})
+    try:
+        r = c.context.request.get(c.base + "favorites.html")
+        assert r.status == 200 and f'data-testid="fav-remove-{sid}"' in r.text()
+        assert "fetch(" not in r.text()
+        forged = c.context.request.post(c.base + "favorites.html",
+                                        form={"action": "remove", "space_id": str(sid), "csrfToken": "x"})
+        assert forged.status == 403 and sid in _fav_ids(c)
+
+        p = c.open("favorites.html")
+        p.get_by_test_id(f"fav-remove-{sid}").click()
+        p.wait_for_load_state("load")
+        assert p.url.endswith("favorites.html")
+        assert p.get_by_role("status").inner_text().strip() == "Removed from favorites."
+        assert p.get_by_test_id(f"fav-remove-{sid}").count() == 0
+        assert sid not in _fav_ids(c)
+    finally:
+        if was_favorite:
+            c.post("api/user/favorites", {"space_id": sid})
