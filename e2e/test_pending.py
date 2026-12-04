@@ -84,7 +84,7 @@ def test_admin_edits_fee_attributes():
 
 def test_pages_navigate_without_json_api():
     """Every page works through server-rendered JSP and form posts; no page calls /api/* with fetch."""
-    pending("Servlet/JSP migration in progress: 6 server-rendered views (home, events, discussions, favorites, admin locations, admin log), 9 static pages left; see REMEDIATION_R5.md section 8")
+    pending("Servlet/JSP migration in progress: 9 server-rendered views (home, events, discussions, favorites, profile, reservations, my events, admin locations, admin log), 6 static pages left; see REMEDIATION_R6.md section 1")
 
 
 def test_fresh_seed_meets_course_minimums():

@@ -123,7 +123,8 @@ None of the following touches SQL:
 | M1 (2026-12-03 evening) | **3 of 6 pages**: home (`/home`), public events (`/events`, with RSVP and comment forms) and discussions are server-rendered. Remaining: explore + map, space details, availability. The "1 of 6" row above is kept as the earlier state |
 | M2 | **favorites done** (`FavoritesPageServlet` + `favorites.jsp` at `/favorites.html`, CSRF remove form, PRG). Profile, login, register remain |
 | M5 | admin locations and admin log are server-rendered (`/admin/locations`, `/admin/log`); `admin.html` remains |
-| M3, M4, M6 | not started. Authoritative inventory: `REMEDIATION_R5.md` §8 |
+| M3, M4, M6 | not started (R5 state, kept). Authoritative inventory: `REMEDIATION_R5.md` §8 |
+| R6 (2026-12-03 night) | **M2:** profile server-rendered at `/profile.html`; sign-out is a CSRF form to `/logout`; the shared header is rendered server-side (no `js/auth.js` on JSP pages). **M3:** reservations (`/reservations.html`) server-rendered; hold/confirm/move/cancel post to `ReservationsPageServlet`, which shares `BookingServlet.act` with `/api/booking`. **M4:** my events (`/my-events.html`) server-rendered; event image upload/remove are multipart/CSRF forms. Remaining static: index, explore, availability, login, register, admin. Authoritative inventory: `REMEDIATION_R5.md` → superseded by `REMEDIATION_R6.md` §1 |
 
 **Also done:**
 * R-12, R-13 (+UJ-32), U-05 and U-06 removed.
@@ -138,4 +139,4 @@ None of the following touches SQL:
 
 **`/api/health/db` retirement plan:** the harness's fail-closed identity check stays mandatory. Before the route goes, it moves to a non-public path that is enabled only by `EXPOSE_DB_IDENTITY=1`, and the harness is updated in the same change. The check is never dropped.
 
-**Still not compliant:** 9 static pages still use `fetch`, and their JSON routes remain in use. No compliance is claimed.
+**Still not compliant:** 6 static pages still use `fetch` (R6; 9 at R5), and their JSON routes remain in use. No compliance is claimed.

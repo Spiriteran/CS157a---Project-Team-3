@@ -1,11 +1,11 @@
 # Test manifest
 
-Generated from `e2e/results/runs/20261203_191733_5e71f0c_44cc553552c8.json` (2026-12-03T19:26:55) by `audit/tools/make_test_manifest.py`.
+Generated from `e2e/results/runs/20261203_203130_e957d30_e61c09984f25.json` (2026-12-03T20:40:54) by `audit/tools/make_test_manifest.py`.
 
-* Build: git `5e71f0c` + uncommitted src changes, WAR sha256 `44cc553552c873049e9c2da778fb13eced6c32396ad5bdc2006694da4f7b337c`
+* Build: git `e957d30` + uncommitted src changes, WAR sha256 `e61c09984f256e8b56854a499b8b8d3dac1b180af7ddbdcc04943f8337556f8b`
 * Selection: `-m full` .
 * Deployment: http://localhost:8083/spaces-navigator/; effective database reported by `/api/health/db`: `city_recreation_remed` as `<redacted>` (fail-closed: True)
-* Data-changing tests ran against the owner's dev DB (opt-in, approved in chat): True; backup `<private>/remed_baseline.sql` sha256 `d9d9c639c20d265a47867ec7a58ab2520cfb79ce390c0816adbfc85ab12f3b54`
+* Data-changing tests ran against the owner's dev DB (opt-in, approved in chat): True; backup `<private>/remed_baseline.sql` sha256 `bb4af070b51ceeca5063f81cec81b8c43a4a95b5fc07b9431904579d38209707`
 
 Rule: an FR is PASS only when every subfeature passed. XFAIL, BLOCKED_* and NOT_RUN never count as passes.
 
@@ -95,7 +95,7 @@ FR totals: PARTIAL 8, PASS 24
 | FR10-c | 2FA asked at later sign-in | PASS | 1 |
 | FR11-a | profile shows role and 2FA | PASS | 1 |
 | FR11-b | phone change after registration | PASS | 1 |
-| FR12-a | preferences persist | PASS | 1 |
+| FR12-a | preferences persist | PASS | 2 |
 | FR12-b | invalid preferences refused | PASS | 1 |
 | FR13-a | add, list, remove | PASS | 7 |
 | FR13-b | no duplicates | PASS | 1 |
@@ -109,22 +109,22 @@ FR totals: PARTIAL 8, PASS 24
 | FR16-a | delete own comment | PASS | 1 |
 | FR16-b | others' comment refused | PASS | 1 |
 | FR17-a | signed-out booking refused | PASS | 7 |
-| FR17-b | general user refused on both routes | PASS | 1 |
-| FR17-c | no booking UI for general users | PASS | 1 |
+| FR17-b | general user refused on both routes | PASS | 2 |
+| FR17-c | no booking UI for general users | PASS | 2 |
 | FR18-a | seeded ineligible users refused | PASS | 2 |
 | FR18-b | missing billing refused, then allowed | PASS | 1 |
 | FR18-c | billing required only for paid reservations; access fee alone never asks for it (D-18 rev) | BLOCKED_SQL | 1 |
 | FR19-a | billing validation | PASS | 1 |
 | FR19-b | setup form then reserve | PASS | 1 |
-| FR20-a | hold a slot | PASS | 1 |
+| FR20-a | hold a slot | PASS | 2 |
 | FR20-b | past and closed slots refused | PASS | 1 |
 | FR21-a | held slot refused to others | PASS | 1 |
 | FR21-b | race: exactly one wins | PASS | 1 |
-| FR22-a | confirm and persist | PASS | 1 |
+| FR22-a | confirm and persist | PASS | 2 |
 | FR22-b | someone else's lock refused | PASS | 1 |
 | FR22-c | confirm shows the booking fee and charges nothing (D-18) | BLOCKED_SQL | 1 |
 | FR22-d | re-holding one's own live hold is refused and the original hold still confirms (R-08a path; M-HOLD-2 window shown in REMEDIATION_R5 §3) | PASS | 1 |
-| FR23-a | history lists own reservations | PASS | 1 |
+| FR23-a | history lists own reservations | PASS | 2 |
 | FR24-a | move with space/date/time picker | PASS | 1 |
 | FR24-b | others' reservation refused | PASS | 1 |
 | FR24-c | started reservation cannot move | PASS | 1 |
@@ -132,9 +132,9 @@ FR totals: PARTIAL 8, PASS 24
 | FR25-b | cancel warning dialog | PASS | 1 |
 | FR25-c | cancel with event images | PASS | 1 |
 | FR25-d | intruder cannot cancel | PASS | 1 |
-| FR26-a | create public/private event | PASS | 1 |
+| FR26-a | create public/private event | PASS | 2 |
 | FR26-b | one event per reservation | PASS | 1 |
-| FR26-c | edit visibility | PASS | 1 |
+| FR26-c | edit visibility | PASS | 2 |
 | FR26-d | invite by exact e-mail | PASS | 1 |
 | FR26-e | invite errors: duplicate, self, unknown | PASS | 1 |
 | FR26-f | invitee sees and RSVPs | PASS | 1 |
@@ -170,7 +170,7 @@ FR totals: PARTIAL 8, PASS 24
 
 Subfeatures with no test in this run: none
 
-## Every case (145: BLOCKED_DECISION 1, BLOCKED_SQL 15, NOT_RUN 2, PASS 127)
+## Every case (149: BLOCKED_DECISION 1, BLOCKED_SQL 15, NOT_RUN 2, PASS 131)
 
 | Test | Subfeatures | Kind | Status | Case |
 |---|---|---|---|---|
@@ -247,6 +247,10 @@ Subfeatures with no test in this run: none
 | `test_journeys.py::test_j12_moderation` | - | isolated workflow | PASS | J12: member comments; admin removes it; the member no longer sees it after reload. |
 | `test_journeys.py::test_j13_sessions_are_independent_and_end_on_sign_out` | FR09-f | isolated workflow | PASS | J13: the same account in two contexts; signing out in one leaves the other signed in. |
 | `test_journeys.py::test_j14_open_play_walk_up` | - | isolated workflow | PASS | J14: from a map pin to an OPEN_PLAY space: walk-up note, no Reserve button, booking refused. |
+| `test_pages_jsp.py::test_my_events_create_edit_invite_by_form` | FR26-a FR26-c | isolated | PASS |  |
+| `test_pages_jsp.py::test_reservations_hold_confirm_move_cancel_by_form` | FR20-a FR22-a FR23-a | isolated | PASS |  |
+| `test_pages_jsp.py::test_reservations_page_offers_general_user_no_booking_and_server_refuses` | FR17-b FR17-c | isolated | PASS | FR17-c on this page too: a general user sees an upgrade note and no Hold buttons (the old static page |
+| `test_pages_jsp.py::test_profile_is_server_rendered_and_refuses_forged_forms` | FR12-a | isolated | PASS | profile.html is rendered by ProfilePageServlet: the account and saved preferences come with the page, |
 | `test_pending.py::test_fee_filters` | FR01-f FR01-g FR06-e | readonly | BLOCKED_SQL | Entry-fee and booking filters on search and map (scenarios S1-S5). |
 | `test_pending.py::test_fee_details` | FR02-b | readonly | BLOCKED_SQL | Details show entry fee, booking mode and fee, notes and the informational link. |
 | `test_pending.py::test_bookability_from_booking_mode[free-none--]` | FR03-c FR05-d FR05-e FR05-f | readonly | BLOCKED_SQL | Each valid combination shows entry and booking independently; booking refused only for mode none. |
