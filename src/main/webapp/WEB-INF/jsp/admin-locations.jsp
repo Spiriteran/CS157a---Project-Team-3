@@ -11,7 +11,6 @@
     <base href="${pageContext.request.contextPath}/">
     <title>Locations | Admin</title>
     <link rel="stylesheet" href="css/app.css">
-    <script src="js/auth.js"></script>
 </head>
 <body>
 <c:set var="active" value="admin" scope="request"/>

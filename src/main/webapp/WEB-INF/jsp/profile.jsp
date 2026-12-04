@@ -8,7 +8,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User Profile &amp; Preferences | City Recreational Spaces Navigator</title>
     <link rel="stylesheet" href="css/app.css">
-    <script src="js/auth.js"></script>
     <style>
         .note { padding:.6rem .8rem; margin-bottom:1rem; border-radius:var(--radius); font-size:.86rem; }
         .note.ok { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
@@ -17,6 +16,7 @@
 </head>
 <body>
 
+<c:set var="active" value="profile" scope="request"/>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 
 <c:set var="p" value="${profile}"/>

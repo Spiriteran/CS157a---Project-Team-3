@@ -8,10 +8,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Events | City Recreational Spaces Navigator</title>
     <link rel="stylesheet" href="css/app.css">
-    <script src="js/auth.js"></script>
 </head>
 <body>
 
+<c:set var="active" value="my-events" scope="request"/>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 
 <main class="page">

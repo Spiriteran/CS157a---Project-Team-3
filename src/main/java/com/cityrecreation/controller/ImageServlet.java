@@ -117,32 +117,65 @@ public class ImageServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
+        // Form posts from the server-rendered events page carry the session's CSRF token and get a redirect back
+        // (Post/Redirect/Get) instead of JSON: an upload form, or POST /api/images/{id} with action=delete.
+        boolean form;
+        try {
+            form = req.getParameter(PageSupport.CSRF) != null;
+        } catch (IllegalStateException tooBig) {                    // multipart larger than the configured limit
+            if (String.valueOf(req.getHeader("Accept")).contains("text/html")) {
+                PageSupport.redirect(req, resp, "events", "Images must be 5 MB or smaller.");
+            } else {
+                send(resp, 413, Map.of("error", "Images must be 5 MB or smaller."));
+            }
+            return;
+        }
+        if (form) {
+            if (!PageSupport.csrfValid(req)) {
+                resp.sendError(HttpServletResponse.SC_FORBIDDEN, "The form expired. Reload the page and try again.");
+                return;
+            }
+            Integer eventId = intParam(req.getParameter("event_id"));
+            req.setAttribute(FORM_BACK, eventId == null ? "events" : "events?open=" + eventId + "#event-card-" + eventId);
+            if (pathId(req) != null) {
+                if ("delete".equals(req.getParameter("action"))) doDelete(req, resp);
+                else send(req, resp, 400, Map.of("error", "Unknown image action."));
+                return;
+            }
+        } else if (pathId(req) != null) {
+            send(resp, 405, Map.of("error", "Images are removed with an HTTP delete request."));
+            return;
+        }
+        upload(req, resp);
+    }
+
+    private void upload(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
         User me = Authz.currentUser(req);
-        if (me == null) { send(resp, 401, Map.of("error", "Sign in to upload images.")); return; }
+        if (me == null) { send(req, resp, 401, Map.of("error", "Sign in to upload images.")); return; }
         if (!Authz.hasReservationRole(me)) {
-            send(resp, 403, Map.of("error", "Uploading images needs a reservation account."));
+            send(req, resp, 403, Map.of("error", "Uploading images needs a reservation account."));
             return;
         }
         Integer eventId = intParam(req.getParameter("event_id"));
         Integer commentId = intParam(req.getParameter("comment_id"));
         if (eventId == null) {
-            send(resp, 400, Map.of("error", "event_id is required (with comment_id for a comment image)."));
+            send(req, resp, 400, Map.of("error", "event_id is required (with comment_id for a comment image)."));
             return;
         }
         try {
             // Who may attach: the event's host for event images; the comment's author for comment images.
             EventAccess.Level level = EventAccess.of(me, eventId);
-            if (level == EventAccess.Level.NONE) { send(resp, 404, Map.of("error", "Event not found.")); return; }
+            if (level == EventAccess.Level.NONE) { send(req, resp, 404, Map.of("error", "Event not found.")); return; }
             if (commentId == null) {
                 if (level != EventAccess.Level.HOST) {
-                    send(resp, 403, Map.of("error", "Only the event's host can add images to it."));
+                    send(req, resp, 403, Map.of("error", "Only the event's host can add images to it."));
                     return;
                 }
             } else {
                 Integer author = commentAuthor(eventId, commentId);
-                if (author == null) { send(resp, 404, Map.of("error", "Comment not found on this event.")); return; }
+                if (author == null) { send(req, resp, 404, Map.of("error", "Comment not found on this event.")); return; }
                 if (author != me.getUserId()) {
-                    send(resp, 403, Map.of("error", "You can add images only to your own comments."));
+                    send(req, resp, 403, Map.of("error", "You can add images only to your own comments."));
                     return;
                 }
             }
@@ -152,16 +185,16 @@ public class ImageServlet extends HttpServlet {
             try {
                 part = req.getPart("file");
             } catch (IllegalStateException tooBig) {
-                send(resp, 413, Map.of("error", "Images must be 5 MB or smaller."));
+                send(req, resp, 413, Map.of("error", "Images must be 5 MB or smaller."));
                 return;
             }
-            if (part == null) { send(resp, 400, Map.of("error", "Choose an image file.")); return; }
+            if (part == null) { send(req, resp, 400, Map.of("error", "Choose an image file.")); return; }
 
             String name;
             try (InputStream in = part.getInputStream()) {
                 name = ImageStore.save(in);                                 // validated, stored under a random name
             } catch (ReservationServlet.Refusal r) {
-                send(resp, r.status, Map.of("error", r.getMessage()));
+                send(req, resp, r.status, Map.of("error", r.getMessage()));
                 return;
             }
             long size = Files.size(ImageStore.resolve(name));
@@ -175,10 +208,10 @@ public class ImageServlet extends HttpServlet {
                     int cap = forEvent ? ImageStore.MAX_PER_EVENT : ImageStore.MAX_PER_COMMENT;
                     Integer count = lockAndCount(conn, forEvent ? ImageSql.LOCK_COUNT_EVENT_IMAGES
                             : ImageSql.LOCK_COUNT_COMMENT_IMAGES, forEvent ? eventId : commentId);   // N-05a / N-05b
-                    if (count == null) { conn.rollback(); send(resp, 404, Map.of("error", "The event or comment no longer exists.")); return; }
+                    if (count == null) { conn.rollback(); send(req, resp, 404, Map.of("error", "The event or comment no longer exists.")); return; }
                     if (count >= cap) {
                         conn.rollback();
-                        send(resp, 409, Map.of("error", (forEvent ? "An event" : "A comment")
+                        send(req, resp, 409, Map.of("error", (forEvent ? "An event" : "A comment")
                                 + " can have at most " + cap + " images."));
                         return;
                     }
@@ -198,7 +231,7 @@ public class ImageServlet extends HttpServlet {
                             + ", event_id=" + eventId + (forEvent ? "" : ", comment_id=" + commentId));
                     conn.commit();
                     stored = true;
-                    send(resp, 201, Map.of("ok", true, "image_id", imageId, "event_id", eventId,
+                    send(req, resp, 201, Map.of("ok", true, "image_id", imageId, "event_id", eventId,
                             "url", "api/images/" + imageId));
                 } catch (SQLException | RuntimeException e) {
                     conn.rollback();
@@ -208,7 +241,7 @@ public class ImageServlet extends HttpServlet {
                 }
             }
         } catch (SQLException e) {
-            send(resp, 500, Map.of("error", "The image could not be saved."));
+            send(req, resp, 500, Map.of("error", "The image could not be saved."));
         }
     }
 
@@ -217,9 +250,9 @@ public class ImageServlet extends HttpServlet {
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         User me = Authz.currentUser(req);
-        if (me == null) { send(resp, 401, Map.of("error", "Sign in first.")); return; }
+        if (me == null) { send(req, resp, 401, Map.of("error", "Sign in first.")); return; }
         Integer imageId = pathId(req);
-        if (imageId == null) { send(resp, 400, Map.of("error", "Image id is required.")); return; }
+        if (imageId == null) { send(req, resp, 400, Map.of("error", "Image id is required.")); return; }
         try {
             String file;
             try (Connection conn = DatabaseUtil.getConnection()) {
@@ -231,19 +264,19 @@ public class ImageServlet extends HttpServlet {
                             : EventAccess.of(me, (Integer) img.get("owning_event_id"));
                     if (level == EventAccess.Level.NONE) {
                         conn.rollback();
-                        send(resp, 404, Map.of("error", "Image not found."));
+                        send(req, resp, 404, Map.of("error", "Image not found."));
                         return;
                     }
                     boolean mayDelete = (Integer) img.get("user_id") == me.getUserId()
                             || level == EventAccess.Level.HOST || level == EventAccess.Level.ADMIN;
                     if (!mayDelete) {
                         conn.rollback();
-                        send(resp, 403, Map.of("error", "Only the uploader, the event's host or an admin can remove this image."));
+                        send(req, resp, 403, Map.of("error", "Only the uploader, the event's host or an admin can remove this image."));
                         return;
                     }
                     if (ReservationServlet.update(conn, ImageSql.DELETE_IMAGE, imageId) != 1) {      // N-06
                         conn.rollback();
-                        send(resp, 404, Map.of("error", "Image not found."));
+                        send(req, resp, 404, Map.of("error", "Image not found."));
                         return;
                     }
                     AdminServlet.logAction(conn, me.getUserId(), "DELETE_IMAGE", "image_id=" + imageId);
@@ -255,9 +288,9 @@ public class ImageServlet extends HttpServlet {
                 }
             }
             ImageStore.delete(file);                                         // only after the row is gone
-            send(resp, 200, Map.of("ok", true));
+            send(req, resp, 200, Map.of("ok", true));
         } catch (SQLException e) {
-            send(resp, 500, Map.of("error", "The image could not be removed."));
+            send(req, resp, 500, Map.of("error", "The image could not be removed."));
         }
     }
 
@@ -348,6 +381,18 @@ public class ImageServlet extends HttpServlet {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private static final String FORM_BACK = "imageFormBack";
+
+    /** JSON for API callers; for a form post (FORM_BACK set) a redirect back to the event card with the message. */
+    private void send(HttpServletRequest req, HttpServletResponse resp, int status, Object payload) throws IOException {
+        Object back = req.getAttribute(FORM_BACK);
+        if (back == null) { send(resp, status, payload); return; }
+        Object error = payload instanceof Map<?, ?> m ? m.get("error") : null;
+        String message = error != null ? String.valueOf(error)
+                : "delete".equalsIgnoreCase(req.getMethod()) || "delete".equals(req.getParameter("action")) ? "Image removed." : "Image added.";
+        PageSupport.redirect(req, resp, String.valueOf(back), message);
     }
 
     private void send(HttpServletResponse resp, int status, Object payload) throws IOException {

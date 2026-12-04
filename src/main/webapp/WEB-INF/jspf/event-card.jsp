@@ -21,18 +21,19 @@
             </div>
         </c:if>
 
-        <%-- FR-27: event images (server-rendered list; upload/remove through /api/images) --%>
+        <%-- FR-27: event images (server-rendered list; upload/remove are CSRF form posts to /api/images, answered with a redirect back) --%>
         <div class="image-strip" data-testid="event-images-${eid}">
             <c:forEach var="im" items="${e.images}">
                 <figure class="image-thumb" data-testid="image-${im.image_id}">
                     <a href="api/images/${im.image_id}" target="_blank" rel="noopener"><img src="api/images/${im.image_id}" alt="Event image" loading="lazy"></a>
                     <c:if test="${not empty viewer and (im.user_id == viewer.userId or e.is_host or e.is_admin)}">
-                        <button type="button" class="comment-delete-btn" data-testid="image-delete-${im.image_id}" onclick="removeImage(${im.image_id})">Remove</button>
+                        <form method="post" action="api/images/${im.image_id}" onsubmit="return confirm('Remove this image?');" style="display:inline"><input type="hidden" name="csrfToken" value="${csrfToken}"><input type="hidden" name="action" value="delete"><input type="hidden" name="event_id" value="${eid}"><button class="comment-delete-btn" data-testid="image-delete-${im.image_id}">Remove</button></form>
                     </c:if>
                 </figure>
             </c:forEach>
             <c:if test="${e.is_host and e.can_upload and fn:length(e.images) lt e.max_event_images}">
-                <form class="image-upload" action="api/images?event_id=${eid}" onsubmit="return uploadImage(this);">
+                <form class="image-upload" method="post" enctype="multipart/form-data" action="api/images?event_id=${eid}">
+                    <input type="hidden" name="csrfToken" value="${csrfToken}"><input type="hidden" name="event_id" value="${eid}">
                     <input type="file" name="file" accept="image/jpeg,image/png" required data-testid="image-file-${eid}">
                     <button type="submit" class="btn btn-ghost" data-testid="image-upload-${eid}" style="padding:.3rem .6rem;font-size:.8rem;">Add image</button>
                     <span class="meta">JPEG or PNG, up to 5 MB, <c:out value="${e.max_event_images}"/> per event</span>
@@ -103,12 +104,13 @@
                                             <figure class="image-thumb" data-testid="image-${im.image_id}">
                                                 <a href="api/images/${im.image_id}" target="_blank" rel="noopener"><img src="api/images/${im.image_id}" alt="Comment image" loading="lazy"></a>
                                                 <c:if test="${not empty viewer and (im.user_id == viewer.userId or e.is_host or e.is_admin)}">
-                                                    <button type="button" class="comment-delete-btn" data-testid="image-delete-${im.image_id}" onclick="removeImage(${im.image_id})">Remove</button>
+                                                    <form method="post" action="api/images/${im.image_id}" onsubmit="return confirm('Remove this image?');" style="display:inline"><input type="hidden" name="csrfToken" value="${csrfToken}"><input type="hidden" name="action" value="delete"><input type="hidden" name="event_id" value="${eid}"><button class="comment-delete-btn" data-testid="image-delete-${im.image_id}">Remove</button></form>
                                                 </c:if>
                                             </figure>
                                         </c:forEach>
                                         <c:if test="${cm.mine and e.can_upload and fn:length(cm.images) lt e.max_comment_images}">
-                                            <form class="image-upload" action="api/images?event_id=${eid}&amp;comment_id=${cm.comment_id}" onsubmit="return uploadImage(this);">
+                                            <form class="image-upload" method="post" enctype="multipart/form-data" action="api/images?event_id=${eid}&amp;comment_id=${cm.comment_id}">
+                                                <input type="hidden" name="csrfToken" value="${csrfToken}"><input type="hidden" name="event_id" value="${eid}">
                                                 <input type="file" name="file" accept="image/jpeg,image/png" required data-testid="comment-image-file-${cm.comment_id}">
                                                 <button type="submit" class="comment-delete-btn" data-testid="comment-image-upload-${cm.comment_id}">Attach image</button>
                                             </form>
