@@ -50,13 +50,13 @@ public class MyEventsServlet extends HttpServlet {
         catch (SQLException e) { e.printStackTrace(); send(resp, 409, error("That reservation cannot be used for this event.")); }
     }
 
-    private void create(int userId, Map<String, String> in) throws SQLException {
+    static void create(int userId, Map<String, String> in) throws SQLException {
         String title = in.get("title"); if (title == null || title.trim().isEmpty()) throw new SQLException("title required");
         String sql = "INSERT INTO EVENT (reservation_id, title, description, visibility) SELECT r.reservation_id, ?, ?, ? FROM RESERVATION r WHERE r.reservation_id = ? AND r.user_id = ? AND r.status = 'CONFIRMED'";
         try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql)) { p.setString(1, title.trim()); p.setString(2, in.getOrDefault("description", "").trim()); p.setString(3, "PRIVATE".equals(in.get("visibility")) ? "PRIVATE" : "PUBLIC"); p.setInt(4, Integer.parseInt(in.get("reservationId"))); p.setInt(5, userId); if (p.executeUpdate() != 1) throw new SQLException("event not created"); }
     }
 
-    private void update(int userId, Map<String, String> in) throws SQLException {
+    static void update(int userId, Map<String, String> in) throws SQLException {
         String sql = "UPDATE EVENT e JOIN RESERVATION r ON r.reservation_id = e.reservation_id SET e.title = ?, e.description = ?, e.visibility = ? WHERE e.event_id = ? AND r.user_id = ?";
         try (Connection c = DatabaseUtil.getConnection(); PreparedStatement p = c.prepareStatement(sql)) { p.setString(1, in.get("title")); p.setString(2, in.getOrDefault("description", "")); p.setString(3, "PRIVATE".equals(in.get("visibility")) ? "PRIVATE" : "PUBLIC"); p.setInt(4, Integer.parseInt(in.get("eventId"))); p.setInt(5, userId); if (p.executeUpdate() != 1) throw new SQLException("event not updated"); }
     }

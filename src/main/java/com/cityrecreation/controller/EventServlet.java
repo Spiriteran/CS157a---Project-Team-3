@@ -340,23 +340,25 @@ public class EventServlet extends HttpServlet {
 
     private void handleInvite(Connection conn, User viewer, EventAccess.Level level, int eventId, JsonObject body,
                               HttpServletResponse resp) throws SQLException, IOException {
+        send(resp, invite(conn, viewer, level, eventId, UserServlet.getStr(body, "email")));
+    }
+
+    /** Host or admin invites a registered account by e-mail (E-01i). Shared by this JSON route and the
+     *  server-rendered My Events page. */
+    static Outcome invite(Connection conn, User viewer, EventAccess.Level level, int eventId, String email)
+            throws SQLException {
         if (level != EventAccess.Level.HOST && level != EventAccess.Level.ADMIN) {
-            sendError(resp, 403, "Only the event host can invite people.");
-            return;
+            return Outcome.fail(403, "Only the event host can invite people.");
         }
-        String email = UserServlet.getStr(body, "email");
         User invitee = email == null ? null : ServiceRegistry.getGeneralUserService().findByEmail(email.trim());
         if (invitee == null) {
-            sendError(resp, 404, "No registered account uses that email.");
-            return;
+            return Outcome.fail(404, "No registered account uses that email.");
         }
         if (invitee.getUserId() == viewer.getUserId()) {
-            sendError(resp, 400, "You cannot invite yourself.");
-            return;
+            return Outcome.fail(400, "You cannot invite yourself.");
         }
         if (ServiceRegistry.getGeneralUserService().getUserRsvp(invitee.getUserId(), eventId) != null) {
-            sendError(resp, 409, "That person is already invited or attending.");
-            return;
+            return Outcome.fail(409, "That person is already invited or attending.");
         }
         // E-01i (team SQL): adds INVITED only if the pair does not exist, so an RSVP given in the meantime is
         // never overwritten. The invitee and the event were confirmed to exist above. INSERT IGNORE still turns
@@ -372,16 +374,14 @@ public class EventServlet extends HttpServlet {
         }
         if (added == 0) {
             if (ignored.contains(1452)) {
-                sendError(resp, 404, "The event or the invited account no longer exists.");
+                return Outcome.fail(404, "The event or the invited account no longer exists.");
             } else if (ignored.isEmpty() || ignored.contains(1062)) {
-                sendError(resp, 409, "That person is already invited or attending.");
-            } else {
-                sendError(resp, 500, "The invitation could not be saved (MySQL warning " + ignored + ").");
+                return Outcome.fail(409, "That person is already invited or attending.");
             }
-            return;
+            return Outcome.fail(500, "The invitation could not be saved (MySQL warning " + ignored + ").");
         }
         AdminServlet.logAction(conn, viewer.getUserId(), "EVENT_INVITE", "event_id=" + eventId + ", invitee_id=" + invitee.getUserId());
-        writeJson(resp, 201, Map.of("ok", true, "status", "INVITED",
+        return Outcome.ok(201, Map.of("ok", true, "status", "INVITED",
                 "display_name", EventAccess.displayName(invitee.getEmail())));
     }
 

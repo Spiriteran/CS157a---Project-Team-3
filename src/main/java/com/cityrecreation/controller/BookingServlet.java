@@ -47,30 +47,39 @@ public class BookingServlet extends HttpServlet {
         resp.setContentType("application/json"); resp.setCharacterEncoding("UTF-8");
         Integer userId = userId(req);
         if (userId == null) { send(resp, 401, error("Sign in to manage reservations.")); return; }
-        Map<String, String> input = body(req);
+        Reply reply = act(body(req), userId, canReserve(req));
+        send(resp, reply.status, reply.payload);
+    }
+
+    /**
+     * One booking action (lock, confirm, update, cancel) for a signed-in user. Shared by this JSON route and the
+     * server-rendered reservations page (ReservationsPageServlet), so both run the same transactions in the same
+     * lock order. Refusals and SQL failures become a Reply with an error payload; nothing is thrown.
+     */
+    static Reply act(Map<String, String> input, int userId, boolean canReserve) {
         try {
             String action = input.get("action");
-            if (!canReserve(req)) { send(resp, 403, error("A reservation-user account is required.")); return; }
+            if (!canReserve) return new Reply(403, error("A reservation-user account is required."));
             if ("lock".equals(action)) {
                 int slotId = Integer.parseInt(input.get("slotId"));
                 requireReservableSpace(parseSpace(input.get("spaceId")), slotId);
-                lock(resp, userId, slotId);
+                return lock(userId, slotId);
             }
-            else if ("confirm".equals(action)) confirm(resp, userId, Integer.parseInt(input.get("lockId")));
-            else if ("update".equals(action)) {
+            if ("confirm".equals(action)) return confirm(userId, Integer.parseInt(input.get("lockId")));
+            if ("update".equals(action)) {
                 int slotId = Integer.parseInt(input.get("slotId"));
                 requireReservableSpace(parseSpace(input.get("spaceId")), slotId);
-                update(resp, userId, Integer.parseInt(input.get("reservationId")), slotId);
+                return update(userId, Integer.parseInt(input.get("reservationId")), slotId);
             }
-            else if ("cancel".equals(action)) cancel(resp, userId, Integer.parseInt(input.get("reservationId")));
-            else send(resp, 400, error("Unknown reservation action."));
-        } catch (NumberFormatException e) { send(resp, 400, error("Reservation ids must be numbers.")); }
-        catch (ReservationServlet.Refusal e) { send(resp, e.status, error(e.getMessage())); }
-        catch (SQLException e) { e.printStackTrace(); send(resp, 409, error("The slot is no longer available.")); }
+            if ("cancel".equals(action)) return cancel(userId, Integer.parseInt(input.get("reservationId")));
+            return new Reply(400, error("Unknown reservation action."));
+        } catch (NumberFormatException e) { return new Reply(400, error("Reservation ids must be numbers.")); }
+        catch (ReservationServlet.Refusal e) { return new Reply(e.status, error(e.getMessage())); }
+        catch (SQLException e) { e.printStackTrace(); return new Reply(409, error("The slot is no longer available.")); }
     }
 
-    private void lock(HttpServletResponse resp, int userId, int slotId) throws SQLException, IOException {
-        inTransaction(resp, conn -> {
+    private static Reply lock(int userId, int slotId) throws SQLException {
+        return inTransaction(conn -> {
             ReservationServlet.requireEligible(conn, userId);
             ReservationServlet.requireBookableSlot(conn, slotId, userId);
             Map<String, Object> result = ok("Slot held for five minutes.");
@@ -79,8 +88,8 @@ public class BookingServlet extends HttpServlet {
         });
     }
 
-    private void confirm(HttpServletResponse resp, int userId, int lockId) throws SQLException, IOException {
-        inTransaction(resp, conn -> {
+    private static Reply confirm(int userId, int lockId) throws SQLException {
+        return inTransaction(conn -> {
             int slotId;
             try (PreparedStatement ps = conn.prepareStatement(ReservationSql.RESOLVE_HOLD)) {               // B-01, no lock
                 ps.setInt(1, lockId); ps.setInt(2, userId);
@@ -95,8 +104,8 @@ public class BookingServlet extends HttpServlet {
         });
     }
 
-    private void update(HttpServletResponse resp, int userId, int reservationId, int slotId) throws SQLException, IOException {
-        inTransaction(resp, conn -> {
+    private static Reply update(int userId, int reservationId, int slotId) throws SQLException {
+        return inTransaction(conn -> {
             ReservationServlet.requireEligible(conn, userId);
             int oldSlotId;
             try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_RESERVATION_FOR_MOVE)) { // B-02
@@ -119,8 +128,8 @@ public class BookingServlet extends HttpServlet {
         });
     }
 
-    private void cancel(HttpServletResponse resp, int userId, int reservationId) throws SQLException, IOException {
-        inTransaction(resp, conn -> {
+    private static Reply cancel(int userId, int reservationId) throws SQLException {
+        return inTransaction(conn -> {
             int[] cancelled = ReservationServlet.cancelAndFree(conn, reservationId, userId);
             if (cancelled == null) throw new ReservationServlet.Refusal(404, "Reservation not found.");
             AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + reservationId + ", slot_id=" + cancelled[0]
@@ -129,27 +138,29 @@ public class BookingServlet extends HttpServlet {
         });
     }
 
-    private static final class Reply {
+    static final class Reply {
         final int status;
         final Map<String, Object> payload;
         Reply(int status, Map<String, Object> payload) { this.status = status; this.payload = payload; }
+        boolean ok() { return status < 400; }
+        String message() { Object m = payload.get(ok() ? "message" : "error"); return m == null ? "" : String.valueOf(m); }
     }
 
     private interface Work {
         Reply run(Connection conn) throws SQLException, ReservationServlet.Refusal;
     }
 
-    private void inTransaction(HttpServletResponse resp, Work work) throws SQLException, IOException {
+    private static Reply inTransaction(Work work) throws SQLException {
         try (Connection conn = DatabaseUtil.getConnection()) {
             ReservationServlet.beginBooking(conn);
             try {
                 Reply reply = work.run(conn);
                 conn.commit();
                 ReservationServlet.filesAfterCommit();
-                send(resp, reply.status, reply.payload);
+                return reply;
             } catch (ReservationServlet.Refusal e) {
                 conn.rollback();
-                send(resp, e.status, error(e.getMessage()));
+                return new Reply(e.status, error(e.getMessage()));
             } catch (SQLException e) {
                 conn.rollback();
                 throw e;
@@ -189,7 +200,7 @@ public class BookingServlet extends HttpServlet {
         return query(ReservationSql.LIST_BOOKABLE_SLOTS, new String[]{String.valueOf(spaceId)});            // B-04
     }
 
-    private List<Map<String, String>> queryReservations(int userId) throws SQLException {
+    static List<Map<String, String>> queryReservations(int userId) throws SQLException {
         String sql = "SELECT r.reservation_id, r.slot_id, r.status, ts.start_time, ts.end_time, sp.name AS space_name, f.name AS facility_name FROM RESERVATION r JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id JOIN SPACE sp ON sp.space_id = ts.space_id JOIN FACILITY f ON f.facility_id = sp.facility_id WHERE r.user_id = ? ORDER BY ts.start_time DESC";
         return query(sql, new String[]{String.valueOf(userId)});
     }
@@ -208,7 +219,7 @@ public class BookingServlet extends HttpServlet {
     private String role(HttpServletRequest req) { HttpSession s = req.getSession(false); return s == null ? "" : String.valueOf(s.getAttribute("role")); }
     /** Role read from the database, not the session, so a revoked role stops working at once. */
     private boolean canReserve(HttpServletRequest req) { return Authz.hasReservationRole(Authz.currentUser(req)); }
-    private Map<String, Object> ok(String message) { Map<String, Object> out = new LinkedHashMap<>(); out.put("ok", true); out.put("message", message); return out; }
-    private Map<String, Object> error(String message) { Map<String, Object> out = new LinkedHashMap<>(); out.put("ok", false); out.put("error", message); return out; }
+    private static Map<String, Object> ok(String message) { Map<String, Object> out = new LinkedHashMap<>(); out.put("ok", true); out.put("message", message); return out; }
+    private static Map<String, Object> error(String message) { Map<String, Object> out = new LinkedHashMap<>(); out.put("ok", false); out.put("error", message); return out; }
     private void send(HttpServletResponse resp, int status, Map<String, ?> payload) throws IOException { resp.setStatus(status); resp.getWriter().write(gson.toJson(payload)); }
 }
