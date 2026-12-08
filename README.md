@@ -24,7 +24,7 @@ Set these in the environment Tomcat starts with, for example in `$CATALINA_BASE/
 |---|---|---|
 | `DB_URL` | JDBC URL | `jdbc:mysql://localhost:3306/city_recreation?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC` |
 | `DB_USER` | database user | `root` |
-| `DB_PASSWORD` | database password | see `DatabaseUtil` |
+| `DB_PASSWORD` | database password | empty |
 | `IMAGE_DIR` | folder for uploaded images, outside the web application | `~/cs157a-images` |
 | `DB_REQUIRE_EXPLICIT` | `1` refuses to start a connection unless `DB_URL` and `DB_USER` are set | off |
 
