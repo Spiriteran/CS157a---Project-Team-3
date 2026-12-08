@@ -93,10 +93,36 @@ async function loadAdmin() {
     host.replaceChildren(
         ...section('Spaces', data.spaces.map(s => row(s.space_name, [s.facility_name, s.space_type, s.access_mode, '$' + s.price, s.is_active].join(' · '), button('Deactivate', 'deactivate', { id: s.space_id })))),
         ...section('Availability', data.slots.map(s => row(s.space_name, plainDate(s.start_time) + ' · ' + s.status, button('Change status', 'slot', { id: s.slot_id })))),
-        ...section('Reservations', data.reservations.map(r => row(r.email, [r.space_name, plainDate(r.start_time), r.status].join(' · '), r.status === 'CONFIRMED' ? button('Cancel', 'cancel', { id: r.reservation_id }) : null))),
+        ...section('Reservations', data.reservations.map(r => row(r.email, [r.space_name, plainDate(r.start_time), r.status].join(' · '), r.status === 'CONFIRMED' ? reservationControls(r, data.spaces) : null))),
         ...section('Events', data.events.map(e => { const del = button('Delete event', 'deleteEvent', { id: e.event_id, title: e.title }); del.setAttribute('data-testid', 'admin-delete-event-' + e.event_id); return row(e.title, e.visibility + ' · ' + e.description, el('span', {}, button('Edit', 'event', { id: e.event_id, title: e.title, description: e.description, visibility: e.visibility }), del)); })),
         ...section('Comments', data.comments.map(c => row(c.email + ' · ' + c.title, c.body, button('Delete', 'comment', { id: c.comment_id }))))
     );
+}
+// FR-30: move another user's reservation. The slot list is the same one the booking page offers (B-04).
+function reservationControls(r, spaces) {
+    const move = el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Move' });
+    move.dataset.testid = 'admin-move-' + r.reservation_id;
+    const box = el('span', { className: 'reservation-actions' }, move, button('Cancel', 'cancel', { id: r.reservation_id }));
+    move.addEventListener('click', () => {
+        const space = el('select', { 'aria-label': 'New space' }, el('option', { value: '', textContent: 'Choose space' }),
+            ...spaces.filter(s => s.access_mode !== 'OPEN_PLAY' && String(s.is_active) !== 'false' && String(s.is_active) !== '0')
+                .map(s => el('option', { value: String(s.space_id), textContent: s.space_name + ' · ' + s.facility_name })));
+        const slot = el('select', { 'aria-label': 'New time' }, el('option', { value: '', textContent: 'Choose time' }));
+        const save = el('button', { type: 'button', className: 'btn btn-primary', textContent: 'Save move' });
+        space.dataset.testid = 'admin-move-space'; slot.dataset.testid = 'admin-move-slot'; save.dataset.testid = 'admin-move-save';
+        space.addEventListener('change', async () => {
+            const response = await fetch('api/booking?space_id=' + encodeURIComponent(space.value), { credentials: 'same-origin' });
+            const data = await response.json().catch(() => ({}));
+            slot.replaceChildren(el('option', { value: '', textContent: (data.slots || []).length ? 'Choose time' : 'No open times' }),
+                ...(data.slots || []).map(s => el('option', { value: String(s.slot_id), textContent: plainDate(s.start_time) })));
+        });
+        save.addEventListener('click', () => {
+            if (!space.value || !slot.value) { alert('Choose a space and a time.'); return; }
+            adminPost('move_reservation', { reservationId: String(r.reservation_id), spaceId: space.value, slotId: slot.value });
+        });
+        box.replaceChildren(space, slot, save);
+    });
+    return box;
 }
 const ACTIONS = {
     deactivate: d => adminPost('deactivate_space', { spaceId: d.id }),

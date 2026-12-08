@@ -128,6 +128,65 @@ public class BookingServlet extends HttpServlet {
         });
     }
 
+    /**
+     * FR-30: an administrator moves another user's reservation to a different open slot. The reservation keeps
+     * its owner and id, so its event moves with it. The owner's eligibility is deliberately not required here
+     * (D-17: administrators may edit the reservations of a demoted user); every slot check still applies.
+     * Lock order is the booking order: both USER rows (lower id first, as in the role change), then the
+     * RESERVATION, then the TIME_SLOT. The acting administrator's role is re-read under that lock.
+     */
+    static Reply adminMove(int adminId, int reservationId, int spaceId, int slotId) throws SQLException {
+        int ownerId;
+        // R-11 only to learn which USER row to lock; its lock is released at once, and B-02 re-verifies the owner.
+        try (Connection conn = DatabaseUtil.getConnection()) {
+            ReservationServlet.beginBooking(conn);
+            try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_RESERVATION_FOR_CANCEL)) {
+                ps.setInt(1, reservationId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) return new Reply(404, error("No confirmed reservation with that id."));
+                    ownerId = rs.getInt("user_id");
+                }
+            } finally {
+                conn.rollback();
+            }
+        }
+        try {
+            requireReservableSpace(spaceId, slotId);
+        } catch (ReservationServlet.Refusal e) {
+            return new Reply(e.status, error(e.getMessage()));
+        }
+        return inTransaction(conn -> {
+            String actingRole = null;
+            for (int id : new int[] {Math.min(adminId, ownerId), Math.max(adminId, ownerId)}) {
+                try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_ELIGIBILITY)) {   // R-02 rev 2
+                    ps.setInt(1, id);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next() && id == adminId) actingRole = rs.getString("role_name");
+                    }
+                }
+            }
+            if (!Authz.ADMIN.equals(actingRole)) throw new ReservationServlet.Refusal(403, "Admin role required.");
+            int oldSlotId;
+            try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_RESERVATION_FOR_MOVE)) { // B-02
+                ps.setInt(1, reservationId); ps.setInt(2, ownerId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw new ReservationServlet.Refusal(409, "The reservation changed while it was being moved.");
+                    if (!rs.getBoolean("is_future")) throw new ReservationServlet.Refusal(409, "A reservation that has already started cannot be moved.");
+                    oldSlotId = rs.getInt("slot_id");
+                }
+            }
+            ReservationServlet.requireBookableSlot(conn, slotId, ownerId);
+            if (ReservationServlet.update(conn, ReservationSql.MOVE_RESERVATION, slotId, reservationId) != 1) {   // B-03
+                throw new ReservationServlet.Refusal(409, "The reservation changed while it was being moved.");
+            }
+            ReservationServlet.freeSlot(conn, oldSlotId, ownerId);
+            ReservationServlet.update(conn, ReservationSql.REMOVE_OWN_HOLD, slotId, ownerId);                      // R-09
+            AdminServlet.logAction(conn, adminId, "ADMIN_MOVE_RESERVATION", "reservation_id=" + reservationId
+                    + ", owner_id=" + ownerId + ", from_slot=" + oldSlotId + ", to_slot=" + slotId);
+            return new Reply(200, ok("Reservation moved."));
+        });
+    }
+
     private static Reply cancel(int userId, int reservationId) throws SQLException {
         return inTransaction(conn -> {
             int[] cancelled = ReservationServlet.cancelAndFree(conn, reservationId, userId);

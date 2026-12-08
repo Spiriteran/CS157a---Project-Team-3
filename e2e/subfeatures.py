@@ -56,7 +56,7 @@ CATALOG = {
              "f": "space reactivate (H-17)"},
     "FR29": {"a": "slot create validation and overlap", "b": "RESERVED not writable by admin", "c": "admin changes slot status",
              "d": "concurrent overlapping slot creates: exactly one succeeds (A-08)"},
-    "FR30": {"a": "admin cancel frees slot"},
+    "FR30": {"a": "admin cancel frees slot", "b": "admin moves another user's reservation"},
     "FR31": {"a": "role change takes effect", "b": "self-demotion refused", "c": "non-admins refused",
              "d": "demotion preserves CONFIRMED reservations (D-17 rev)",
              "e": "demotion neither releases nor extends holds; they expire normally (D-17 rev)",

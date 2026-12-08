@@ -46,6 +46,19 @@ public class AdminConsoleServlet extends HttpServlet {
         setup(resp); if (!isAdmin(req)) { send(resp, 403, error("Administrator access is required.")); return; }
         int adminId = (Integer) req.getSession(false).getAttribute("userId");
         Map<String, String> in = body(req);
+        if ("move_reservation".equals(in.get("action"))) {   // runs its own transactions in the booking lock order
+            try {
+                BookingServlet.Reply reply = BookingServlet.adminMove(adminId, Integer.parseInt(in.get("reservationId")),
+                        Integer.parseInt(in.get("spaceId")), Integer.parseInt(in.get("slotId")));
+                send(resp, reply.status, reply.payload);
+            } catch (NumberFormatException e) {
+                send(resp, 400, error("A required value is missing or not a number."));
+            } catch (SQLException e) {
+                e.printStackTrace();
+                send(resp, 409, error("The slot is no longer available."));
+            }
+            return;
+        }
         try (Connection c = DatabaseUtil.getConnection()) {
             ReservationServlet.beginBooking(c);
             try {
