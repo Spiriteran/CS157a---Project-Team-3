@@ -277,12 +277,15 @@ public class UserServlet extends HttpServlet {
                     row.put("space_id", rs.getInt("space_id"));
                     row.put("space_name", rs.getString("space_name"));
                     row.put("space_type", rs.getString("space_type"));
-                    row.put("access_mode", rs.getString("access_mode"));
-                    row.put("price", rs.getBigDecimal("price"));
+                    row.put("access_fee", rs.getBigDecimal("access_fee"));
+                    row.put("is_reservable", rs.getBoolean("is_reservable"));
+                    row.put("reservation_fee", rs.getBigDecimal("reservation_fee"));
+                    row.put("description", rs.getString("description"));
+                    row.put("is_available", rs.getBoolean("is_available"));
                     row.put("facility_name", rs.getString("facility_name"));
                     row.put("city_name", rs.getString("city_name"));
                     row.put("favorited_at", rs.getString("favorited_at"));
-                    rows.add(row);
+                    rows.add(SpaceAccess.describe(row));
                 }
             }
         }

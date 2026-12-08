@@ -44,13 +44,54 @@ async function loadUsers() {
         const save = el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Save role' });
         save.dataset.testid = 'role-save-' + u.user_id;
         save.addEventListener('click', async () => { if (await adminApi('users/role', { user_id: u.user_id, role_id: Number(select.value) })) loadUsers(); });
-        const meta = [u.role_name, u.email_verified ? 'email verified' : 'email unverified', u.twofa_enabled ? '2FA on' : '2FA off'].join(' · ');
-        const r = row(u.email, meta, el('div', { className: 'reservation-actions' }, select, save));
+        const meta = [u.is_active ? 'active' : 'deactivated', u.role_name, u.email_verified ? 'email verified' : 'email unverified', u.twofa_enabled ? '2FA on' : '2FA off'].join(' · ');
+        // D-19: activation is separate from the role, and nothing is deleted. Passwords are never shown or set here.
+        const toggle = el('button', { type: 'button', className: 'btn btn-ghost', textContent: u.is_active ? 'Deactivate' : 'Reactivate' });
+        toggle.dataset.testid = 'user-active-' + u.user_id;
+        toggle.addEventListener('click', async () => { if (await adminApi('users/active', { user_id: u.user_id, active: !u.is_active })) loadUsers(); });
+        const edit = (label, testid, path, key, current) => {
+            const b = el('button', { type: 'button', className: 'btn btn-ghost', textContent: label });
+            b.dataset.testid = testid + u.user_id;
+            b.addEventListener('click', async () => {
+                const value = prompt(label + ' for ' + u.email + ':', current || '');
+                if (value !== null && await adminApi(path, { user_id: u.user_id, [key]: value.trim() })) loadUsers();
+            });
+            return b;
+        };
+        const r = row(u.email, meta, el('div', { className: 'reservation-actions' }, select, save, toggle,
+            edit('Change email', 'user-email-', 'users/email', 'email', u.email),
+            edit('Change phone', 'user-phone-', 'users/phone', 'phone', u.phone_num)));
         r.dataset.testid = 'admin-user';
         return r;
     }));
 }
 function createSpace(event) { event.preventDefault(); adminPost('create_space', formValues(event.target)); event.target.reset(); }
+function isOn(v) { return String(v) === 'true' || String(v) === '1'; }
+// Space row controls: edit every column in place, or deactivate.
+function spaceControls(s) {
+    const edit = el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Edit' });
+    edit.dataset.testid = 'space-edit-' + s.space_id;
+    const box = el('span', { className: 'reservation-actions' }, edit, button('Deactivate', 'deactivate', { id: s.space_id }));
+    edit.addEventListener('click', () => {
+        const field = (label, props, testid) => {
+            const input = el('input', props);
+            input.dataset.testid = testid;
+            return [input, el('label', {}, label + ' ', input)];
+        };
+        const [name, nameL] = field('Name', { value: s.space_name }, 'edit-space-name');
+        const [type, typeL] = field('Type', { value: s.space_type }, 'edit-space-type');
+        const [access, accessL] = field('Access fee', { type: 'number', min: '0', step: '0.01', value: s.access_fee }, 'edit-space-access-fee');
+        const [reservable, reservableL] = field('Reservable', { type: 'checkbox', checked: isOn(s.is_reservable) }, 'edit-space-reservable');
+        const [fee, feeL] = field('Reservation fee', { type: 'number', min: '0', step: '0.01', value: s.reservation_fee }, 'edit-space-reservation-fee');
+        const [description, descriptionL] = field('Description', { value: s.description || '', maxLength: 500 }, 'edit-space-description');
+        const save = el('button', { type: 'button', className: 'btn btn-primary', textContent: 'Save space' });
+        save.dataset.testid = 'edit-space-save';
+        save.addEventListener('click', () => adminPost('update_space', { spaceId: String(s.space_id), name: name.value, spaceType: type.value,
+            accessFee: access.value, reservable: String(reservable.checked), reservationFee: fee.value, description: description.value }));
+        box.replaceChildren(nameL, typeL, accessL, reservableL, feeL, descriptionL, save);
+    });
+    return box;
+}
 function button(label, action, data) {
     const node = el('button', { type: 'button', className: 'btn btn-ghost', textContent: label });
     Object.assign(node.dataset, data, { action });
@@ -74,11 +115,11 @@ async function loadAdmin() {
     }
     const section = (heading, rows) => [el('h2', { textContent: heading }), el('div', { className: 'admin-list' }, ...rows)];
     host.replaceChildren(
-        ...section('Spaces', data.spaces.map(s => row(s.space_name, [s.facility_name, s.space_type, s.access_mode, '$' + s.price, s.is_active].join(' · '), button('Deactivate', 'deactivate', { id: s.space_id })))),
+        ...section('Spaces', data.spaces.map(s => row(s.space_name, [s.facility_name, s.space_type, s.access_label, isOn(s.is_active) ? 'active' : 'inactive'].join(' · '), spaceControls(s)))),
         ...section('Availability', data.slots.map(s => row(s.space_name, plainDate(s.start_time) + ' · ' + s.status, button('Change status', 'slot', { id: s.slot_id })))),
         ...section('Reservations', data.reservations.map(r => row(r.email, [r.space_name, plainDate(r.start_time), r.status].join(' · '), r.status === 'CONFIRMED' ? reservationControls(r, data.spaces) : null))),
         ...section('Events', data.events.map(e => { const del = button('Delete event', 'deleteEvent', { id: e.event_id, title: e.title }); del.setAttribute('data-testid', 'admin-delete-event-' + e.event_id); return row(e.title, e.visibility + ' · ' + e.description, el('span', {}, button('Edit', 'event', { id: e.event_id, title: e.title, description: e.description, visibility: e.visibility }), del)); })),
-        ...section('Comments', data.comments.map(c => row(c.email + ' · ' + c.title, c.body, button('Delete', 'comment', { id: c.comment_id }))))
+        ...section('Comments', data.comments.map(c => { const fix = button('Edit', 'editComment', { id: c.comment_id, body: c.body }); fix.setAttribute('data-testid', 'admin-edit-comment-' + c.comment_id); return row(c.email + ' · ' + c.title, c.body, el('span', {}, fix, button('Delete', 'comment', { id: c.comment_id }))); }))
     );
 }
 // FR-30: move another user's reservation. The slot list is the same one the booking page offers (B-04).
@@ -88,7 +129,7 @@ function reservationControls(r, spaces) {
     const box = el('span', { className: 'reservation-actions' }, move, button('Cancel', 'cancel', { id: r.reservation_id }));
     move.addEventListener('click', () => {
         const space = el('select', { 'aria-label': 'New space' }, el('option', { value: '', textContent: 'Choose space' }),
-            ...spaces.filter(s => s.access_mode !== 'OPEN_PLAY' && String(s.is_active) !== 'false' && String(s.is_active) !== '0')
+            ...spaces.filter(s => isOn(s.is_reservable) && isOn(s.is_active))
                 .map(s => el('option', { value: String(s.space_id), textContent: s.space_name + ' · ' + s.facility_name })));
         const slot = el('select', { 'aria-label': 'New time' }, el('option', { value: '', textContent: 'Choose time' }));
         const save = el('button', { type: 'button', className: 'btn btn-primary', textContent: 'Save move' });
@@ -111,6 +152,7 @@ const ACTIONS = {
     deactivate: d => adminPost('deactivate_space', { spaceId: d.id }),
     cancel: d => adminPost('cancel_reservation', { reservationId: d.id }),
     comment: d => adminPost('delete_comment', { commentId: d.id }),
+    editComment: d => { const body = prompt('Comment text:', d.body); if (body !== null) adminPost('update_comment', { commentId: d.id, body }); },
     deleteEvent: d => { if (confirm('Delete event "' + d.title + '" with its comments, RSVPs and images? The reservation stays confirmed.')) adminPost('delete_event', { eventId: d.id }); },
     slot: d => { const status = prompt('Enter AVAILABLE, OPEN_PLAY, or CLOSED:'); if (status) adminPost('update_slot', { slotId: d.id, status }); },
     event: d => {

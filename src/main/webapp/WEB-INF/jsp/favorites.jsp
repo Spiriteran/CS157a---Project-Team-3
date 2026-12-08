@@ -41,7 +41,7 @@
                     <c:forEach var="f" items="${favorites}">
                         <div class="card space-card" id="fav-card-${f.space_id}" data-testid="fav-card">
                             <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.3rem;">
-                                <span class="badge ${f.access_mode == 'OPEN_PLAY' ? 'green' : 'amber'}"><c:out value="${f.access_mode}"/></span>
+                                <span class="badge ${f.pay_to_play ? 'amber' : (f.reservable ? 'slate' : 'green')}"><c:out value="${f.category}"/></span>
                                 <form method="post" action="favorites.html">
                                     <input type="hidden" name="csrfToken" value="${csrfToken}">
                                     <input type="hidden" name="action" value="remove">
@@ -52,8 +52,10 @@
                             </div>
                             <h3><c:out value="${f.space_name}"/></h3>
                             <div class="space-meta"><c:out value="${f.space_type}"/> &middot; <c:out value="${f.facility_name}"/> &middot; <c:out value="${f.city_name}"/></div>
+                            <c:if test="${not empty f.description}"><p class="card-copy"><c:out value="${f.description}"/></p></c:if>
+                            <div class="space-meta" data-testid="fav-open-${f.space_id}">${f.is_available ? 'Open times available' : 'No open booking times'}</div>
                             <div class="space-foot" style="margin-top:1rem;">
-                                <span class="price"><c:out value="${f.price_label}"/></span>
+                                <span class="price"><c:out value="${f.access_label}"/></span>
                                 <a class="btn btn-ghost" href="availability.html?space_id=${f.space_id}">Availability</a>
                             </div>
                         </div>

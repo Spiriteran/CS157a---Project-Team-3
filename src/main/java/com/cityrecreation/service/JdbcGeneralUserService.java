@@ -1,5 +1,6 @@
 package com.cityrecreation.service;
 
+import com.cityrecreation.sql.AccountSql;
 import com.cityrecreation.model.User;
 import com.cityrecreation.util.DatabaseUtil;
 import com.cityrecreation.util.PasswordUtil;
@@ -16,13 +17,6 @@ import java.sql.Types;
  * authoritative MySQL `city_recreation` schema.
  */
 public class JdbcGeneralUserService implements GeneralUserService {
-
-    private static final String SELECT_USER_BASE =
-            "SELECT u.user_id, u.role_id, r.role_name, u.email, u.password_hash, "
-          + "       u.phone_num, u.email_verified, u.twofa_enabled, "
-          + "       u.billing_address, u.payment_method_stub "
-          + "FROM `USER` u "
-          + "JOIN ROLE r ON r.role_id = u.role_id ";
 
     @Override
     public User authenticate(String email, String password) {
@@ -107,12 +101,12 @@ public class JdbcGeneralUserService implements GeneralUserService {
         if (normalized == null) {
             return null;
         }
-        return findOneUser(SELECT_USER_BASE + "WHERE u.email = ?", normalized);
+        return findOneUser(AccountSql.FIND_BY_EMAIL, normalized);
     }
 
     @Override
     public User findById(int userId) {
-        return findOneUser(SELECT_USER_BASE + "WHERE u.user_id = ?", userId);
+        return findOneUser(AccountSql.FIND_BY_ID, userId);
     }
 
     private User findOneUser(String sql, Object param) {
@@ -142,6 +136,7 @@ public class JdbcGeneralUserService implements GeneralUserService {
                 rs.getBoolean("twofa_enabled")
         );
         u.setBillingAddress(rs.getString("billing_address"));
+        u.setActive(rs.getBoolean("is_active"));
         u.setPaymentMethodStub(rs.getString("payment_method_stub"));
         return u;
     }

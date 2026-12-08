@@ -18,6 +18,7 @@ public class User implements Serializable {
     private boolean emailVerified;
     private boolean twofaEnabled;
     private String billingAddress;
+    private boolean active = true;
     private String paymentMethodStub;
 
     public User() {
@@ -97,6 +98,14 @@ public class User implements Serializable {
 
     public void setTwofaEnabled(boolean twofaEnabled) {
         this.twofaEnabled = twofaEnabled;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     public String getBillingAddress() {

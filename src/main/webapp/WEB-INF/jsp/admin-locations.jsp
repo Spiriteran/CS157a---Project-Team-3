@@ -114,7 +114,7 @@
                 <tr data-testid="space-row-${s.space_id}">
                     <td><c:out value="${s.space_id}"/></td><td><c:out value="${s.space_name}"/></td>
                     <td><c:out value="${s.facility_name}"/></td><td><c:out value="${s.space_type}"/></td>
-                    <td><c:out value="${s.access_mode}"/></td>
+                    <td><c:out value="${s.access_label}"/></td>
                     <td data-testid="space-status-${s.space_id}">${on ? 'Active' : 'Inactive'}</td>
                     <td><form method="post" action="admin/locations" style="margin:0">
                         <input type="hidden" name="csrfToken" value="${csrfToken}">

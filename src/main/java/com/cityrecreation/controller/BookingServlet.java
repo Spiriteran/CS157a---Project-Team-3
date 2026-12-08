@@ -106,7 +106,7 @@ public class BookingServlet extends HttpServlet {
 
     private static Reply update(int userId, int reservationId, int slotId) throws SQLException {
         return inTransaction(conn -> {
-            ReservationServlet.requireEligible(conn, userId);
+            boolean paymentOnFile = ReservationServlet.requireEligible(conn, userId);
             int oldSlotId;
             try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_RESERVATION_FOR_MOVE)) { // B-02
                 ps.setInt(1, reservationId); ps.setInt(2, userId);
@@ -116,7 +116,7 @@ public class BookingServlet extends HttpServlet {
                     oldSlotId = rs.getInt("slot_id");
                 }
             }
-            ReservationServlet.requireBookableSlot(conn, slotId, userId);
+            ReservationServlet.requirePayment(ReservationServlet.requireBookableSlot(conn, slotId, userId), paymentOnFile);
             // B-03 has no status condition; it is safe only because B-02 locked this CONFIRMED row above.
             if (ReservationServlet.update(conn, ReservationSql.MOVE_RESERVATION, slotId, reservationId) != 1) {   // B-03
                 throw new ReservationServlet.Refusal(409, "The reservation changed while it was being moved.");
@@ -161,7 +161,7 @@ public class BookingServlet extends HttpServlet {
                 try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_ELIGIBILITY)) {   // R-02 rev 2
                     ps.setInt(1, id);
                     try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next() && id == adminId) actingRole = rs.getString("role_name");
+                        if (rs.next() && id == adminId && rs.getBoolean("is_active")) actingRole = rs.getString("role_name");
                     }
                 }
             }
@@ -235,19 +235,14 @@ public class BookingServlet extends HttpServlet {
         }
     }
 
-    /**
-     * Refuses booking on spaces whose access mode does not allow reservations, and on slots that are
-     * not currently open in the chosen space. Uses the existing FR-2 query and the open-slot query below.
-     * OPEN_PLAY is walk-in only (decision D9). PAY_TO_PLAY keeps its current behavior until the team
-     * decides its policy (open question Q-2).
-     */
+    /** Refuses non-reservable or inactive spaces, and slots that are not currently open in the chosen space. */
     static void requireReservableSpace(int spaceId, int slotId) throws SQLException, ReservationServlet.Refusal {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> space = (List<Map<String, Object>>) FunctionalRequirementServlet
                 .runQuery(FunctionalRequirementServlet.SQL_FR2, new Object[]{spaceId}).get("rows");
         if (space.isEmpty()) throw new ReservationServlet.Refusal(404, "Space not found.");
-        if ("OPEN_PLAY".equals(space.get(0).get("access_mode"))) {
-            throw new ReservationServlet.Refusal(409, "Open-play spaces are first come, first served on site and cannot be reserved.");
+        if (!SpaceAccess.truthy(space.get(0).get("is_reservable"))) {
+            throw new ReservationServlet.Refusal(409, "Walk-in spaces are first come, first served on site and cannot be reserved.");
         }
         for (Map<String, String> slot : querySlots(spaceId)) {
             if (String.valueOf(slotId).equals(slot.get("slot_id"))) return;

@@ -26,6 +26,11 @@ final class Authz {
         if (userId == null) return null;
         User user = ServiceRegistry.getGeneralUserService().findById(userId);
         if (user == null) return null;
+        if (!user.isActive()) {   // D-19: an open session of a deactivated account ends on its next request
+            HttpSession stale = req.getSession(false);
+            if (stale != null) stale.invalidate();
+            return null;
+        }
         HttpSession session = req.getSession(false);
         if (session != null && !user.getRoleName().equals(session.getAttribute("role"))) {
             // keep the session aliases in step with the database for older readers

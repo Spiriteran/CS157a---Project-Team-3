@@ -9,7 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.sql.Connection;
 import java.util.List;
 import java.util.Map;
@@ -38,10 +37,6 @@ public class FavoritesPageServlet extends HttpServlet {
         }
         try (Connection conn = DatabaseUtil.getConnection()) {
             List<Map<String, Object>> rows = UserServlet.listFavorites(conn, viewer.getUserId());
-            for (Map<String, Object> r : rows) {
-                Object price = r.get("price");
-                r.put("price_label", price instanceof BigDecimal p && p.signum() > 0 ? "$" + p.toPlainString() : "Free");
-            }
             req.setAttribute("favorites", rows);
         } catch (Exception e) {
             e.printStackTrace();

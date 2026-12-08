@@ -42,6 +42,8 @@ public class SpaceSearchServlet extends HttpServlet {
         String q = trim(req.getParameter("q"));
         String city = trim(req.getParameter("city"));
         String type = trim(req.getParameter("type"));
+        String access = trim(req.getParameter("access"));     // "", free or paid
+        String booking = trim(req.getParameter("booking"));   // "", none, free or paid
         boolean availableOnly = "1".equals(req.getParameter("available")) || "true".equals(req.getParameter("available"));
         LocalDate date = null;
         if (!trim(req.getParameter("date")).isEmpty()) {
@@ -58,8 +60,7 @@ public class SpaceSearchServlet extends HttpServlet {
             TreeSet<String> types = new TreeSet<>();
             for (Map<String, Object> s : rows(FunctionalRequirementServlet.SQL_FR5, new Object[0])) {
                 int spaceId = Integer.parseInt(String.valueOf(s.get("space_id")));
-                List<Map<String, Object>> detail = rows(FunctionalRequirementServlet.SQL_FR2, new Object[]{spaceId});
-                String spaceType = detail.isEmpty() ? "" : String.valueOf(detail.get(0).get("space_type"));
+                String spaceType = String.valueOf(s.get("space_type"));
                 String cityName = String.valueOf(s.get("city_name"));
                 cities.add(cityName);
                 types.add(spaceType);
@@ -72,7 +73,11 @@ public class SpaceSearchServlet extends HttpServlet {
                 // Open = what the booking page would offer: BookingServlet.querySlots (B-04) lists only
                 // future AVAILABLE slots with no confirmed reservation and no live hold, in an active
                 // space and facility. Walk-in spaces have no bookable slots by policy.
-                boolean reservable = !"OPEN_PLAY".equals(s.get("access_mode"));
+                boolean reservable = SpaceAccess.truthy(s.get("is_reservable"));
+                boolean paidAccess = SpaceAccess.paid(s.get("access_fee"));
+                if (("free".equals(access) && paidAccess) || ("paid".equals(access) && !paidAccess)) continue;
+                String bookingKind = !reservable ? "none" : SpaceAccess.paid(s.get("reservation_fee")) ? "paid" : "free";
+                if (!booking.isEmpty() && !booking.equals(bookingKind)) continue;
                 int open = 0;
                 String nextOpen = null;
                 if (reservable) {

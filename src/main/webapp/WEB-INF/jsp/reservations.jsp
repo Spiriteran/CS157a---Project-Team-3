@@ -42,6 +42,10 @@
             <div id="held" class="card card-pad" data-testid="held-panel" style="margin-top:1rem;">
                 <strong>Slot held for five minutes.</strong>
                 <c:if test="${not empty heldSlot}"><div class="meta"><c:out value="${heldSlot.from}"/> until <c:out value="${heldSlot.to}"/></div></c:if>
+                <c:forEach var="sp" items="${spaces}"><c:if test="${sp.space_id == spaceId}">
+                    <p class="form-note" data-testid="held-fee"><c:out value="${sp.access_label}"/>. Nothing is charged here.
+                        <c:if test="${sp.reservation_fee != '0.00'}">A reservation fee needs <a href="profile.html" target="_blank" rel="noopener">billing details in your profile</a> before you confirm.</c:if></p>
+                </c:if></c:forEach>
                 <form method="post" action="reservations.html" style="margin-top:.6rem;">
                     <input type="hidden" name="csrfToken" value="${csrfToken}">
                     <input type="hidden" name="action" value="confirm">
@@ -60,7 +64,7 @@
                 <c:when test="${empty slots}"><p class="empty-state">No upcoming slots are available for this space.</p></c:when>
                 <c:otherwise>
                     <c:forEach var="s" items="${slots}">
-                        <div class="slot-row"><span class="slot-time"><c:out value="${s.from}"/><small>until <c:out value="${s.to}"/></small></span>
+                        <div class="slot-row"><span class="slot-time"><c:out value="${s.from}"/><small>until <c:out value="${s.to}"/> &middot; ${s.reservation_fee == '0.00' ? 'free reservation' : 'paid reservation'}</small></span>
                             <form method="post" action="reservations.html">
                                 <input type="hidden" name="csrfToken" value="${csrfToken}">
                                 <input type="hidden" name="action" value="lock">

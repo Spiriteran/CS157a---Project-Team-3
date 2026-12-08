@@ -105,7 +105,7 @@
                 </c:when>
                 <c:otherwise>
                     <div id="upgrade-done">
-                        <p style="font-size:.88rem;">Two-factor sign-in is on. Before booking you also need a billing address and a payment placeholder.</p>
+                        <p style="font-size:.88rem;">Two-factor sign-in is on. A billing address and payment placeholder are needed only to reserve spaces that charge a reservation fee.</p>
                     </div>
                     <form id="billing-form" method="post" action="profile.html" style="margin-top:1rem;">
                         <input type="hidden" name="csrfToken" value="${csrfToken}">
@@ -117,7 +117,7 @@
                         <div class="field"><label for="payment-stub">Payment placeholder</label>
                             <input type="text" id="payment-stub" name="payment_method_stub" data-testid="payment-stub" placeholder="VISA-4242" required value="<c:out value='${p.payment_method_stub}'/>"></div>
                         <button type="submit" class="btn btn-primary" data-testid="billing-save">Save billing</button>
-                        <span id="billing-state" data-testid="billing-state" style="margin-left:.6rem;font-size:.84rem;"><c:out value="${readyToBook ? 'Ready to book.' : 'Missing billing or payment.'}"/></span>
+                        <span id="billing-state" data-testid="billing-state" style="margin-left:.6rem;font-size:.84rem;"><c:out value="${readyToBook ? 'Ready for paid reservations.' : 'Free reservations work now. Add both for paid reservations.'}"/></span>
                     </form>
                 </c:otherwise>
             </c:choose>

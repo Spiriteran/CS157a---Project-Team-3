@@ -23,4 +23,38 @@ public final class AccountSql {
             "UPDATE USER\n"
                     + "SET phone_num = ?\n"
                     + "WHERE user_id = ?";
+
+    /** ACC-03: look up an account by email for sign-in. Received SQL_R7_SUPPLIED_20261208.sql:14. */
+    public static final String FIND_BY_EMAIL =
+            "SELECT u.user_id,\n"
+                    + "       u.role_id,\n"
+                    + "       r.role_name,\n"
+                    + "       u.email,\n"
+                    + "       u.password_hash,\n"
+                    + "       u.phone_num,\n"
+                    + "       u.email_verified,\n"
+                    + "       u.twofa_enabled,\n"
+                    + "       u.billing_address,\n"
+                    + "       u.payment_method_stub,\n"
+                    + "       u.is_active\n"
+                    + "FROM USER u\n"
+                    + "JOIN ROLE r ON u.role_id = r.role_id\n"
+                    + "WHERE u.email = ?";
+
+    /** ACC-04: reload an account by user id. Received SQL_R7_SUPPLIED_20261208.sql:30. */
+    public static final String FIND_BY_ID =
+            "SELECT u.user_id,\n"
+                    + "       u.role_id,\n"
+                    + "       r.role_name,\n"
+                    + "       u.email,\n"
+                    + "       u.password_hash,\n"
+                    + "       u.phone_num,\n"
+                    + "       u.email_verified,\n"
+                    + "       u.twofa_enabled,\n"
+                    + "       u.billing_address,\n"
+                    + "       u.payment_method_stub,\n"
+                    + "       u.is_active\n"
+                    + "FROM USER u\n"
+                    + "JOIN ROLE r ON u.role_id = r.role_id\n"
+                    + "WHERE u.user_id = ?";
 }

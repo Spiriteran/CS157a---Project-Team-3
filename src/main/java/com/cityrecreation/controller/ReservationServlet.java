@@ -63,42 +63,53 @@ public class ReservationServlet extends HttpServlet {
      * (A-06) writes the same row, so a confirm and a demotion serialize (D-17 rev): whichever commits
      * first wins, and a confirm that waited behind a demotion reads the new role and is refused.
      */
-    static void requireEligible(Connection conn, int userId) throws SQLException, Refusal {
-        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_ELIGIBILITY)) {   // R-02 rev 2
+    static boolean requireEligible(Connection conn, int userId) throws SQLException, Refusal {
+        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_ELIGIBILITY)) {   // ACC-05
             ps.setInt(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new Refusal(404, "User not found.");
+                if (!rs.getBoolean("is_active")) throw new Refusal(403, "This account is deactivated.");
                 List<String> missing = new ArrayList<>();
                 String role = rs.getString("role_name");
                 if (!"RESERVATION_USER".equals(role) && !"ADMIN".equals(role)) missing.add("a reservation account");
                 if (!rs.getBoolean("email_verified")) missing.add("a verified email");
                 if (!rs.getBoolean("twofa_enabled")) missing.add("two-factor sign-in");
-                if (isBlank(rs.getString("billing_address"))) missing.add("a billing address");
-                if (isBlank(rs.getString("payment_method_stub"))) missing.add("a payment method");
                 if (!missing.isEmpty()) {
                     throw new Refusal(403, "You are not eligible to reserve. Missing: " + String.join(", ", missing) + ".");
                 }
+                return !isBlank(rs.getString("billing_address")) && !isBlank(rs.getString("payment_method_stub"));
             }
         }
     }
 
+    /** D-18: only a reservation with a fee needs the simulated billing details. Nothing is charged. */
+    static void requirePayment(boolean paidReservation, boolean paymentOnFile) throws Refusal {
+        if (paidReservation && !paymentOnFile) {
+            throw new Refusal(403, "You are not eligible to reserve. This reservation has a fee. Missing: a billing address and a payment method.");
+        }
+    }
+
     /** Locks the slot row, then refuses unless this user may take the slot right now. */
-    static void requireBookableSlot(Connection conn, int slotId, int userId) throws SQLException, Refusal {
+    static boolean requireBookableSlot(Connection conn, int slotId, int userId) throws SQLException, Refusal {
+        boolean paidReservation;
         try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_SLOT)) {          // R-03
             ps.setInt(1, slotId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new Refusal(404, "Time slot not found.");
                 if (!rs.getBoolean("is_future")) throw new Refusal(409, "That time slot has already started.");
                 if (!"AVAILABLE".equals(rs.getString("status")) || !rs.getBoolean("space_active")
-                        || !rs.getBoolean("facility_active")) {
+                        || !rs.getBoolean("facility_active") || !rs.getBoolean("city_active")
+                        || !rs.getBoolean("is_reservable")) {
                     throw new Refusal(409, "That time slot is not open for booking.");
                 }
+                paidReservation = SpaceAccess.paid(rs.getBigDecimal("reservation_fee"));
             }
         }
         if (exists(conn, ReservationSql.SLOT_IS_RESERVED, slotId)                                       // R-04
                 || exists(conn, ReservationSql.OTHER_LIVE_HOLD, slotId, userId)) {                        // R-05
             throw new Refusal(409, "The slot is no longer available.");
         }
+        return paidReservation;
     }
 
     /** Replaces any expired or own lock with a fresh one and returns its id. */
@@ -122,8 +133,8 @@ public class ReservationServlet extends HttpServlet {
      * user, is refused (M-HOLD-1/2). Without one (/api/reservations) R-08 checks any live own hold.
      */
     static int confirmHeldSlot(Connection conn, int slotId, int userId, Integer lockId) throws SQLException, Refusal {
-        requireEligible(conn, userId);
-        requireBookableSlot(conn, slotId, userId);
+        boolean paymentOnFile = requireEligible(conn, userId);
+        requirePayment(requireBookableSlot(conn, slotId, userId), paymentOnFile);
         boolean live = lockId == null
                 ? exists(conn, ReservationSql.OWN_LIVE_HOLD, slotId, userId)                              // R-08
                 : exists(conn, ReservationSql.THIS_HOLD_IS_LIVE, lockId, userId, slotId);                 // R-08a

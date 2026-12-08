@@ -5,7 +5,7 @@
     // AvailabilityPageServlet renders the space list; ?space_id= preselects one and loads its slots.
     function populateSpaces() {
         window.spaceRows = Array.from(document.getElementById('space').options)
-            .map(o => ({ space_id: o.value, access_mode: o.dataset.accessMode }));
+            .map(o => ({ space_id: o.value, reservable: o.dataset.reservable === 'true', fee: Number(o.dataset.fee), label: o.dataset.label }));
         if (queryParam('space_id')) loadAvailability();
     }
 
@@ -15,17 +15,19 @@
         const host = document.getElementById('schedule');
         host.innerHTML = '<p class="result-meta">Loading...</p>';
         const data = await fetchFr(3, { space_id: spaceId });
-        // Only reservation users and admins get booking controls; OPEN_PLAY spaces are walk-up only.
+        // Only reservation users and admins get booking controls; walk-in spaces cannot be reserved.
         const me = await Auth.getMe();
         const role = me && me.roleName;
         const space = (window.spaceRows || []).find(s => String(s.space_id) === String(spaceId));
-        const openPlay = space && space.access_mode === 'OPEN_PLAY';
+        const openPlay = space && !space.reservable;
         const canBook = !openPlay && (role === 'RESERVATION_USER' || role === 'ADMIN' || !me);
 
         if (data.error) { host.innerHTML = '<div class="card card-pad"><p class="err-state">' + esc(data.error) + '</p></div>'; return; }
 
         let inner = '<p class="result-meta">Upcoming time slots for space #' + esc(spaceId) + '</p>';
-        if (openPlay) inner += '<p class="form-note" data-testid="open-play-note">This is an open-play space: drop in when it is open. It cannot be reserved.</p>';
+        if (space) inner += '<p class="form-note" data-testid="access-summary">' + esc(space.label) +
+            (space.reservable && space.fee > 0 ? '. Reserving needs a billing address and payment method; nothing is charged.' : '') + '</p>';
+        if (openPlay) inner += '<p class="form-note" data-testid="open-play-note">This is a walk-in space: drop in when it is open. It cannot be reserved.</p>';
         else if (me && !canBook) inner += '<p class="form-note" data-testid="upgrade-note">Reserving needs a reservation account. <a href="profile.html#upgrade">Upgrade in your profile</a>.</p>';
         if (!data.rows || data.rows.length === 0) {
             inner += '<p class="empty-state">No time slots scheduled for this space.</p>';
@@ -63,16 +65,23 @@
             pendingSlotId = slotId;
             showEligibility(data.error || 'Your account is not eligible to reserve yet.');
         } else if (!res.ok) {
+            heldSlotId = null;
             alert(data.error || 'Could not complete reservation.');
             loadAvailability();
         }
         return res.ok ? data : null;
     }
 
+    let heldSlotId = null;   // a hold already taken: a retry confirms it, since re-holding one's own slot is refused
+
     async function reserveSlot(slotId) {
-        if (!await postReservation('api/reservations/lock', slotId)) return;
+        if (String(heldSlotId) !== String(slotId)) {
+            if (!await postReservation('api/reservations/lock', slotId)) return;
+            heldSlotId = slotId;
+        }
         const data = await postReservation('api/reservations', slotId);
         if (!data) return;
+        heldSlotId = null;
         document.getElementById('eligibility').style.display = 'none';
         alert('Reservation confirmed! (#' + data.reservation_id + ')');
         loadAvailability();
@@ -81,6 +90,8 @@
     function showEligibility(message) {
         const panel = document.getElementById('eligibility');
         panel.style.display = 'block';
+        // Billing fields appear only when the refusal is about payment (a reservation with a fee).
+        document.getElementById('elig-pay').style.display = /payment/i.test(message) ? '' : 'none';
         panel.scrollIntoView({ behavior: 'smooth' });
         setEligMsg(message);
     }

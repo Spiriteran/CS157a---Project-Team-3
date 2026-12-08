@@ -10,22 +10,25 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 RECV = ROOT / "sql" / "team" / "received"
 OUT = ROOT / "src" / "main" / "java" / "com" / "cityrecreation" / "sql"
 R4, R4B = "SQL_R4_SUPPLIED_20261203.sql", "SQL_R4b_SUPPLIED_20261203.sql"
+R7 = "SQL_R7_SUPPLIED_20261208.sql"
 
 # domain class -> [(contract id, constant name, file, first line, purpose)]
 DOMAINS = {
     "AccountSql": ("Authentication and account management", [
         ("R-01", "SAVE_ELIGIBILITY", R4, 124, "save 2FA flag, billing address and payment stub"),
         ("N-02", "SAVE_PHONE", R4, 302, "save the user's phone number"),
+        ("ACC-03", "FIND_BY_EMAIL", R7, 14, "look up an account by email for sign-in"),
+        ("ACC-04", "FIND_BY_ID", R7, 30, "reload an account by user id"),
     ]),
     "ProfileSql": ("General user profile and preferences", [
         ("U-01", "READ_PROFILE", R4, 265, "read the signed-in user's profile and preferences"),
     ]),
     "FavoritesSql": ("Favorites", [
-        ("U-03", "LIST_FAVORITES", R4, 286, "list the user's favorite spaces (pending PAY-00 columns)"),
+        ("PAY-02g", "LIST_FAVORITES", R7, 242, "list the user's favorite spaces with availability"),
     ]),
     "ReservationSql": ("Reservation workflow. Lock order in every booking transaction: USER row (R-02 rev 2), then RESERVATION (R-11, B-02), then TIME_SLOT (R-03)", [
-        ("R-02 rev 2", "READ_LOCK_ELIGIBILITY", R4B, 5, "read and lock the user's booking eligibility"),
-        ("R-03", "READ_LOCK_SLOT", R4, 17, "read and lock a slot for booking"),
+        ("ACC-05", "READ_LOCK_ELIGIBILITY", R7, 46, "read and lock the user's booking eligibility and activation flag"),
+        ("PAY-02f", "READ_LOCK_SLOT", R7, 227, "read and lock a slot with booking and fee details"),
         ("R-04", "SLOT_IS_RESERVED", R4, 28, "is the slot already reserved"),
         ("R-05", "OTHER_LIVE_HOLD", R4, 35, "does another user hold a live hold on the slot"),
         ("R-06", "CLEAR_OWN_OR_EXPIRED_HOLD", R4, 43, "clear the caller's own or an expired hold"),
@@ -38,10 +41,10 @@ DOMAINS = {
         ("B-01", "RESOLVE_HOLD", R4, 78, "resolve a hold id to its slot"),
         ("B-02", "READ_LOCK_RESERVATION_FOR_MOVE", R4, 85, "read and lock the caller's reservation before a move"),
         ("B-03", "MOVE_RESERVATION", R4, 95, "point a reservation at its new slot (only after B-02 in the same transaction)"),
-        ("B-04", "LIST_BOOKABLE_SLOTS", R4, 100, "list a space's bookable slots"),
+        ("PAY-02e", "LIST_BOOKABLE_SLOTS", R7, 196, "list bookable slots of a reservable space"),
     ]),
     "AdminSql": ("Administration", [
-        ("A-01", "LIST_USERS", R4, 307, "list users for the admin"),
+        ("ACC-06", "LIST_USERS", R7, 58, "list users for the admin with activation flag"),
         ("A-02", "ADD_FACILITY", R4, 318, "add a facility"),
         ("A-04", "FIND_OVERLAPPING_SLOT", R4, 322, "find an overlapping slot (bind 2 = new end, 3 = new start)"),
         ("A-05", "ADD_SLOT", R4, 329, "add a slot"),
@@ -57,6 +60,10 @@ DOMAINS = {
         ("N-09", "SET_SPACE_ACTIVE", R4, 367, "set a space's active flag"),
         ("N-10", "DELETE_EVENT", R4, 216, "delete an event without cancelling the reservation"),
         ("N-11", "READ_SYSTEM_LOG", R4, 372, "read the system log (1,2 = prefix, 3,4 = user id, 5 = limit)"),
+        ("ACC-02", "SET_USER_ACTIVE", R7, 9, "set one user's activation flag"),
+        ("CLK-01", "DB_NOW", R7, 70, "read the database clock"),
+        ("ADM-01", "UPDATE_COMMENT_BODY", R7, 73, "edit a comment's text"),
+        ("ADM-02", "CHANGE_EMAIL", R7, 78, "change a user's email and reset verification"),
     ]),
     "EventSql": ("Events, discussions and comments", [
         ("E-01", "SET_RSVP", R4, 137, "set or replace a user's RSVP (not for invitations: see E-01i)"),
@@ -66,6 +73,15 @@ DOMAINS = {
         ("E-04", "DELETE_OWN_COMMENT", R4, 155, "remove the caller's own comment"),
         ("E-05", "LIST_PARTICIPANTS", R4, 160, "list an event's participants"),
         ("E-06", "LIST_COMMENTS", R4, 170, "list an event's comments with authors"),
+    ]),
+    "SpaceSql": ("Spaces: public catalog and administration", [
+        ("PAY-02a", "FIND_SPACE", R7, 116, "details of one active space"),
+        ("PAY-02b", "LIST_ACTIVE_SPACES", R7, 136, "active space catalog"),
+        ("PAY-02c", "MAP_SPACES_BASE", R7, 156, "map spaces; Java appends the city filter and ORDER BY"),
+        ("PAY-02d", "SEARCH_BY_CITY_AND_TYPE", R7, 180, "facility search by city and type"),
+        ("PAY-02h", "ADD_SPACE", R7, 261, "add a space"),
+        ("PAY-02i", "UPDATE_SPACE", R7, 265, "update a space"),
+        ("PAY-02j", "LIST_ALL_SPACES", R7, 275, "admin space list"),
     ]),
     "ImageSql": ("Images", [
         ("N-03", "ADD_IMAGE", R4, 222, "add an image row"),
@@ -84,12 +100,14 @@ def statement(fname, first):
     lines = (RECV / fname).read_text().splitlines()
     out = []
     for line in lines[first - 1:]:
+        if fname == R7 and not line.strip():   # one R7 statement is meant to have no ';' (Java appends to it)
+            break
         out.append(line)
         if line.rstrip().endswith(";"):
             break
-    else:
+    if not out[-1].rstrip().endswith(";") and fname != R7:
         raise SystemExit(f"{fname}:{first}: no terminating ';'")
-    out[-1] = out[-1].rstrip()[:-1]
+    out[-1] = out[-1].rstrip().removesuffix(";")
     if not out[0].strip() or out[0].lstrip().startswith("--"):
         raise SystemExit(f"{fname}:{first}: line is not the first line of a statement")
     return out

@@ -10,27 +10,32 @@ package com.cityrecreation.sql;
 public final class ReservationSql {
     private ReservationSql() {}
 
-    /** R-02 rev 2: read and lock the user's booking eligibility. Received SQL_R4b_SUPPLIED_20261203.sql:5. */
+    /** ACC-05: read and lock the user's booking eligibility and activation flag. Received SQL_R7_SUPPLIED_20261208.sql:46. */
     public static final String READ_LOCK_ELIGIBILITY =
             "SELECT r.role_name,\n"
                     + "       u.email_verified,\n"
                     + "       u.twofa_enabled,\n"
                     + "       u.billing_address,\n"
-                    + "       u.payment_method_stub\n"
+                    + "       u.payment_method_stub,\n"
+                    + "       u.is_active\n"
                     + "FROM USER u\n"
                     + "JOIN ROLE r ON u.role_id = r.role_id\n"
                     + "WHERE u.user_id = ?\n"
                     + "FOR UPDATE OF u";
 
-    /** R-03: read and lock a slot for booking. Received SQL_R4_SUPPLIED_20261203.sql:17. */
+    /** PAY-02f: read and lock a slot with booking and fee details. Received SQL_R7_SUPPLIED_20261208.sql:227. */
     public static final String READ_LOCK_SLOT =
             "SELECT ts.status,\n"
                     + "       (ts.start_time > NOW()) AS is_future,\n"
                     + "       s.is_active AS space_active,\n"
-                    + "       f.is_active AS facility_active\n"
+                    + "       f.is_active AS facility_active,\n"
+                    + "       c.is_active AS city_active,\n"
+                    + "       s.is_reservable,\n"
+                    + "       s.reservation_fee\n"
                     + "FROM TIME_SLOT ts\n"
                     + "JOIN SPACE s ON ts.space_id = s.space_id\n"
                     + "JOIN FACILITY f ON s.facility_id = f.facility_id\n"
+                    + "JOIN CITY c ON f.city_id = c.city_id\n"
                     + "WHERE ts.slot_id = ?\n"
                     + "FOR UPDATE OF ts";
 
@@ -127,17 +132,24 @@ public final class ReservationSql {
                     + "SET slot_id = ?\n"
                     + "WHERE reservation_id = ?";
 
-    /** B-04: list a space's bookable slots. Received SQL_R4_SUPPLIED_20261203.sql:100. */
+    /** PAY-02e: list bookable slots of a reservable space. Received SQL_R7_SUPPLIED_20261208.sql:196. */
     public static final String LIST_BOOKABLE_SLOTS =
-            "SELECT ts.slot_id, ts.start_time, ts.end_time, ts.status\n"
+            "SELECT ts.slot_id,\n"
+                    + "       ts.start_time,\n"
+                    + "       ts.end_time,\n"
+                    + "       ts.status,\n"
+                    + "       s.reservation_fee\n"
                     + "FROM TIME_SLOT ts\n"
                     + "JOIN SPACE s ON ts.space_id = s.space_id\n"
                     + "JOIN FACILITY f ON s.facility_id = f.facility_id\n"
+                    + "JOIN CITY c ON f.city_id = c.city_id\n"
                     + "WHERE ts.space_id = ?\n"
                     + "  AND ts.status = 'AVAILABLE'\n"
                     + "  AND ts.start_time > NOW()\n"
                     + "  AND s.is_active = TRUE\n"
+                    + "  AND s.is_reservable = TRUE\n"
                     + "  AND f.is_active = TRUE\n"
+                    + "  AND c.is_active = TRUE\n"
                     + "  AND NOT EXISTS (\n"
                     + "      SELECT 1\n"
                     + "      FROM RESERVATION r\n"

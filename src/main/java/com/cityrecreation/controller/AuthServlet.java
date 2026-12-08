@@ -131,6 +131,12 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
+        if (!user.isActive()) {
+            logLogin(user.getUserId(), "LOGIN_REFUSED_INACTIVE");
+            sendError(resp, HttpServletResponse.SC_FORBIDDEN, "This account is deactivated. Contact an administrator.");
+            return;
+        }
+
         if (!user.isEmailVerified()) {
             String code = getOrIssuePendingEmailCode(req, user.getEmail());
             resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
@@ -285,6 +291,11 @@ public class AuthServlet extends HttpServlet {
         User user = userService.findById(userId);
         if (user == null) {
             sendError(resp, HttpServletResponse.SC_UNAUTHORIZED, "Pending user session expired.");
+            return;
+        }
+
+        if (!user.isActive()) {
+            sendError(resp, HttpServletResponse.SC_FORBIDDEN, "This account is deactivated. Contact an administrator.");
             return;
         }
 

@@ -44,8 +44,8 @@ public class ReservationsPageServlet extends HttpServlet {
             List<Map<String, Object>> spaces = new ArrayList<>();
             for (Map<String, Object> r : (List<Map<String, Object>>) FunctionalRequirementServlet
                     .runQuery(FunctionalRequirementServlet.SQL_FR5, new Object[]{}).get("rows")) {
-                // OPEN_PLAY spaces are first-come and cannot be reserved, so they are not offered here.
-                if (!"OPEN_PLAY".equals(String.valueOf(r.get("access_mode")))) spaces.add(r);
+                // Walk-in spaces cannot be reserved, so they are not offered here.
+                if (SpaceAccess.truthy(r.get("is_reservable"))) spaces.add(r);
             }
             req.setAttribute("spaces", spaces);
             // FR17-c: no booking controls for general users (as on availability.html); the server still refuses.
@@ -117,6 +117,9 @@ public class ReservationsPageServlet extends HttpServlet {
             } else if (reply.status == 403) {
                 back = PAGE + "?" + space + "&needs_setup=1";
             }
+        } else if ("confirm".equals(in.get("action")) && reply.status == 403) {
+            // The hold is still live (for example a fee without billing details), so keep its Confirm button.
+            back = PAGE + "?" + space + "&held=" + enc(in.get("lockId")) + "#held";
         }
         PageSupport.redirect(req, resp, back, reply.message());
     }

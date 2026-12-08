@@ -50,7 +50,7 @@ public class AdminLocationsServlet extends HttpServlet {
         try {
             req.setAttribute("cities", rows(AdminSql.LIST_CITIES));
             req.setAttribute("facilities", AdminConsoleServlet.query(AdminConsoleServlet.FACILITIES_SQL));
-            req.setAttribute("spaces", AdminConsoleServlet.query(AdminConsoleServlet.SPACES_SQL));
+            req.setAttribute("spaces", AdminConsoleServlet.spaceRows());
         } catch (SQLException e) {
             req.setAttribute("error", "Locations could not be loaded right now.");
         }

@@ -69,6 +69,18 @@
         return availability;
     }
 
+    // D-18: the Access fee and Reservation filters apply to the map as well as to the search table.
+    function matchesFees(row) {
+        const space = (availability || {})[String(row.space_id)];
+        const access = document.getElementById('access').value;
+        const booking = document.getElementById('booking').value;
+        if (!space || (!access && !booking)) return true;
+        if (access && access !== (Number(space.access_fee) > 0 ? 'paid' : 'free')) return false;
+        const kind = !space.reservable ? 'none' : (Number(space.reservation_fee) > 0 ? 'paid' : 'free');
+        return !booking || booking === kind;
+    }
+    ['access', 'booking'].forEach(id => document.getElementById(id).addEventListener('change', () => { showCityMap(currentCity); runSearch(); }));
+
     function groupByFacility(rows) {
         const facilities = new Map();
         rows.forEach(row => {
@@ -109,7 +121,7 @@
             status.textContent = data.error;
             return;
         }
-        const rows = data.rows || [];
+        const rows = (data.rows || []).filter(matchesFees);
         renderSpaceDirectory(rows, city);
 
         if (!cityMap || !facilityMarkers) {
@@ -277,11 +289,8 @@
         mapCity.addEventListener('change', () => showCityMap(mapCity.value));
     })();
 
-    const ACCESS_BADGE = {
-        'OPEN_PLAY': 'green',
-        'PAY_TO_PLAY': 'amber',
-        'RESERVATION_ONLY': 'slate'
-    };
+    // Badge colour by the category the server derives (SpaceAccess): any fee is amber.
+    function accessBadge(r) { return r.pay_to_play ? 'amber' : (r.reservable ? 'slate' : 'green'); }
 
     // FR-01: Search by Space (partial name, city, type, open slots on a date)
     async function runSearch() {
@@ -292,6 +301,8 @@
             city: document.getElementById('city').value,
             type: document.getElementById('type').value,
             date: document.getElementById('date').value,
+            access: document.getElementById('access').value,
+            booking: document.getElementById('booking').value,
             available: document.getElementById('available').checked ? '1' : ''
         });
         let data;
@@ -314,7 +325,7 @@
             data.rows.map(r => '<tr class="map-result-row" data-testid="search-row" data-space-id="' + esc(r.space_id) + '" title="Show on map">' +
                 '<td><a href="#" onclick="event.preventDefault(); showDetails(' + Number(r.space_id) + ')">' + esc(r.space_name) + '</a></td>' +
                 '<td>' + esc(r.space_type) + '</td><td>' + esc(r.facility_name) + '</td><td>' + esc(r.city_name) + '</td>' +
-                '<td><span class="badge ' + (ACCESS_BADGE[r.access_mode] || 'slate') + '">' + esc(r.access_label) + '</span></td>' +
+                '<td><span class="badge ' + accessBadge(r) + '">' + esc(r.access_label) + '</span></td>' +
                 '<td>' + (r.reservable ? esc(r.open_slots) : 'Walk-in') + '</td>' +
                 (favUser ? '<td>' + favButton(r.space_id) + '</td>' : '') + '</tr>').join('') +
             '</tbody></table></div>';
@@ -345,22 +356,20 @@
         (data.types || []).filter(Boolean).forEach(t => type.add(new Option(t, t)));
     }
 
-    // FR-5: all active spaces with access-mode labels, as cards
+    // FR-5: all active spaces with access labels, as cards
     async function loadSpaces() {
         const el = document.getElementById('spaces-result');
         el.innerHTML = '<p class="result-meta">Loading...</p>';
         const data = await fetchFr(5);
         await loadFavState();
         renderCards(el, data, row => {
-            const badge = ACCESS_BADGE[row['access_mode']] || 'slate';
-            const price = Number(row['price']) > 0 ? ('$' + row['price']) : 'Free';
             return `
                 <div class="tile" data-testid="space-tile" data-space-id="${esc(row['space_id'])}" onclick="showDetails(${esc(row['space_id'])})">
                     <h3>${esc(row['space_name'])}</h3>
                     <div class="meta">${esc(row['facility_name'])}</div>
                     <div style="margin-top:.6rem;display:flex;justify-content:space-between;align-items:center;">
-                        <span class="badge ${badge}">${esc(row['access_label'])}</span>
-                        <span class="meta">${esc(price)}</span>
+                        <span class="badge ${accessBadge(row)}">${esc(row['category'])}</span>
+                        <span class="meta">${esc(row['access_label'])}</span>
                     </div>
                     <div style="margin-top:.6rem;font-size:.82rem;display:flex;gap:1rem;align-items:center;">
                         <a href="availability.html?space_id=${esc(row['space_id'])}"
@@ -455,11 +464,11 @@
         const r = data.rows[0];
         await loadFavState();
         document.getElementById('modal-title').textContent = r['space_name'];
-        const price = Number(r['price']) > 0 ? ('$' + r['price']) : 'Free';
         const rows = [
             ['Type', r['space_type']],
-            ['Access mode', r['access_mode']],
-            ['Price', price],
+            ['Category', r['category']],
+            ['Access and booking', r['access_label']],
+            ...(r['description'] ? [['Description', r['description']]] : []),
             ['Facility', r['facility_name']],
             ['Address', r['address']],
             ['City', r['city_name'] + ', ' + r['state']]

@@ -52,7 +52,7 @@ public class AdminServlet extends HttpServlet {
 
         List<Map<String, Object>> rows = new ArrayList<>();
         try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(AdminSql.LIST_USERS);                  // A-01
+             PreparedStatement ps = conn.prepareStatement(AdminSql.LIST_USERS);                  // ACC-06
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Map<String, Object> row = new LinkedHashMap<>();
@@ -62,6 +62,7 @@ public class AdminServlet extends HttpServlet {
                 row.put("email_verified", rs.getBoolean("email_verified"));
                 row.put("twofa_enabled", rs.getBoolean("twofa_enabled"));
                 row.put("phone_num", rs.getString("phone_num"));
+                row.put("is_active", rs.getBoolean("is_active"));
                 rows.add(row);
             }
             writeJson(resp, 200, Map.of("rows", rows));
@@ -82,6 +83,8 @@ public class AdminServlet extends HttpServlet {
         try (Connection conn = DatabaseUtil.getConnection()) {
             if ("/users/role".equals(path)) {
                 handleUpdateUserRole(conn, adminId, body, resp);
+            } else if ("/users/active".equals(path) || "/users/email".equals(path) || "/users/phone".equals(path)) {
+                handleUpdateAccount(conn, adminId, path, body, resp);
             } else if ("/facilities".equals(path)) {
                 handleCreateFacility(conn, adminId, body, resp);
             } else if ("/spaces".equals(path)) {
@@ -122,29 +125,7 @@ public class AdminServlet extends HttpServlet {
         conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
         conn.setAutoCommit(false);
         try {
-            String actingRole = null;
-            boolean targetFound = false;
-            for (int id : new int[] {Math.min(adminId, targetUserId), Math.max(adminId, targetUserId)}) {
-                try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_ELIGIBILITY)) {   // R-02 rev 2
-                    ps.setInt(1, id);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) {
-                            if (id == adminId) actingRole = rs.getString("role_name");
-                            if (id == targetUserId) targetFound = true;
-                        }
-                    }
-                }
-            }
-            if (!"ADMIN".equals(actingRole)) {
-                conn.rollback();
-                sendError(resp, 403, "Admin role required.");
-                return;
-            }
-            if (!targetFound) {
-                conn.rollback();
-                sendError(resp, 404, "User not found.");
-                return;
-            }
+            if (!lockAdminAndTarget(conn, adminId, targetUserId, resp)) return;
             try (PreparedStatement ps = conn.prepareStatement(AdminSql.CHANGE_ROLE)) {                   // A-06
                 ps.setInt(1, roleId);
                 ps.setInt(2, targetUserId);
@@ -152,6 +133,93 @@ public class AdminServlet extends HttpServlet {
             }
             logAction(conn, adminId, "UPDATE_USER_ROLE", "user_id=" + targetUserId + ", role_id=" + roleId);
             conn.commit();
+        } catch (SQLException | RuntimeException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(true);
+        }
+        writeJson(resp, 200, Map.of("ok", true));
+    }
+
+    /**
+     * Locks both USER rows with ACC-05, lower user_id first, and requires the caller to still be an active
+     * administrator under that lock. On refusal it rolls back, answers, and returns false.
+     */
+    private boolean lockAdminAndTarget(Connection conn, int adminId, int targetUserId, HttpServletResponse resp)
+            throws SQLException, IOException {
+        boolean actingAdmin = false;
+        boolean targetFound = false;
+        for (int id : new int[] {Math.min(adminId, targetUserId), Math.max(adminId, targetUserId)}) {
+            try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_ELIGIBILITY)) {
+                ps.setInt(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        if (id == adminId) actingAdmin = rs.getBoolean("is_active") && "ADMIN".equals(rs.getString("role_name"));
+                        if (id == targetUserId) targetFound = true;
+                    }
+                }
+            }
+        }
+        if (!actingAdmin) {
+            conn.rollback();
+            sendError(resp, 403, "Admin role required.");
+            return false;
+        }
+        if (!targetFound) {
+            conn.rollback();
+            sendError(resp, 404, "User not found.");
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * D-19 activation, plus the email (ADM-02) and phone (N-02) of an account. An administrator cannot
+     * deactivate their own account, so at least one active administrator always remains. Nothing is deleted:
+     * reservations, holds and favorites stay, and the role is unchanged.
+     */
+    private void handleUpdateAccount(Connection conn, int adminId, String path, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        if (!body.has("user_id")) {
+            sendError(resp, 400, "user_id is required.");
+            return;
+        }
+        int targetUserId = body.get("user_id").getAsInt();
+        String email = null, phone = null;
+        Boolean active = null;
+        if ("/users/active".equals(path)) {
+            if (!body.has("active")) { sendError(resp, 400, "active is required."); return; }
+            active = body.get("active").getAsBoolean();
+            if (!active && targetUserId == adminId) { sendError(resp, 409, "You cannot deactivate your own account."); return; }
+        } else if ("/users/email".equals(path)) {
+            email = com.cityrecreation.util.PasswordUtil.normalizeEmail(UserServlet.getStr(body, "email"));
+            if (email == null) { sendError(resp, 400, "Enter a valid email address."); return; }
+        } else {
+            phone = UserServlet.getStr(body, "phone");
+            if (!AccountServlet.isUsPhone(phone)) { sendError(resp, 400, "Enter a U.S. phone number such as 408-555-0123."); return; }
+        }
+        conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+        conn.setAutoCommit(false);
+        try {
+            if (!lockAdminAndTarget(conn, adminId, targetUserId, resp)) return;
+            String action;
+            if (active != null) {
+                ReservationServlet.update(conn, AdminSql.SET_USER_ACTIVE, active, targetUserId);         // ACC-02
+                action = active ? "REACTIVATE_USER" : "DEACTIVATE_USER";
+            } else if (email != null) {
+                ReservationServlet.update(conn, AdminSql.CHANGE_EMAIL, email, targetUserId);             // ADM-02
+                action = "ADMIN_CHANGE_EMAIL";
+            } else {
+                ReservationServlet.update(conn, com.cityrecreation.sql.AccountSql.SAVE_PHONE, phone.trim(), targetUserId);   // N-02
+                action = "ADMIN_CHANGE_PHONE";
+            }
+            logAction(conn, adminId, action, "user_id=" + targetUserId);
+            conn.commit();
+        } catch (java.sql.SQLIntegrityConstraintViolationException e) {
+            conn.rollback();
+            sendError(resp, 409, "Another account already uses that email.");
+            return;
         } catch (SQLException | RuntimeException e) {
             conn.rollback();
             throw e;
@@ -188,28 +256,56 @@ public class AdminServlet extends HttpServlet {
 
     private void handleCreateSpace(Connection conn, int adminId, JsonObject body, HttpServletResponse resp)
             throws SQLException, IOException {
-        int facilityId = body.get("facility_id").getAsInt();
-        String name = UserServlet.getStr(body, "name");
-        String spaceType = UserServlet.getStr(body, "space_type");
-        String accessMode = UserServlet.getStr(body, "access_mode");
-        BigDecimal price = body.has("price") && !body.get("price").isJsonNull()
-                ? body.get("price").getAsBigDecimal() : BigDecimal.ZERO;
-
-        String sql = "INSERT INTO SPACE (facility_id, name, space_type, access_mode, price, is_active) "
-                   + "VALUES (?, ?, ?, ?, ?, TRUE)";
-        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        Object[] v;
+        int facilityId;
+        try {
+            facilityId = body.get("facility_id").getAsInt();
+            v = spaceValues(UserServlet.getStr(body, "name"), UserServlet.getStr(body, "space_type"),
+                    UserServlet.getStr(body, "access_fee"), UserServlet.getStr(body, "is_reservable"),
+                    UserServlet.getStr(body, "reservation_fee"), UserServlet.getStr(body, "description"));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            sendError(resp, 400, e.getMessage() == null ? "facility_id is required." : e.getMessage());
+            return;
+        }
+        try (PreparedStatement ps = conn.prepareStatement(SpaceSql.ADD_SPACE, Statement.RETURN_GENERATED_KEYS)) {  // PAY-02h
             ps.setInt(1, facilityId);
-            ps.setString(2, name);
-            ps.setString(3, spaceType);
-            ps.setString(4, accessMode);
-            ps.setBigDecimal(5, price);
+            for (int i = 0; i < v.length; i++) ps.setObject(i + 2, v[i]);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 int id = keys.next() ? keys.getInt(1) : 0;
-                logAction(conn, adminId, "CREATE_SPACE", "space_id=" + id + ", name=" + name);
+                logAction(conn, adminId, "CREATE_SPACE", "space_id=" + id + ", name=" + v[0]);
                 writeJson(resp, 201, Map.of("ok", true, "space_id", id));
             }
         }
+    }
+
+    /**
+     * {name, type, access fee, reservable, reservation fee, description} in the parameter order shared by
+     * PAY-02h and PAY-02i. Throws IllegalArgumentException with the message to show.
+     */
+    static Object[] spaceValues(String name, String type, String accessFee, String reservable,
+                                String reservationFee, String description) {
+        if (name == null || name.isBlank() || type == null || type.isBlank()) {
+            throw new IllegalArgumentException("Space name and type are required.");
+        }
+        BigDecimal access, reserve;
+        try {
+            access = SpaceAccess.money(accessFee == null ? null : accessFee.trim());
+            reserve = SpaceAccess.money(reservationFee == null ? null : reservationFee.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Fees must be numbers.");
+        }
+        BigDecimal max = new BigDecimal("10000");
+        if (access.signum() < 0 || reserve.signum() < 0 || access.compareTo(max) > 0 || reserve.compareTo(max) > 0) {
+            throw new IllegalArgumentException("Fees must be between 0 and 10000.");
+        }
+        boolean canReserve = SpaceAccess.truthy(reservable);
+        if (!canReserve && reserve.signum() > 0) {
+            throw new IllegalArgumentException("A space that cannot be reserved cannot have a reservation fee.");
+        }
+        String text = description == null || description.isBlank() ? null : description.trim();
+        if (text != null && text.length() > 500) throw new IllegalArgumentException("Keep the description under 500 characters.");
+        return new Object[]{name.trim(), type.trim(), access, canReserve, reserve, text};
     }
 
     /** "2026-12-10T18:00" or "2026-12-10 18:00[:ss]" as "2026-12-10 18:00:00"; null if it does not parse. */
@@ -228,13 +324,21 @@ public class AdminServlet extends HttpServlet {
     private static final java.time.format.DateTimeFormatter TIMESTAMP =
             java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    /** CLK-01: the same clock that hold, confirm and slot listing compare against. */
+    static java.time.LocalDateTime databaseNow(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(AdminSql.DB_NOW); ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getObject("db_now", java.time.LocalDateTime.class);
+        }
+    }
+
     /** Both times parse, end is after start, and the slot begins in the future. */
-    static String slotTimeProblem(String start, String end) {
+    static String slotTimeProblem(String start, String end, java.time.LocalDateTime now) {
         if (start == null || end == null) return "Times must look like 2026-12-10 18:00.";
         java.time.LocalDateTime s = java.time.LocalDateTime.parse(start, TIMESTAMP);
         java.time.LocalDateTime e = java.time.LocalDateTime.parse(end, TIMESTAMP);
         if (!e.isAfter(s)) return "End time must be after start time.";
-        if (!s.isAfter(java.time.LocalDateTime.now())) return "New time slots must start in the future.";
+        if (!s.isAfter(now)) return "New time slots must start in the future.";
         return null;
     }
 
@@ -249,7 +353,7 @@ public class AdminServlet extends HttpServlet {
             sendError(resp, 400, SLOT_STATUS_MESSAGE);
             return;
         }
-        String timeProblem = slotTimeProblem(startTime, endTime);
+        String timeProblem = slotTimeProblem(startTime, endTime, databaseNow(conn));
         if (timeProblem != null) {
             sendError(resp, 400, timeProblem);
             return;

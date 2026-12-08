@@ -51,6 +51,10 @@
                     <label style="display:flex;gap:.4rem;align-items:center;font-size:.86rem;">
                         <input type="checkbox" id="available" data-testid="search-available"> Has open, reservable slots
                     </label>
+                    <div class="field"><label for="access">Access fee</label>
+                        <select id="access" data-testid="search-access"><option value="">Any</option><option value="free">Free access</option><option value="paid">Paid access</option></select></div>
+                    <div class="field"><label for="booking">Reservation</label>
+                        <select id="booking" data-testid="search-booking"><option value="">Any</option><option value="none">Walk-in only</option><option value="free">Free to reserve</option><option value="paid">Paid reservation</option></select></div>
                     <button class="btn btn-primary" type="submit" data-testid="search-submit">Search</button>
                 </form>
                 <div id="search-result" style="margin-top:1rem;" data-testid="search-results"></div>

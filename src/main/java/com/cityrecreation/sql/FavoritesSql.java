@@ -10,16 +10,19 @@ package com.cityrecreation.sql;
 public final class FavoritesSql {
     private FavoritesSql() {}
 
-    /** U-03: list the user's favorite spaces (pending PAY-00 columns). Received SQL_R4_SUPPLIED_20261203.sql:286. */
+    /** PAY-02g: list the user's favorite spaces with availability. Received SQL_R7_SUPPLIED_20261208.sql:242. */
     public static final String LIST_FAVORITES =
             "SELECT s.space_id,\n"
                     + "       s.name AS space_name,\n"
                     + "       s.space_type,\n"
-                    + "       s.access_mode,\n"
-                    + "       s.price,\n"
+                    + "       s.access_fee,\n"
+                    + "       s.is_reservable,\n"
+                    + "       s.reservation_fee,\n"
+                    + "       s.description,\n"
                     + "       f.name AS facility_name,\n"
                     + "       c.name AS city_name,\n"
-                    + "       uf.created_at AS favorited_at\n"
+                    + "       uf.created_at AS favorited_at,\n"
+                    + "       (s.is_active AND f.is_active AND c.is_active) AS is_available\n"
                     + "FROM USER_FAVORITE uf\n"
                     + "JOIN SPACE s ON uf.space_id = s.space_id\n"
                     + "JOIN FACILITY f ON s.facility_id = f.facility_id\n"

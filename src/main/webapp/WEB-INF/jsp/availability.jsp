@@ -29,7 +29,7 @@
         <div class="controls">
             <div class="field">
                 <label for="space">Space</label>
-                <select id="space"><c:forEach var="sp" items="${spaces}"><option value="<c:out value='${sp.space_id}'/>" data-access-mode="<c:out value='${sp.access_mode}'/>"<c:if test="${sp.space_id == selectedSpace}"> selected</c:if>>#<c:out value="${sp.space_id}"/> — <c:out value="${sp.space_name}"/> (<c:out value="${sp.facility_name}"/>)</option></c:forEach></select>
+                <select id="space"><c:forEach var="sp" items="${spaces}"><option value="<c:out value='${sp.space_id}'/>" data-reservable="${sp.reservable}" data-fee="<c:out value='${sp.reservation_fee}'/>" data-label="<c:out value='${sp.access_label}'/>"<c:if test="${sp.space_id == selectedSpace}"> selected</c:if>>#<c:out value="${sp.space_id}"/> — <c:out value="${sp.space_name}"/> (<c:out value="${sp.facility_name}"/>)</option></c:forEach></select>
             </div>
             <button class="btn btn-primary" onclick="loadAvailability()">Check availability</button>
         </div>
@@ -39,9 +39,10 @@
     <section id="eligibility" class="card card-pad" style="margin-bottom:1.5rem;display:none;">
         <h2 style="font-size:1.1rem;margin-bottom:.35rem;">Finish reservation setup</h2>
         <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:1rem;">
-            Reserving requires a verified Reservation account with a billing address, a payment method, and two-factor sign-in.
+            Reserving requires a verified Reservation account with two-factor sign-in. Reservations with a fee also need a billing address and a payment method. Nothing is charged.
         </p>
         <div class="controls">
+            <div id="elig-pay" class="controls">
             <div class="field">
                 <label for="elig-billing">Billing address</label>
                 <input id="elig-billing" data-testid="elig-billing" type="text" placeholder="123 Main St, San Jose, CA">
@@ -50,8 +51,9 @@
                 <label for="elig-payment">Payment method (test stub)</label>
                 <input id="elig-payment" data-testid="elig-payment" type="text" placeholder="e.g. VISA-4242">
             </div>
-            <p class="form-note">Two-factor sign-in is turned on when you verify your phone in <a href="profile.html#upgrade">your profile</a>.</p>
             <button class="btn btn-primary" type="button" data-testid="elig-save" onclick="saveEligibility()">Save &amp; reserve</button>
+            </div>
+            <p class="form-note">Two-factor sign-in is turned on when you verify your phone in <a href="profile.html#upgrade">your profile</a>.</p>
         </div>
         <p id="elig-msg" class="err-state" style="display:none;margin-top:.8rem;"></p>
     </section>

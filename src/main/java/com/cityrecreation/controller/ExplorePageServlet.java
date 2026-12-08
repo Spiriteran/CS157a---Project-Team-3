@@ -31,10 +31,7 @@ public class ExplorePageServlet extends HttpServlet {
             for (Map<String, Object> s : (List<Map<String, Object>>) FunctionalRequirementServlet
                     .runQuery(FunctionalRequirementServlet.SQL_FR5, new Object[0]).get("rows")) {
                 cities.add(String.valueOf(s.get("city_name")));
-                List<Map<String, Object>> detail = (List<Map<String, Object>>) FunctionalRequirementServlet
-                        .runQuery(FunctionalRequirementServlet.SQL_FR2,
-                                new Object[]{Integer.parseInt(String.valueOf(s.get("space_id")))}).get("rows");
-                if (!detail.isEmpty()) types.add(String.valueOf(detail.get(0).get("space_type")));
+                types.add(String.valueOf(s.get("space_type")));
             }
         } catch (SQLException e) {
             e.printStackTrace();   // the page still loads; its search panel reports the outage

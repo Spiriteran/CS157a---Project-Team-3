@@ -370,3 +370,45 @@ INSERT INTO `SYSTEM_LOG` (`user_id`, `action`) VALUES
 INSERT INTO `USER_FAVORITE` (`user_id`, `space_id`) VALUES
 (1, 1), (1, 2), (2, 3), (3, 5), (4, 1),
 (5, 7), (6, 8), (7, 9), (8, 10), (9, 4), (10, 6);
+
+-- add the user activation flag
+ALTER TABLE USER
+ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- add paid access columns and constraints to spaces
+ALTER TABLE SPACE
+ADD COLUMN access_fee DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+ADD COLUMN is_reservable BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN reservation_fee DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+ADD COLUMN description VARCHAR(500) NULL,
+ADD CONSTRAINT chk_space_access_fee CHECK (access_fee >= 0.00),
+ADD CONSTRAINT chk_space_reservation_fee CHECK (reservation_fee >= 0.00),
+ADD CONSTRAINT chk_space_reservable_fee CHECK (is_reservable = TRUE OR reservation_fee = 0.00);
+
+-- backfill paid access seed values for existing spaces
+UPDATE SPACE
+SET access_fee = CASE
+        WHEN space_id = 2 THEN 5.00
+        WHEN space_id = 6 THEN 20.00
+        WHEN space_id = 8 THEN 0.00
+        WHEN access_mode = 'PAY_TO_PLAY' THEN price
+        ELSE 0.00
+    END,
+    is_reservable = CASE
+        WHEN space_id IN (2, 6, 8) THEN TRUE
+        WHEN access_mode = 'RESERVATION_ONLY' THEN TRUE
+        ELSE FALSE
+    END,
+    reservation_fee = CASE
+        WHEN space_id = 2 THEN 15.00
+        WHEN space_id IN (6, 8) THEN 0.00
+        WHEN access_mode = 'RESERVATION_ONLY' THEN price
+        ELSE 0.00
+    END
+WHERE space_id > 0;
+
+-- remove legacy access mode and price columns from spaces
+ALTER TABLE SPACE
+DROP CHECK chk_space_access_mode,
+DROP COLUMN access_mode,
+DROP COLUMN price;

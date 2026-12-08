@@ -10,14 +10,15 @@ package com.cityrecreation.sql;
 public final class AdminSql {
     private AdminSql() {}
 
-    /** A-01: list users for the admin. Received SQL_R4_SUPPLIED_20261203.sql:307. */
+    /** ACC-06: list users for the admin with activation flag. Received SQL_R7_SUPPLIED_20261208.sql:58. */
     public static final String LIST_USERS =
             "SELECT u.user_id,\n"
                     + "       u.email,\n"
                     + "       r.role_name,\n"
                     + "       u.email_verified,\n"
                     + "       u.twofa_enabled,\n"
-                    + "       u.phone_num\n"
+                    + "       u.phone_num,\n"
+                    + "       u.is_active\n"
                     + "FROM USER u\n"
                     + "JOIN ROLE r ON u.role_id = r.role_id\n"
                     + "ORDER BY u.user_id ASC";
@@ -122,4 +123,27 @@ public final class AdminSql {
                     + "  AND (? IS NULL OR sl.user_id = ?)\n"
                     + "ORDER BY sl.logged_at DESC, sl.log_id DESC\n"
                     + "LIMIT ?";
+
+    /** ACC-02: set one user's activation flag. Received SQL_R7_SUPPLIED_20261208.sql:9. */
+    public static final String SET_USER_ACTIVE =
+            "UPDATE USER\n"
+                    + "SET is_active = ?\n"
+                    + "WHERE user_id = ?";
+
+    /** CLK-01: read the database clock. Received SQL_R7_SUPPLIED_20261208.sql:70. */
+    public static final String DB_NOW =
+            "SELECT NOW() AS db_now";
+
+    /** ADM-01: edit a comment's text. Received SQL_R7_SUPPLIED_20261208.sql:73. */
+    public static final String UPDATE_COMMENT_BODY =
+            "UPDATE `COMMENT`\n"
+                    + "SET body = ?\n"
+                    + "WHERE comment_id = ?";
+
+    /** ADM-02: change a user's email and reset verification. Received SQL_R7_SUPPLIED_20261208.sql:78. */
+    public static final String CHANGE_EMAIL =
+            "UPDATE USER\n"
+                    + "SET email = ?,\n"
+                    + "    email_verified = FALSE\n"
+                    + "WHERE user_id = ?";
 }
