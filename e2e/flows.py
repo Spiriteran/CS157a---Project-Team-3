@@ -63,7 +63,7 @@ def upgrade(client, phone):
 
 
 def reservable_space(client):
-    """A space that is not OPEN_PLAY and has a future AVAILABLE slot, from the search endpoint."""
+    """A reservable space with a future AVAILABLE slot, from the search endpoint."""
     status, data = client.get("api/spaces/search?available=1")
     assert status == 200 and data["rows"], "seed has no reservable space with a future open slot"
     return max(data["rows"], key=lambda r: r["open_slots"])

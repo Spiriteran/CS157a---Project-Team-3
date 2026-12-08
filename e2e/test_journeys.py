@@ -170,7 +170,7 @@ def test_j08_admin_adds_space_user_books_it(new):
     s, f = admin.post("api/admin/facilities", {"city_id": 1, "name": f"E2E Fac {tag}", "address": "1 Way",
                                                "latitude": 37.33, "longitude": -121.88})
     s, sp = admin.post("api/admin/spaces", {"facility_id": f["facility_id"], "name": f"E2E Court {tag}",
-                                            "space_type": "Tennis Court", "access_mode": "RESERVATION_ONLY", "price": 0})
+                                            "space_type": "Tennis Court", "is_reservable": True})
     s, sl = admin.post("api/admin/slots", {"space_id": sp["space_id"], "start_time": "2027-07-01 09:00",
                                            "end_time": "2027-07-01 10:00", "status": "AVAILABLE"})
     assert s == 201
@@ -268,7 +268,7 @@ def test_j14_open_play_walk_up(new):
     user = new()
     flows.login_seed(user, "reserver")
     s, fr5 = user.get("api/fr?fr=5")
-    op = [r for r in fr5["rows"] if r["access_mode"] == "OPEN_PLAY"]
+    op = [r for r in fr5["rows"] if not r["reservable"]]
     if not op:
         pytest.skip("BLOCKED_ENVIRONMENT: no OPEN_PLAY space in test seed")
     p = user.open(f"availability.html?space_id={op[0]['space_id']}")

@@ -180,7 +180,7 @@ def test_comments_always_enabled(new):
 @pytest.mark.isolated
 @pytest.mark.FR18
 @pytest.mark.sub("FR18-a")
-@pytest.mark.parametrize("who", ["user3", "user6"])
+@pytest.mark.parametrize("who", ["user3"])
 def test_seed_ineligible_user_refused(new, who):
     """Legacy test_seed_ineligible_user_denied + reservations page explains: 403 on all routes."""
     c = new()
@@ -212,9 +212,9 @@ def test_missing_billing_refused_then_setup_form_reserves(new):
     p.get_by_test_id("upgrade-verify").click()
     p.get_by_test_id("billing-address").wait_for()
     assert c.me()["roleName"] == "RESERVATION_USER"
-    space = flows.reservable_space(c)
-    slot = flows.open_slots(c, space["space_id"])[0]["slot_id"]
-    s, body = c.post("api/booking", {"action": "lock", "slotId": str(slot), "spaceId": str(space["space_id"])})
+    space = max(c.get("api/spaces/search?available=1&booking=paid")[1]["rows"], key=lambda r: r["open_slots"])
+    slot, other = [x["slot_id"] for x in flows.open_slots(c, space["space_id"])][:2]
+    s, body = flows.book(c, space["space_id"], other)   # the hold is allowed; confirming a paid one is not
     assert s == 403 and "billing" in str(body).lower(), body
     p = c.open(f"availability.html?space_id={space['space_id']}")
     p.get_by_test_id(f"reserve-{slot}").click()
@@ -266,6 +266,22 @@ def test_closed_and_past_slots_refused(new):
 
 
 @pytest.mark.isolated
+@pytest.mark.isolated
+@pytest.mark.FR18
+@pytest.mark.sub("FR18-a")
+def test_seed_user_without_billing_may_hold_but_not_confirm_a_paid_slot(new):
+    """user6 is eligible except for billing: under D-18 the hold is allowed and a paid confirmation is refused."""
+    c = new()
+    c.login(*INELIGIBLE_SEED["user6"])
+    space = max(c.get("api/spaces/search?available=1&booking=paid")[1]["rows"], key=lambda r: r["open_slots"])
+    slot = flows.open_slots(c, space["space_id"])[0]["slot_id"]
+    body = {"slot_id": int(slot), "space_id": int(space["space_id"])}
+    assert c.post("api/reservations/lock", body)[0] in (200, 201)
+    status, out = c.post("api/reservations", body)
+    assert status == 403 and "billing" in str(out).lower(), out
+    assert not any(r["slot_id"] == slot for r in flows.my_reservations(c))
+
+
 @pytest.mark.FR24
 @pytest.mark.sub("FR24-c")
 def test_started_reservation_cannot_move(new):
@@ -279,9 +295,7 @@ def test_started_reservation_cannot_move(new):
     flows.login_seed(user, "reserver")
     start = (dt.datetime.now() + dt.timedelta(minutes=2)).replace(second=0, microsecond=0)
     made = None
-    for sp in user.get("api/spaces/search")[1]["rows"]:
-        if not sp.get("reservable"):
-            continue
+    for sp in sorted(user.get("api/spaces/search?available=1")[1]["rows"], key=lambda r: -r["open_slots"]):
         s, body = admin.post("api/admin/slots", {"space_id": int(sp["space_id"]), "status": "AVAILABLE",
                                                  "start_time": start.strftime("%Y-%m-%d %H:%M"),
                                                  "end_time": (start + dt.timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M")})
@@ -360,7 +374,7 @@ def test_deactivated_space_hidden(new):
     name = f"e2e-deact-{random.randrange(10**8)}"
     s, out = admin.post("api/admin-console", {"action": "create_space", "facilityId": str(facility["facility_id"]),
                                               "name": name, "spaceType": "COURT",
-                                              "accessMode": "RESERVATION_ONLY", "price": "5.00"})
+                                              "reservable": "true", "reservationFee": "5.00"})
     assert s == 200, out
     sid = [r["space_id"] for r in admin_data(admin)["spaces"] if r["space_name"] == name][0]
     assert name in str(guest.get(f"api/spaces/search?q={name}")[1])

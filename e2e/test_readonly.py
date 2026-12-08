@@ -93,7 +93,7 @@ def test_search_availability_rejects_past_and_open_play(guest):
     status, avail = guest.get("api/spaces/search?available=1")
     assert status == 200
     for r in avail["rows"]:
-        assert r["open_slots"] > 0 and r["reservable"] is True and r["access_mode"] != "OPEN_PLAY"
+        assert r["open_slots"] > 0 and r["reservable"] is True and r["is_reservable"] == "true"
         assert dt.datetime.fromisoformat(str(r["next_open"])[:19]) > dt.datetime.now() - dt.timedelta(hours=12)
     status, past = guest.get("api/spaces/search?available=1&date=2020-01-01")
     assert past["rows"] == []
@@ -107,18 +107,18 @@ def test_search_availability_rejects_past_and_open_play(guest):
 @pytest.mark.FR05
 @pytest.mark.sub("FR02-a", "FR05-a")
 def test_space_details_show_type_access_and_price(guest):
-    """A space's details include its type, access mode and price."""
+    """A space's details include its type, category and fees."""
     status, fr2 = guest.get("api/fr?fr=2&space_id=1")
     assert status == 200 and fr2["rows"]
     row = fr2["rows"][0]
-    assert row["space_type"] and row["access_mode"] in ("OPEN_PLAY", "PAY_TO_PLAY", "RESERVATION_ONLY")
+    assert row["space_type"] and row["category"] in ("Open play", "Pay to play", "Free to reserve")
     p = guest.open("explore.html")
     tile = p.locator("[data-testid=space-tile][data-space-id='1']")
     tile.click()
     body = p.locator("#modal-body")
     body.get_by_text(row["space_type"], exact=True).wait_for()
     text = body.inner_text()
-    assert row["access_mode"] in text and row["facility_name"] in text
+    assert row["category"] in text and row["access_label"] in text and row["facility_name"] in text
 
 
 @pytest.mark.FR03
@@ -139,7 +139,7 @@ def test_availability_page_hides_past_slots(guest):
 def test_open_play_space_offers_no_reserve_button(guest):
     """An OPEN_PLAY space says it is walk-up only and shows no Reserve button."""
     status, fr5 = guest.get("api/fr?fr=5")
-    open_play = [r for r in fr5["rows"] if r["access_mode"] == "OPEN_PLAY"]
+    open_play = [r for r in fr5["rows"] if not r["reservable"]]
     if not open_play:
         pytest.skip("BLOCKED_ENVIRONMENT: seed has no OPEN_PLAY space")
     p = guest.open(f"availability.html?space_id={open_play[0]['space_id']}")

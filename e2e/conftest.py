@@ -267,16 +267,16 @@ def isolated_base():
 
 @pytest.fixture(scope="session")
 def isolated_ready(isolated_base, browser):
-    """The isolated deployment, plus 16 fresh future slots on one RESERVATION_ONLY space,
+    """The isolated deployment, plus 16 fresh future slots on one space with a reservation fee,
     created through the admin endpoint (the app's own code path) so reruns never run dry."""
     import random
     admin = Client(browser, isolated_base)
     try:
         admin.login(*SEED["admin"])
         status, fr5 = admin.get("api/fr?fr=5")
-        target = next((r for r in fr5.get("rows", []) if r.get("access_mode") == "RESERVATION_ONLY"), None)
+        target = next((r for r in fr5.get("rows", []) if r.get("reservable") and float(r.get("reservation_fee") or 0) > 0), None)
         if target is None:
-            pytest.skip("BLOCKED_ENVIRONMENT: test seed has no RESERVATION_ONLY space")
+            pytest.skip("BLOCKED_ENVIRONMENT: test seed has no space with a reservation fee")
         rng = random.Random()
         made, tries = 0, 0
         base_day = datetime.date.today() + datetime.timedelta(days=30 + rng.randrange(300))

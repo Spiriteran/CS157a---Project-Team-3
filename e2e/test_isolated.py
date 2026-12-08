@@ -281,11 +281,11 @@ def test_second_user_cannot_take_held_slot(new):
 @pytest.mark.FR20
 @pytest.mark.sub("FR05-c")
 def test_open_play_space_cannot_be_booked(new):
-    """Booking an OPEN_PLAY space is refused on both routes."""
+    """Booking a walk-in space is refused on both routes."""
     c = new()
     flows.login_seed(c, "reserver")
     s, fr5 = c.get("api/fr?fr=5")
-    op = [r for r in fr5["rows"] if r["access_mode"] == "OPEN_PLAY"]
+    op = [r for r in fr5["rows"] if not r["reservable"]]
     if not op:
         pytest.skip("BLOCKED_ENVIRONMENT: no OPEN_PLAY space in test seed")
     s, fr3 = c.get(f"api/fr?fr=3&space_id={op[0]['space_id']}")
@@ -294,12 +294,6 @@ def test_open_play_space_cannot_be_booked(new):
     assert s == 409
     s, _ = c.post("api/reservations/lock", {"slot_id": slot_id, "space_id": op[0]["space_id"]})
     assert s == 409
-
-
-@pytest.mark.FR20
-def test_pay_to_play_policy():
-    """Whether PAY_TO_PLAY spaces are reservable is undecided."""
-    blocked_decision("Q-2", "PAY_TO_PLAY reservation policy")
 
 
 @pytest.mark.FR24
@@ -497,8 +491,8 @@ def test_admin_creates_facility_and_space_that_persist(new):
                                               "latitude": 37.33, "longitude": -121.88})
     assert s == 201
     s, body = c.post("api/admin/spaces", {"facility_id": body["facility_id"], "name": name + " Court",
-                                          "space_type": "Basketball Court", "access_mode": "RESERVATION_ONLY",
-                                          "price": 0})
+                                          "space_type": "Basketball Court", "is_reservable": True,
+                                          "access_fee": 0, "reservation_fee": 0})
     assert s == 201
     p = c.open("admin.html")
     p.get_by_text(name + " Court").first.wait_for()
