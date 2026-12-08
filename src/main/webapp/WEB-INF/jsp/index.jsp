@@ -1,3 +1,6 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- Served by its page servlet at /index.html. Page script: js/pages/index.js. --%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,21 +13,7 @@
 </head>
 <body>
 
-<header class="site-header">
-    <div class="inner">
-        <a class="brand" href="index.html">
-            <span class="mark">&#127795;</span>
-            <span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span>
-        </a>
-        <nav class="nav-links">
-            <a href="explore.html">Explore</a>
-            <a href="events.html">Events</a>
-            <a href="discussions.html">Discussions</a>
-        </nav>
-        <div class="nav-spacer"></div>
-        <div class="nav-auth"></div>
-    </div>
-</header>
+<%@ include file="/WEB-INF/jspf/header.jspf" %>
 
 <main class="page">
 
@@ -38,7 +27,7 @@
 
         <!-- Member Account Panel -->
         <section class="card card-pad" id="home-auth-card">
-            <div id="home-signed-out">
+            <c:choose><c:when test="${empty viewer}"><div id="home-signed-out">
                 <h2 style="font-size:1.25rem;margin-bottom:.5rem;">Member sign in</h2>
                 <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1rem;">
                     Sign in to manage your favorites, RSVP to events, and set your preferences.
@@ -86,15 +75,16 @@
                 </p>
             </div>
 
-            <div id="home-signed-in" style="display:none;">
+            </c:when><c:otherwise><div id="home-signed-in" data-testid="home-signed-in">
                 <h2 style="font-size:1.25rem;margin-bottom:.5rem;">Welcome back!</h2>
-                <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:1rem;" id="home-user-intro"></p>
+                <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:1rem;" id="home-user-intro">Signed in as <c:out value="${viewer.email}"/> (<c:out value="${viewer.roleName}"/>).</p>
                 <div style="display:flex;flex-direction:column;gap:.6rem;">
                     <a class="btn btn-primary btn-block" href="favorites.html">View Saved Favorites</a>
                     <a class="btn btn-ghost btn-block" href="profile.html">Manage Preferences &amp; Profile</a>
                     <a class="btn btn-ghost btn-block" href="events.html">Browse &amp; RSVP to Events</a>
                 </div>
             </div>
+            </c:otherwise></c:choose>
         </section>
 
         <!-- Community forum preview -->
@@ -145,120 +135,7 @@
     </div>
 </footer>
 
-<script>
-    let homePendingEmail = '';
-    let homePendingPassword = '';
-
-    function fillHome(email, pass) {
-        document.getElementById('home-email').value = email;
-        document.getElementById('home-pass').value = pass;
-        document.getElementById('home-2fa-form').style.display = 'none';
-        document.getElementById('home-email-verify-form').style.display = 'none';
-        document.getElementById('home-login-err').style.display = 'none';
-    }
-
-    async function syncHomeState() {
-        const user = await Auth.getMe();
-        if (user) {
-            document.getElementById('home-signed-out').style.display = 'none';
-            document.getElementById('home-signed-in').style.display = 'block';
-            document.getElementById('home-user-intro').textContent = `Signed in as ${user.email} (${user.roleName}).`;
-        } else {
-            document.getElementById('home-signed-out').style.display = 'block';
-            document.getElementById('home-signed-in').style.display = 'none';
-        }
-    }
-
-    async function doHomeLogin(email, password) {
-        const err = document.getElementById('home-login-err');
-        const btn = document.getElementById('home-login-btn');
-        err.style.display = 'none';
-        btn.disabled = true;
-
-        try {
-            const res = await Auth.login(email, password);
-            if (res.requiresEmailVerification) {
-                homePendingEmail = res.email || email;
-                homePendingPassword = password;
-                err.textContent = res.error || 'Verify your email before signing in.';
-                err.style.display = 'block';
-                document.getElementById('home-email-banner').innerHTML =
-                    'Simulated email for <strong>' + Auth.esc(homePendingEmail) +
-                    '</strong> &mdash; Code: <code>' + Auth.esc(res.code) + '</code>';
-                document.getElementById('home-email-code').value = res.code || '';
-                document.getElementById('home-email-verify-form').style.display = 'block';
-                document.getElementById('home-2fa-form').style.display = 'none';
-            } else if (res.requires2fa) {
-                document.getElementById('home-2fa-banner').innerHTML =
-                    'Simulated SMS 2FA code: <code>' + Auth.esc(res.code) + '</code>';
-                document.getElementById('home-2fa-code').value = res.code || '';
-                document.getElementById('home-2fa-form').style.display = 'block';
-                document.getElementById('home-email-verify-form').style.display = 'none';
-            } else if (res.success) {
-                syncHomeState();
-                Auth.updateHeader();
-            } else {
-                err.textContent = res.error || 'Login failed';
-                err.style.display = 'block';
-            }
-        } catch (e) {
-            err.textContent = 'Server error';
-            err.style.display = 'block';
-        } finally {
-            btn.disabled = false;
-        }
-    }
-
-    document.getElementById('home-login-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('home-email').value.trim();
-        const password = document.getElementById('home-pass').value;
-        await doHomeLogin(email, password);
-    });
-
-    document.getElementById('home-2fa-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const err = document.getElementById('home-login-err');
-        const code = document.getElementById('home-2fa-code').value.trim();
-        err.style.display = 'none';
-        try {
-            const res = await Auth.verify2fa(code);
-            if (res.success) {
-                document.getElementById('home-2fa-form').style.display = 'none';
-                syncHomeState();
-                Auth.updateHeader();
-            } else {
-                err.textContent = res.error || 'Invalid 2FA code';
-                err.style.display = 'block';
-            }
-        } catch (ex) {
-            err.textContent = 'Server error';
-            err.style.display = 'block';
-        }
-    });
-
-    document.getElementById('home-email-verify-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const err = document.getElementById('home-login-err');
-        const code = document.getElementById('home-email-code').value.trim();
-        err.style.display = 'none';
-        try {
-            const res = await Auth.verifyEmail(homePendingEmail, code);
-            if (res.success) {
-                document.getElementById('home-email-verify-form').style.display = 'none';
-                await doHomeLogin(homePendingEmail, homePendingPassword);
-            } else {
-                err.textContent = res.error || 'Invalid verification code';
-                err.style.display = 'block';
-            }
-        } catch (ex) {
-            err.textContent = 'Server error';
-            err.style.display = 'block';
-        }
-    });
-
-    window.addEventListener('DOMContentLoaded', syncHomeState);
-</script>
+<script src="js/pages/index.js"></script>
 
 </body>
 </html>

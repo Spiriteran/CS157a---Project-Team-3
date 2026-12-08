@@ -2,7 +2,7 @@
 <%-- Shared site header, rendered on the server from "viewer" (PageSupport.render). Set request attribute "active"
      to highlight a link. Same links, role rules and test ids as js/auth.js gives the remaining static pages;
      sign-out is a CSRF form posted to /logout. --%>
-<header class="site-header">
+<header class="site-header" data-server="true">
     <div class="inner">
         <a class="brand" href="index.html">
             <span class="mark">&#127795;</span>

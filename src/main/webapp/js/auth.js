@@ -85,6 +85,7 @@ const Auth = {
     },
 
     async updateHeader() {
+        if (document.querySelector('.site-header[data-server]')) return;   // rendered by the JSP header
         const user = await this.getMe();
         const authHost = document.querySelector('.nav-auth');
         const navLinks = document.querySelector('.nav-links');

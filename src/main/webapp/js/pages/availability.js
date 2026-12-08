@@ -1,105 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Availability | City Recreational Spaces Navigator</title>
-    <link rel="stylesheet" href="css/app.css">
-    <script src="js/auth.js"></script>
-</head>
-<body>
-
-<header class="site-header">
-    <div class="inner">
-        <a class="brand" href="index.html">
-            <span class="mark">&#127795;</span>
-            <span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span>
-        </a>
-        <nav class="nav-links">
-            <a href="explore.html">Explore</a>
-            <a href="events.html">Events</a>
-            <a href="discussions.html">Discussions</a>
-        </nav>
-        <div class="nav-spacer"></div>
-        <div class="nav-auth">
-            <a class="btn btn-ghost" href="login.html">Sign in</a>
-            <a class="btn btn-primary" href="register.html">Create account</a>
-        </div>
-    </div>
-</header>
-
-<main class="page">
-    <div class="page-head">
-        <h1>Space availability</h1>
-        <p>Pick a space to see its time slots. A slot shows <strong>Occupied</strong> when a confirmed reservation exists.</p>
-    </div>
-
-    <div class="guest-banner">
-        <span>&#128197;</span>
-        <span><strong>Guest view</strong> &middot; FR-3 (availability by time slot), live from the database. No account required.</span>
-    </div>
-
-    <section class="card card-pad" style="margin-bottom:1.5rem;">
-        <div class="controls">
-            <div class="field">
-                <label for="space">Space</label>
-                <select id="space"><option>Loading spaces...</option></select>
-            </div>
-            <button class="btn btn-primary" onclick="loadAvailability()">Check availability</button>
-        </div>
-    </section>
-
-    <!-- Shown when POST /api/reservations returns 403: the account is not yet eligible to reserve. -->
-    <section id="eligibility" class="card card-pad" style="margin-bottom:1.5rem;display:none;">
-        <h2 style="font-size:1.1rem;margin-bottom:.35rem;">Finish reservation setup</h2>
-        <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:1rem;">
-            Reserving requires a verified Reservation account with a billing address, a payment method, and two-factor sign-in.
-        </p>
-        <div class="controls">
-            <div class="field">
-                <label for="elig-billing">Billing address</label>
-                <input id="elig-billing" data-testid="elig-billing" type="text" placeholder="123 Main St, San Jose, CA">
-            </div>
-            <div class="field">
-                <label for="elig-payment">Payment method (test stub)</label>
-                <input id="elig-payment" data-testid="elig-payment" type="text" placeholder="e.g. VISA-4242">
-            </div>
-            <p class="form-note">Two-factor sign-in is turned on when you verify your phone in <a href="profile.html#upgrade">your profile</a>.</p>
-            <button class="btn btn-primary" type="button" data-testid="elig-save" onclick="saveEligibility()">Save &amp; reserve</button>
-        </div>
-        <p id="elig-msg" class="err-state" style="display:none;margin-top:.8rem;"></p>
-    </section>
-
-    <section id="schedule"></section>
-</main>
-
-<footer class="site-footer">
-    <div class="inner">
-        <p>Guest functional requirements, live against <code>city_recreation</code>.</p>
-        <p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator &middot; Team 3, CS157A</p>
-    </div>
-</footer>
-
-<script src="js/fr-api.js"></script>
-<script>
     function queryParam(name) {
         return new URLSearchParams(window.location.search).get(name);
     }
 
-    // Populate the space dropdown from FR-5 (gives us id + name + facility).
-    async function populateSpaces() {
-        const sel = document.getElementById('space');
-        const data = await fetchFr(5);
-        if (data.error || !data.rows) { sel.innerHTML = '<option>Could not load spaces</option>'; return; }
-        // FR-5 isn't ordered by id; sort for a sensible dropdown.
-        const rows = data.rows.slice().sort((a, b) => Number(a.space_id) - Number(b.space_id));
-        window.spaceRows = rows;
-        sel.innerHTML = rows.map(r =>
-            `<option value="${esc(r.space_id)}">#${esc(r.space_id)} — ${esc(r.space_name)} (${esc(r.facility_name)})</option>`
-        ).join('');
-
-        const preset = queryParam('space_id');
-        if (preset) { sel.value = preset; loadAvailability(); }
+    // AvailabilityPageServlet renders the space list; ?space_id= preselects one and loads its slots.
+    function populateSpaces() {
+        window.spaceRows = Array.from(document.getElementById('space').options)
+            .map(o => ({ space_id: o.value, access_mode: o.dataset.accessMode }));
+        if (queryParam('space_id')) loadAvailability();
     }
 
     // FR-3: time-slot availability for the chosen space.
@@ -223,6 +130,3 @@
         populateSpaces();
         if (queryParam('setup') === '1') showEligibility('Add your billing and payment details to reserve.');
     });
-</script>
-</body>
-</html>
