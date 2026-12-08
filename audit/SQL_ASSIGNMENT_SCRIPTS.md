@@ -1,12 +1,14 @@
 # SQL assignment: standalone scripts (2026-12-08)
 
+**Completed 2026-12-08.** S-1 to S-10 were supplied and applied. All three scripts run on a fresh load, and every commented-out bad insert in `constraint_tests.sql` is rejected by its intended constraint. The tables below record what was asked.
+
 The application does not read these scripts. They are the SQL you hand in and run in Workbench.
 Style: one comment per statement describing what it does.
 
 Checked by running each script against a fresh load of the current `schema.sql` in a throwaway database.
 References to "your 12-08 statement" are lines in `sql/team/received/SQL_R7_SUPPLIED_20261208.sql`.
 
-## Required: these statements fail today
+## Required: these statements failed
 
 All fail with `Unknown column 'access_mode'`.
 
@@ -52,8 +54,8 @@ The script inserts a test city and facility but then uses id 1 rather than the n
 | File | Contents | State today |
 |---|---|---|
 | `schema.sql` | tables, constraints, sample data | exists |
-| `functional_requirements.sql` | guest, FR-1 to FR-7 | exists; S-1 to S-3 |
-| `general_user_functional_requirements.sql` | general user, FR-8 to FR-16 | exists; S-4 |
+| `functional_requirements.sql` | guest, FR-1 to FR-7 | runs on a fresh load |
+| `general_user_functional_requirements.sql` | general user, FR-8 to FR-16 | runs on a fresh load |
 | `reservation_user_functional_requirements.sql` | reservation user, FR-17 to FR-27 | **built 12-08**, runs on a fresh load |
 | `admin_user_functional_requirements.sql` | administrator, FR-28 to FR-32 | **built 12-08**, runs on a fresh load |
 

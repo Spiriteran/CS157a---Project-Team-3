@@ -1,6 +1,6 @@
 USE city_recreation;
 
--- user sign in, check email and password hash
+-- look up a user account by email for sign-in
 SELECT u.user_id,
        u.role_id,
        r.role_name,
@@ -8,10 +8,13 @@ SELECT u.user_id,
        u.password_hash,
        u.phone_num,
        u.email_verified,
-       u.twofa_enabled
+       u.twofa_enabled,
+       u.billing_address,
+       u.payment_method_stub,
+       u.is_active
 FROM USER u
-JOIN ROLE r ON r.role_id = u.role_id
-WHERE u.email = 'user1@example.com';
+JOIN ROLE r ON u.role_id = r.role_id
+WHERE u.email = 'user2@example.com';
 
 -- create an account (general user)
 INSERT INTO USER (role_id, email, password_hash, phone_num, email_verified, twofa_enabled)
@@ -39,19 +42,22 @@ ON DUPLICATE KEY UPDATE
     notify_pref = VALUES(notify_pref),
     calendar_view = VALUES(calendar_view);
 
--- view favorite spaces
+-- list a user's favorite spaces with availability status
 SELECT s.space_id,
        s.name AS space_name,
        s.space_type,
-       s.access_mode,
-       s.price,
+       s.access_fee,
+       s.is_reservable,
+       s.reservation_fee,
+       s.description,
        f.name AS facility_name,
        c.name AS city_name,
-       uf.created_at AS favorited_at
+       uf.created_at AS favorited_at,
+       (s.is_active AND f.is_active AND c.is_active) AS is_available
 FROM USER_FAVORITE uf
-JOIN SPACE s ON s.space_id = uf.space_id
-JOIN FACILITY f ON f.facility_id = s.facility_id
-JOIN CITY c ON c.city_id = f.city_id
+JOIN SPACE s ON uf.space_id = s.space_id
+JOIN FACILITY f ON s.facility_id = f.facility_id
+JOIN CITY c ON f.city_id = c.city_id
 WHERE uf.user_id = 1
 ORDER BY uf.created_at DESC;
 

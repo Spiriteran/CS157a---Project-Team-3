@@ -4,7 +4,9 @@ USE city_recreation;
 -- should fail CHECK constraint
 INSERT INTO CITY (name, state) VALUES ('Test City', 'CA');
 INSERT INTO FACILITY (city_id, name) VALUES (1, 'Test Facility');
-INSERT INTO SPACE (facility_id, name, access_mode) VALUES (1, 'Test Space', 'OPEN_PLAY');
+-- insert a valid test space for constraint tests
+INSERT INTO SPACE (facility_id, name, space_type, access_fee, is_reservable, reservation_fee, description)
+VALUES (1, 'Constraint Test Court', 'Basketball Court', 0.00, TRUE, 10.00, 'Test space for constraint checks');
 -- fail:
 -- INSERT INTO TIME_SLOT (space_id, start_time, end_time) VALUES (1, '2026-10-10 10:00:00', '2026-10-10 09:00:00'); 
 
@@ -39,3 +41,15 @@ INSERT INTO COMMENT (event_id, user_id, body) VALUES (1, 1, 'Test Comment');
 -- INSERT INTO IMAGE (user_id, event_id, comment_id, file_path) VALUES (1, 1, 1, '/path'); 
 -- fail: both null
 -- INSERT INTO IMAGE (user_id, event_id, comment_id, file_path) VALUES (1, NULL, NULL, '/path'); 
+
+-- reject a space with a negative access fee
+-- INSERT INTO SPACE (facility_id, name, space_type, access_fee, is_reservable, reservation_fee, description)
+-- VALUES (1, 'Negative Access Fee Court', 'Basketball Court', -5.00, FALSE, 0.00, NULL);
+
+-- reject a space with a negative reservation fee
+-- INSERT INTO SPACE (facility_id, name, space_type, access_fee, is_reservable, reservation_fee, description)
+-- VALUES (1, 'Negative Reservation Fee Court', 'Basketball Court', 0.00, TRUE, -10.00, NULL);
+
+-- reject a non-reservable space with a positive reservation fee
+-- INSERT INTO SPACE (facility_id, name, space_type, access_fee, is_reservable, reservation_fee, description)
+-- VALUES (1, 'Invalid Non-Reservable Fee Court', 'Basketball Court', 0.00, FALSE, 15.00, NULL);

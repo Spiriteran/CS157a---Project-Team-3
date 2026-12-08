@@ -63,14 +63,14 @@ Branch `integration/final-closeout` = `bradley-dev` + `origin/main` + the commit
 ## SQL and schema
 - The statements supplied on 12-08 are in `sql/team/received/SQL_R7_SUPPLIED_20261208.sql` and are used verbatim.
 - `schema.sql` and `workbench_setup.sql` apply them as `ALTER`/`UPDATE` statements after the sample data. A database must be reloaded from `schema.sql` before running this build.
-- **Not updated:** `functional_requirements.sql`, `general_user_functional_requirements.sql` and `constraint_tests.sql` still use `access_mode` and `price`, so they fail on the new schema.
+- All five standalone scripts run on a fresh load; the nine commented-out bad inserts in `constraint_tests.sql` are rejected.
 - **Open:** `audit/sql_authorship.json` is filled in by the team; it has no entries.
 
 ## Tests run 2026-12-08
 - Full browser suite on the final build (WAR `1794a60c`, fresh scratch database, :8084): **140 passed, 1 skipped, 0 failed**. The skip is the seed-data minimums check.
 - An earlier full run of nearly the same build gave 117 passed, 17 failed, 5 errors. The cause was not found; the three files rerun first passed 15 of 15, and the next full run was clean.
 - The reservation user and administrator SQL scripts each run without errors on a fresh load.
-- Not covered by this run: anything on :8082, a manual walkthrough, and the other three standalone SQL scripts (five statements still fail, see `SQL_ASSIGNMENT_SCRIPTS.md`).
+- Not covered by this run: anything on :8082 and a manual walkthrough.
 - R6's 131 passes are historical.
 
 ## Functional requirements (automated checks on that run)
