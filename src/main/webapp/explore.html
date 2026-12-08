@@ -354,6 +354,11 @@
     }
 
     /** Popup for one facility: each space links to its availability; public events there link to Events. */
+    function directionsUrl(latitude, longitude) {
+        return 'https://www.google.com/maps/dir/?api=1&destination=' +
+            encodeURIComponent(latitude + ',' + longitude);
+    }
+
     function facilityPopup(row, spaces) {
         const items = spaces.map(space => {
             const events = publicEvents.filter(e => e.space_name === space.space_name && e.facility_name === row.facility_name);
@@ -366,6 +371,8 @@
         }).join('');
         return '<div class="map-popup"><strong>' + esc(row.facility_name) + '</strong>' +
             '<div class="map-popup-address">' + esc(row.address) + ', ' + esc(row.city_name) + ', ' + esc(row.state) + '</div>' +
+            '<a class="map-directions" href="' + directionsUrl(row.latitude, row.longitude) +
+            '" target="_blank" rel="noopener">Get directions &rarr;</a>' +
             '<div class="map-popup-label">Spaces &middot; upcoming open booking times</div><ul>' + items + '</ul></div>';
     }
 
