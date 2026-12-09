@@ -1,6 +1,4 @@
 -- schema for city rec spaces navigator (MySQL 8)
--- hand-written, no ORM
--- enforces the rules from the write-up:
 -- end_time > start_time, no dup time slots per space
 -- one active lock per slot, one CONFIRMED reservation per slot
 -- image belongs to an event xor a comment
