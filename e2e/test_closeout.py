@@ -235,3 +235,15 @@ def test_paid_hold_survives_a_refused_confirm_on_the_reservations_page(new, spac
     p.get_by_test_id("confirm-hold").click()
     p.wait_for_load_state("networkidle")
     assert any(r["slot_id"] == slot_id for r in flows.my_reservations(member))
+
+
+@pytest.mark.FR03
+def test_guest_notice_only_for_guests(new):
+    """The "Guest view" notice shows to guests only, and no page names a database."""
+    guest, member = new(), new()
+    flows.login_seed(member, "general")
+    for path in ("explore.html", "availability.html"):
+        assert guest.open(path).locator(".guest-banner").count() == 1, path
+        assert member.open(path).locator(".guest-banner").count() == 0, path
+    for path in ("explore.html", "availability.html", "events", "discussions"):
+        assert "city_recreation" not in guest.open(path).inner_text("body"), path

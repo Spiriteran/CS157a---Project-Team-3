@@ -20,10 +20,12 @@
         <p>Pick a space to see its time slots. A slot shows <strong>Occupied</strong> when a confirmed reservation exists.</p>
     </div>
 
+    <c:if test="${empty viewer}">
     <div class="guest-banner">
         <span>&#128197;</span>
         <span><strong>Guest view</strong> &middot; FR-3 (availability by time slot), live from the database. No account required.</span>
     </div>
+    </c:if>
 
     <section class="card card-pad" style="margin-bottom:1.5rem;">
         <div class="controls">
@@ -63,7 +65,6 @@
 
 <footer class="site-footer">
     <div class="inner">
-        <p>Guest functional requirements, live against <code>city_recreation</code>.</p>
         <p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator &middot; Team 3, CS157A</p>
     </div>
 </footer>

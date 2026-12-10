@@ -65,7 +65,6 @@
 
 <footer class="site-footer">
     <div class="inner">
-        <p>Guest and General User functional requirements, live against <code>city_recreation</code>.</p>
         <p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator &middot; Team 3, CS157A</p>
     </div>
 </footer>

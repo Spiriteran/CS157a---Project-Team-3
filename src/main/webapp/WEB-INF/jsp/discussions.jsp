@@ -19,7 +19,7 @@
 
     <div class="page-head">
         <h1>Community discussions</h1>
-        <p>Browse conversations connected to public events (live from <code>city_recreation</code>).</p>
+        <p>Browse conversations connected to public events.</p>
     </div>
 
     <div class="guest-banner">

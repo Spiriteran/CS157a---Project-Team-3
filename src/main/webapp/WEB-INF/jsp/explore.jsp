@@ -21,10 +21,12 @@
         <p>Search by space name, city, type and open times, open a space for details, and see how each one can be used.</p>
     </div>
 
+    <c:if test="${empty viewer}">
     <div class="guest-banner">
         <span>&#128065;</span>
         <span><strong>Guest view</strong> &middot; FR-01 (search &amp; filter), FR-02 (space details), FR-05 (access modes) and FR-06 (map), live from the database. No account required.</span>
     </div>
+    </c:if>
 
     <div class="split">
         <!-- Left: filters + results -->
@@ -123,7 +125,6 @@
 
 <footer class="site-footer">
     <div class="inner">
-        <p>Guest functional requirements, live against <code>city_recreation</code>.</p>
         <p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator &middot; Team 3, CS157A</p>
     </div>
 </footer>
