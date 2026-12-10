@@ -1,1 +1,746 @@
-{"note": "Human SQL authorship ledger. One entry per replaced statement: {checklist_id, path, statement_sha256 (from sql_provenance.py), author, replacement_commit, kind: independent_rewrite | reviewed_unchanged, date}. Filled in by the team only.", "entries": []}
+{
+ "note": "Human SQL authorship ledger. One entry per replaced statement: {checklist_id, path, statement_sha256 (from sql_provenance.py), author, replacement_commit, kind: independent_rewrite | reviewed_unchanged, date}. Filled in by the team only.",
+ "entries": [
+  {
+   "checklist_id": null,
+   "path": "constraint_tests.sql",
+   "statement_sha256": "006c3f99c478356e",
+   "author": "StanchPillow55",
+   "replacement_commit": "cfa5f8a",
+   "kind": "independent_rewrite",
+   "date": "2026-12-10",
+   "supplied_in": "chat"
+  },
+  {
+   "checklist_id": null,
+   "path": "constraint_tests.sql",
+   "statement_sha256": "32bd8d0b58fdd372",
+   "author": "StanchPillow55",
+   "replacement_commit": "cfa5f8a",
+   "kind": "independent_rewrite",
+   "date": "2026-12-10",
+   "supplied_in": "chat"
+  },
+  {
+   "checklist_id": null,
+   "path": "constraint_tests.sql",
+   "statement_sha256": "6f51b380442dec44",
+   "author": "StanchPillow55",
+   "replacement_commit": "cfa5f8a",
+   "kind": "independent_rewrite",
+   "date": "2026-12-10",
+   "supplied_in": "chat"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "9da4f6bd557a2d08",
+   "author": "StanchPillow55",
+   "replacement_commit": "cfa5f8a",
+   "kind": "independent_rewrite",
+   "date": "2026-12-10",
+   "supplied_in": "chat"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "bdf07fd919c24a8c",
+   "author": "StanchPillow55",
+   "replacement_commit": "cfa5f8a",
+   "kind": "independent_rewrite",
+   "date": "2026-12-10",
+   "supplied_in": "chat"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "0c1cd8ab10fc2778",
+   "author": "StanchPillow55",
+   "replacement_commit": "cfa5f8a",
+   "kind": "independent_rewrite",
+   "date": "2026-12-10",
+   "supplied_in": "chat"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "e2c40fb4e51f159d",
+   "author": "StanchPillow55",
+   "replacement_commit": "cfa5f8a",
+   "kind": "independent_rewrite",
+   "date": "2026-12-10",
+   "supplied_in": "chat"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "35d0302f49d89f49",
+   "author": "StanchPillow55",
+   "replacement_commit": "cfa5f8a",
+   "kind": "independent_rewrite",
+   "date": "2026-12-10",
+   "supplied_in": "chat"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "90d6b05b9eb82b13",
+   "author": "StanchPillow55",
+   "replacement_commit": "cfa5f8a",
+   "kind": "independent_rewrite",
+   "date": "2026-12-10",
+   "supplied_in": "chat"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "6173dcf7addecc5e",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "82380aee34ddac66",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "9542997f007b9ab3",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "schema.sql",
+   "statement_sha256": "33af273c6bd39c57",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AccountSql.java",
+   "statement_sha256": "edb3e0ffcbe4035f",
+   "author": "StanchPillow55",
+   "replacement_commit": "a9c5cdc",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AccountSql.java",
+   "statement_sha256": "2b6dae0d2412b3f2",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AccountSql.java",
+   "statement_sha256": "1267d1f08d7cea54",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AccountSql.java",
+   "statement_sha256": "b350a7a7ee8cba73",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "7c579d16d0c28490",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "01ee4c033d07176f",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "21f87f96ebf414fa",
+   "author": "StanchPillow55",
+   "replacement_commit": "a9c5cdc",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "b23456915baf622a",
+   "author": "StanchPillow55",
+   "replacement_commit": "a9c5cdc",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "9cf0afa0ba38e767",
+   "author": "StanchPillow55",
+   "replacement_commit": "a9c5cdc",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "e11c5eefcb6f5cca",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "30ab074aedcdf477",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4b_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "dde0c8738bc42c39",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "df9a6c9813c3b67d",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "5a4e16e4daea28f3",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "a4b04b2934ad4a15",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "ec2a2bd6ca4a9231",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "4266b83c75dfbc39",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "c347d89825ffefea",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "ae893ee53d7f07b2",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "18fa36f4a6dc62c1",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "dd5475fdf8d2ca84",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "86fb43101014e385",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "3d32c065909a6c40",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/AdminSql.java",
+   "statement_sha256": "72e4aa06c18fa798",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/EventSql.java",
+   "statement_sha256": "19e5b6bc83037c04",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/EventSql.java",
+   "statement_sha256": "7c9cd95e7b134cd0",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4b_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/EventSql.java",
+   "statement_sha256": "5f87b4a54ca69e02",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/EventSql.java",
+   "statement_sha256": "2bc290fff80a0f71",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/EventSql.java",
+   "statement_sha256": "384b695fd33d6de7",
+   "author": "StanchPillow55",
+   "replacement_commit": "a9c5cdc",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/EventSql.java",
+   "statement_sha256": "e6204af036ea777a",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/EventSql.java",
+   "statement_sha256": "a57a82cf52788577",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/FavoritesSql.java",
+   "statement_sha256": "57ba6bc5e3f87109",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ImageSql.java",
+   "statement_sha256": "f39a6977020e6aa2",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ImageSql.java",
+   "statement_sha256": "725370b585d203ed",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ImageSql.java",
+   "statement_sha256": "a70fb8268c590af9",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ImageSql.java",
+   "statement_sha256": "3cda0d2c54275d78",
+   "author": "StanchPillow55",
+   "replacement_commit": "922c687",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ImageSql.java",
+   "statement_sha256": "f7ab126080070569",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ImageSql.java",
+   "statement_sha256": "4da4b710335fb7e8",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ImageSql.java",
+   "statement_sha256": "9bb8ad62c65a4b27",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ImageSql.java",
+   "statement_sha256": "d93610ef2ecfb111",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ProfileSql.java",
+   "statement_sha256": "ba21b2e02f185623",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "0748699e96d993e9",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "5658da0886303ff2",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "6a0a058336e440cc",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "8dfcae1e0e1762f3",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "f49c3888e7045f66",
+   "author": "StanchPillow55",
+   "replacement_commit": "bd4a13f",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "79ffaae762ef44a7",
+   "author": "StanchPillow55",
+   "replacement_commit": "bd4a13f",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "2191fef09d852a77",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "801609cc531fe598",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4b_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "23794c654bc4d914",
+   "author": "StanchPillow55",
+   "replacement_commit": "a9c5cdc",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "04adcd49a7352f43",
+   "author": "StanchPillow55",
+   "replacement_commit": "bd4a13f",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "b270d2317dd5e28d",
+   "author": "StanchPillow55",
+   "replacement_commit": "bd4a13f",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "23620aa13ac7fd63",
+   "author": "StanchPillow55",
+   "replacement_commit": "bd4a13f",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "b5d5fc1b9b826f8b",
+   "author": "StanchPillow55",
+   "replacement_commit": "df44fa2",
+   "kind": "independent_rewrite",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "0a51706f9b43b0b6",
+   "author": "StanchPillow55",
+   "replacement_commit": "bd4a13f",
+   "kind": "reviewed_unchanged",
+   "date": "2026-12-03",
+   "supplied_in": "SQL_R4_SUPPLIED_20261203.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/ReservationSql.java",
+   "statement_sha256": "27ba70af6fb2b332",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/SpaceSql.java",
+   "statement_sha256": "c7690db84e46d2bb",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/SpaceSql.java",
+   "statement_sha256": "925b62095d014022",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/SpaceSql.java",
+   "statement_sha256": "bb1c9994a8f6f61b",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/SpaceSql.java",
+   "statement_sha256": "8388a469aea7ac1d",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  },
+  {
+   "checklist_id": null,
+   "path": "src/main/java/com/cityrecreation/sql/SpaceSql.java",
+   "statement_sha256": "956725e994d7f1c7",
+   "author": "StanchPillow55",
+   "replacement_commit": "ff60244",
+   "kind": "independent_rewrite",
+   "date": "2026-12-08",
+   "supplied_in": "SQL_R7_SUPPLIED_20261208.sql"
+  }
+ ],
+ "basis": "Entries record statements the repository owner supplied and stated they wrote (confirmed 2026-12-09). Statements whose text matches earlier AI-generated text are 'reviewed_unchanged'. Statements with no entry are not claimed for anyone."
+}

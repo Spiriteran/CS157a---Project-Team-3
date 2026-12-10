@@ -17,7 +17,7 @@ AI agent sessions were used for application code, tests and documents, including
 ## SQL authorship
 
 - Supplied statement batches are kept verbatim in `sql/team/received/`.
-- `audit/sql_authorship.json` records who wrote each statement. The team fills it in.
+- `audit/sql_authorship.json` records 74 statements that StanchPillow55 supplied and states they wrote: 62 as their own and 12 as reviewed, because their text matches earlier AI-generated SQL. Statements with no entry are not claimed for any member.
 - `audit/tools/sql_provenance.py` classifies the current statements against history. It is change tracking, not proof of authorship.
 - `audit/SQL_INTAKE_R4.md` records the intake of the first batch, including which statements match earlier agent-generated text.
 - Commits `a9c5cdc`, `b9a5ae1`, `2edff67` and `d87a824` contain SQL written in agent sessions.
