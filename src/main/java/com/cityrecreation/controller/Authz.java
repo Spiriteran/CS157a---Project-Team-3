@@ -32,6 +32,11 @@ final class Authz {
             return null;
         }
         HttpSession session = req.getSession(false);
+        Object signedInAs = session == null ? null : session.getAttribute("email");
+        if (signedInAs != null && !user.getEmail().equalsIgnoreCase(String.valueOf(signedInAs))) {
+            session.invalidate();   // the sign-in email changed: sign in again and verify the new one
+            return null;
+        }
         if (session != null && !user.getRoleName().equals(session.getAttribute("role"))) {
             // keep the session aliases in step with the database for older readers
             UserServlet.setSessionUser(session, user.getUserId(), user.getEmail(), user.getRoleName());

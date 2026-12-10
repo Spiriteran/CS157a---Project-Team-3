@@ -178,7 +178,9 @@ def test_admin_changes_email_and_phone(new):
     """Duplicate and malformed values are refused; a changed email must be verified again."""
     user, admin = new(), _admin(new)
     email, _ = flows.register(user)
+    user.login(email, flows.PASSWORD)
     uid = _uid(admin, email)
+    assert user.get("api/auth/me")[1]["authenticated"] is True
     assert admin.post("api/admin/users/email", {"user_id": uid, "email": flows.SEED["admin"][0]})[0] == 409
     assert admin.post("api/admin/users/email", {"user_id": uid, "email": "not-an-email"})[0] == 400
     assert admin.post("api/admin/users/phone", {"user_id": uid, "phone": "12"})[0] == 400
@@ -188,6 +190,9 @@ def test_admin_changes_email_and_phone(new):
     row = [u for u in admin.get("api/admin/users")[1]["rows"] if int(u["user_id"]) == uid][0]
     assert row["email"] == changed and row["phone_num"] == "408-555-0142" and not row["email_verified"], row
     assert "password" not in str(row).lower()
+    assert user.get("api/auth/me")[1]["authenticated"] is False      # the open session ended
+    s, body = new().post("api/auth/login", {"email": changed, "password": flows.PASSWORD})
+    assert s == 403 and body.get("requiresEmailVerification"), body
 
 
 @pytest.mark.FR32
