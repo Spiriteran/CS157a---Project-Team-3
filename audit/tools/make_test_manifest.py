@@ -40,8 +40,8 @@ def main():
            f"* Deployment: {b['readonly_base_url']}; effective database reported by `/api/health/db`: "
            f"`{eff.get('catalog', 'not checked')}` as `{eff.get('user', '?')}` "
            f"(fail-closed: {eff.get('require_explicit', '?')})",
-           f"* Data-changing tests ran against the owner's dev DB (opt-in, approved in chat): {b.get('dev_db_opt_in')}; "
-           f"backup `{eff.get('dev_backup', '-')}` sha256 `{eff.get('dev_backup_sha256', '-')}`", "",
+           f"* Data-changing tests enabled by the dev-database opt-in: {b.get('dev_db_opt_in')} (database named above); "
+           f"backup sha256 `{eff.get('dev_backup_sha256', '-')}`", "",
            "Rule: an FR is PASS only when every subfeature passed. XFAIL, BLOCKED_* and NOT_RUN never count as passes.", "",
            "## Requirements", "", "| FR | Status | Subfeatures |", "|---|---|---|"]
     for fr in CATALOG:

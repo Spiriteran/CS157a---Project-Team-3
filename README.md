@@ -43,13 +43,14 @@ The sign-in page has buttons that fill in the seeded accounts (general user, res
 | Path | Contents |
 |---|---|
 | `src/main/java/com/cityrecreation/controller` | servlets (pages and JSON routes) |
-| `src/main/java/com/cityrecreation/sql` | team-written SQL, grouped by domain |
+| `src/main/java/com/cityrecreation/sql` | the application's SQL, grouped by domain |
 | `src/main/webapp/WEB-INF/jsp` | JSP views |
 | `src/main/webapp/js`, `css` | page scripts and styles |
 | `schema.sql` | tables, constraints and sample data |
 | `functional_requirements.sql`, `general_user_functional_requirements.sql` | guest and general user statements to run in Workbench |
 | `reservation_user_functional_requirements.sql`, `admin_user_functional_requirements.sql` | reservation user and administrator statements; load `schema.sql` before each |
 | `e2e/` | browser tests (see `e2e/README.md`) |
+| `submission/` | ERD, relational schemas, database export and screenshots |
 | `audit/` | decisions, status and working notes |
 
 ## Tests

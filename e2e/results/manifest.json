@@ -1,29 +1,29 @@
 {
-  "generated": "2026-12-03T14:10:23",
+  "generated": "2026-12-09T18:46:04",
   "build": {
-    "git_revision": "ddc2556",
+    "git_revision": "228c299",
     "git_dirty": true,
     "war": "target/spaces-navigator.war",
-    "war_sha256": "b62358aa6ce3a0476b7dec91deb3caa5dc07259bb3448877b8af25329fb03090",
-    "readonly_base_url": "http://localhost:8081/spaces-navigator/",
+    "war_sha256": "815779bb9bb0fa4128b3927d8e3ee8462c4869d17c200d7c4a88fae4a83ba99a",
+    "readonly_base_url": "http://localhost:8084/spaces-navigator/",
     "isolated_db": null,
     "isolated_user": null,
     "dev_db_opt_in": true,
     "effective_db": {
-      "dev_backup": "<private>/city_recreation_20261203_132951_pre_demo_e2e.sql",
-      "dev_backup_sha256": "1ee768e6e98f46961d8998d8d328567cc2a8b7f6fea8810e52877605be648c72",
+      "dev_backup": "<private>/test_schema.sql",
+      "dev_backup_sha256": "2c6e2dd941b4e72e79047d21748ca5cbb01e3e69bdce229120a7a447df5397a4",
       "require_explicit": true,
-      "catalog": "city_recreation_cand",
+      "catalog": "city_recreation_closeout",
       "user": "<redacted>",
-      "url": "jdbc:mysql://localhost:3306/city_recreation_cand?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      "url": "jdbc:mysql://localhost:3306/city_recreation_closeout?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
     },
-    "selection": "full",
+    "selection": "",
     "args": [
       "."
     ],
     "keyword": "",
     "browser": {
-      "headless": false,
+      "headless": true,
       "slow_mo_ms": 0,
       "channel": "chrome",
       "screenshots": null,
@@ -31,6 +31,36 @@
     }
   },
   "results": [
+    {
+      "test": "test_admin_move.py::test_admin_moves_another_users_reservation",
+      "frs": [
+        "FR30"
+      ],
+      "subs": [
+        "FR30-b"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Moved through the admin page: same reservation and event, old slot reopens, owner and log show it.",
+      "detail": ""
+    },
+    {
+      "test": "test_admin_move.py::test_admin_can_move_a_demoted_users_reservation",
+      "frs": [
+        "FR30"
+      ],
+      "subs": [
+        "FR30-b"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "D-17: demotion keeps the reservation; the admin may still move it, the owner may not book again.",
+      "detail": ""
+    },
     {
       "test": "test_admin_r4.py::test_admin_city_management",
       "frs": [
@@ -105,6 +135,21 @@
       ],
       "status": "PASS",
       "case": "Admin deletes a seed event that has images and RSVPs from the console; it leaves the events page,",
+      "detail": ""
+    },
+    {
+      "test": "test_admin_r4.py::test_concurrent_overlapping_slot_creates",
+      "frs": [
+        "FR29"
+      ],
+      "subs": [
+        "FR29-d"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "M-SLOT-1 (team SQL A-08): two simultaneous overlapping creates on one space give exactly one 201",
       "detail": ""
     },
     {
@@ -204,6 +249,390 @@
       ],
       "status": "PASS",
       "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_closeout.py::test_fee_filters_and_labels",
+      "frs": [
+        "FR01",
+        "FR02",
+        "FR05",
+        "FR06"
+      ],
+      "subs": [
+        "FR01-f",
+        "FR01-g",
+        "FR02-b",
+        "FR05-a",
+        "FR06-e"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Search, details and map classify all six combinations and filter on each fee independently.",
+      "detail": ""
+    },
+    {
+      "test": "test_closeout.py::test_billing_only_for_paid_reservations",
+      "frs": [
+        "FR03",
+        "FR05",
+        "FR18",
+        "FR22"
+      ],
+      "subs": [
+        "FR03-c",
+        "FR05-d",
+        "FR05-e",
+        "FR05-f",
+        "FR18-c",
+        "FR22-c"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Walk-ins refuse booking; free reservations need no billing; a fee needs it, and an access fee never does.",
+      "detail": ""
+    },
+    {
+      "test": "test_closeout.py::test_admin_edits_fee_attributes",
+      "frs": [
+        "FR28"
+      ],
+      "subs": [
+        "FR28-d"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "The admin page edits a space; a reservation fee on a walk-in space and negative fees are refused.",
+      "detail": ""
+    },
+    {
+      "test": "test_closeout.py::test_deactivate_and_reactivate_account",
+      "frs": [
+        "FR31"
+      ],
+      "subs": [],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "D-19: a deactivated account loses its open session and cannot sign in; reactivating restores the same",
+      "detail": ""
+    },
+    {
+      "test": "test_closeout.py::test_admin_changes_email_and_phone",
+      "frs": [
+        "FR31"
+      ],
+      "subs": [],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Duplicate and malformed values are refused; a changed email must be verified again.",
+      "detail": ""
+    },
+    {
+      "test": "test_closeout.py::test_admin_edits_a_comment",
+      "frs": [
+        "FR32"
+      ],
+      "subs": [],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "The admin page rewrites another user's comment; non-admins cannot.",
+      "detail": ""
+    },
+    {
+      "test": "test_closeout.py::test_paid_hold_survives_a_refused_confirm_on_the_reservations_page",
+      "frs": [
+        "FR22"
+      ],
+      "subs": [
+        "FR22-c"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "The reservations page shows the fee, keeps the held slot after the refusal, and confirms once billing is saved.",
+      "detail": ""
+    },
+    {
+      "test": "test_d17_concurrency.py::test_demotion_preserves_reservation_and_hold_and_restore_restores_access",
+      "frs": [
+        "FR31"
+      ],
+      "subs": [
+        "FR31-d",
+        "FR31-e",
+        "FR31-f",
+        "FR31-g"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_d17_concurrency.py::test_rehold_refused_and_original_hold_confirms",
+      "frs": [
+        "FR22"
+      ],
+      "subs": [
+        "FR22-d"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "The space check (B-04) hides held slots, so a second hold on one's own live hold is refused and the",
+      "detail": ""
+    },
+    {
+      "test": "test_d17_concurrency.py::test_demotion_and_confirm_race_is_consistent",
+      "frs": [
+        "FR31"
+      ],
+      "subs": [
+        "FR31-h"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Confirm and demotion at the same moment: either the confirm wins and the reservation is kept,",
+      "detail": ""
+    },
+    {
+      "test": "test_d17_concurrency.py::test_two_admins_demoting_each_other_leave_one_admin",
+      "frs": [
+        "FR31"
+      ],
+      "subs": [
+        "FR31-i"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "M-ADM-2: two admins demote each other at the same moment; the lock order on the USER rows means",
+      "detail": ""
+    },
+    {
+      "test": "test_favorites.py::test_guest_has_no_favorite_button_and_api_refuses",
+      "frs": [
+        "FR13"
+      ],
+      "subs": [],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_favorites.py::test_signed_in_user_can_favorite_and_unfavorite[general]",
+      "frs": [
+        "FR13"
+      ],
+      "subs": [
+        "FR13-a"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_favorites.py::test_signed_in_user_can_favorite_and_unfavorite[general2]",
+      "frs": [
+        "FR13"
+      ],
+      "subs": [
+        "FR13-a"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_favorites.py::test_signed_in_user_can_favorite_and_unfavorite[reserver]",
+      "frs": [
+        "FR13"
+      ],
+      "subs": [
+        "FR13-a"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_favorites.py::test_signed_in_user_can_favorite_and_unfavorite[reserver2]",
+      "frs": [
+        "FR13"
+      ],
+      "subs": [
+        "FR13-a"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_favorites.py::test_signed_in_user_can_favorite_and_unfavorite[admin]",
+      "frs": [
+        "FR13"
+      ],
+      "subs": [
+        "FR13-a"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_favorites.py::test_pages_and_scripts_are_revalidated",
+      "frs": [
+        "FR13"
+      ],
+      "subs": [],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Redeploys must reach the browser: no stale explore.html / auth.js from the heuristic cache.",
+      "detail": ""
+    },
+    {
+      "test": "test_favorites.py::test_favorites_page_is_server_rendered_and_removes_by_form",
+      "frs": [
+        "FR13"
+      ],
+      "subs": [
+        "FR13-a"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "favorites.html is rendered by FavoritesPageServlet (JSP): the list comes with the page, and",
+      "detail": ""
+    },
+    {
+      "test": "test_images.py::test_image_endpoint_gating",
+      "frs": [
+        "FR27"
+      ],
+      "subs": [
+        "FR27-a"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Guests and general users cannot upload; a reservation user cannot add to someone else's event;",
+      "detail": ""
+    },
+    {
+      "test": "test_images.py::test_upload_list_retrieve_delete_through_the_page",
+      "frs": [
+        "FR27"
+      ],
+      "subs": [
+        "FR27-b"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Host adds an image on the Events page; it is listed, served as image/png, survives a reload,",
+      "detail": ""
+    },
+    {
+      "test": "test_images.py::test_comment_image_by_author_only_and_delete_rights",
+      "frs": [
+        "FR27"
+      ],
+      "subs": [
+        "FR27-b"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "A comment's author attaches an image to their comment; another user cannot remove it; the host can.",
+      "detail": ""
+    },
+    {
+      "test": "test_images.py::test_concurrent_first_uploads_respect_the_event_cap",
+      "frs": [
+        "FR27"
+      ],
+      "subs": [
+        "FR27-d"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "Eight simultaneous uploads to an event with no images: exactly 5 stored (N-05a serializes on the",
+      "detail": ""
+    },
+    {
+      "test": "test_images.py::test_private_event_images_hidden_from_outsiders",
+      "frs": [
+        "FR07",
+        "FR27"
+      ],
+      "subs": [
+        "FR07-f"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "",
+      "detail": ""
+    },
+    {
+      "test": "test_images.py::test_upload_refuses_non_images_and_leaves_no_row",
+      "frs": [
+        "FR27"
+      ],
+      "subs": [
+        "FR27-c"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "A renamed text file and a truncated PNG are refused (415) and no IMAGE row appears.",
       "detail": ""
     },
     {
@@ -432,21 +861,8 @@
         "isolated"
       ],
       "status": "PASS",
-      "case": "Booking an OPEN_PLAY space is refused on both routes.",
+      "case": "Booking a walk-in space is refused on both routes.",
       "detail": ""
-    },
-    {
-      "test": "test_isolated.py::test_pay_to_play_policy",
-      "frs": [
-        "FR20"
-      ],
-      "subs": [],
-      "kinds": [
-        "isolated"
-      ],
-      "status": "BLOCKED_DECISION",
-      "case": "Whether PAY_TO_PLAY spaces are reservable is undecided.",
-      "detail": "('e2e/conftest.py', 409, 'Skipped: BLOCKED_DECISION: PAY_TO_PLAY reservation policy (Q-2)')"
     },
     {
       "test": "test_isolated.py::test_edit_reservation_by_space_date_time",
@@ -551,21 +967,6 @@
       "status": "PASS",
       "case": "RSVP to a public event, comment, delete own comment; another user's delete is refused.",
       "detail": ""
-    },
-    {
-      "test": "test_isolated.py::test_image_upload",
-      "frs": [
-        "FR27"
-      ],
-      "subs": [
-        "FR27-b"
-      ],
-      "kinds": [
-        "isolated"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Upload JPEG/PNG/WebP up to 5 MB, 5 per event and 3 per comment.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements insert, list, count or delete IMAGE rows (handoff H-14)')"
     },
     {
       "test": "test_isolated.py::test_admin_creates_facility_and_space_that_persist",
@@ -876,346 +1277,70 @@
       "detail": ""
     },
     {
-      "test": "test_pending.py::test_fee_filters",
+      "test": "test_pages_jsp.py::test_my_events_create_edit_invite_by_form",
       "frs": [
-        "FR01",
-        "FR06"
+        "FR26"
       ],
       "subs": [
-        "FR01-f",
-        "FR01-g",
-        "FR06-e"
+        "FR26-a",
+        "FR26-c"
       ],
       "kinds": [
-        "readonly"
+        "isolated"
       ],
-      "status": "BLOCKED_SQL",
-      "case": "Entry-fee and booking filters on search and map (scenarios S1-S5).",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: P1 approved; schema and seed not yet written by a person (handoff PAY-00/PAY-01)')"
+      "status": "PASS",
+      "case": "",
+      "detail": ""
     },
     {
-      "test": "test_pending.py::test_fee_details",
+      "test": "test_pages_jsp.py::test_reservations_hold_confirm_move_cancel_by_form",
       "frs": [
-        "FR02"
+        "FR20",
+        "FR22",
+        "FR23"
       ],
       "subs": [
-        "FR02-b"
+        "FR20-a",
+        "FR22-a",
+        "FR23-a"
       ],
       "kinds": [
-        "readonly"
+        "isolated"
       ],
-      "status": "BLOCKED_SQL",
-      "case": "Details show entry fee, booking mode and fee, notes and the informational link.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: P1 approved; schema and seed not yet written by a person (handoff PAY-00/PAY-01)')"
+      "status": "PASS",
+      "case": "",
+      "detail": ""
     },
     {
-      "test": "test_pending.py::test_bookability_from_booking_mode[free-none--]",
+      "test": "test_pages_jsp.py::test_reservations_page_offers_general_user_no_booking_and_server_refuses",
       "frs": [
-        "FR03",
-        "FR05"
+        "FR17"
       ],
       "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
+        "FR17-b",
+        "FR17-c"
       ],
       "kinds": [
-        "readonly"
+        "isolated"
       ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
+      "status": "PASS",
+      "case": "FR17-c on this page too: a general user sees an upgrade note and no Hold buttons (the old static page",
+      "detail": ""
     },
     {
-      "test": "test_pending.py::test_bookability_from_booking_mode[paid-none--]",
+      "test": "test_pages_jsp.py::test_profile_is_server_rendered_and_refuses_forged_forms",
       "frs": [
-        "FR03",
-        "FR05"
+        "FR12"
       ],
       "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
+        "FR12-a"
       ],
       "kinds": [
-        "readonly"
+        "isolated"
       ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
-    },
-    {
-      "test": "test_pending.py::test_bookability_from_booking_mode[free-optional-free]",
-      "frs": [
-        "FR03",
-        "FR05"
-      ],
-      "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
-    },
-    {
-      "test": "test_pending.py::test_bookability_from_booking_mode[free-optional-paid]",
-      "frs": [
-        "FR03",
-        "FR05"
-      ],
-      "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
-    },
-    {
-      "test": "test_pending.py::test_bookability_from_booking_mode[free-required-free]",
-      "frs": [
-        "FR03",
-        "FR05"
-      ],
-      "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
-    },
-    {
-      "test": "test_pending.py::test_bookability_from_booking_mode[free-required-paid]",
-      "frs": [
-        "FR03",
-        "FR05"
-      ],
-      "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
-    },
-    {
-      "test": "test_pending.py::test_bookability_from_booking_mode[paid-optional-free]",
-      "frs": [
-        "FR03",
-        "FR05"
-      ],
-      "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
-    },
-    {
-      "test": "test_pending.py::test_bookability_from_booking_mode[paid-optional-paid]",
-      "frs": [
-        "FR03",
-        "FR05"
-      ],
-      "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
-    },
-    {
-      "test": "test_pending.py::test_bookability_from_booking_mode[paid-required-free]",
-      "frs": [
-        "FR03",
-        "FR05"
-      ],
-      "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
-    },
-    {
-      "test": "test_pending.py::test_bookability_from_booking_mode[paid-required-paid]",
-      "frs": [
-        "FR03",
-        "FR05"
-      ],
-      "subs": [
-        "FR03-c",
-        "FR05-d",
-        "FR05-e",
-        "FR05-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Each valid combination shows entry and booking independently; booking refused only for mode none.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: bookability still comes from access_mode (handoff PAY-00, R-03, B-04)')"
-    },
-    {
-      "test": "test_pending.py::test_confirm_shows_mock_fee",
-      "frs": [
-        "FR22"
-      ],
-      "subs": [
-        "FR22-c"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Confirm step shows the booking fee and the saved card stub, and charges nothing.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no booking fee attribute yet (handoff PAY-00/PAY-01)')"
-    },
-    {
-      "test": "test_pending.py::test_admin_edits_fee_attributes",
-      "frs": [
-        "FR28"
-      ],
-      "subs": [
-        "FR28-d"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Admin sets entry fee, booking mode and booking fee with validation.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: P1 approved; schema and seed not yet written by a person (handoff PAY-00/PAY-01)')"
-    },
-    {
-      "test": "test_pending.py::test_demotion_cancels_outstanding_bookings",
-      "frs": [
-        "FR31"
-      ],
-      "subs": [
-        "FR31-d",
-        "FR31-e",
-        "FR31-f",
-        "FR31-g"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Demote a user with two future bookings (one with event, images, RSVPs), a live hold and a",
-      "detail": "('e2e/conftest.py', 405, \"Skipped: BLOCKED_SQL: no statements list a user's outstanding reservations or release all holds (handoff DEM-01/DEM-02)\")"
-    },
-    {
-      "test": "test_pending.py::test_demotion_serializes_with_concurrent_confirm",
-      "frs": [
-        "FR31"
-      ],
-      "subs": [
-        "FR31-h"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "A confirm racing with a demotion of the same user is either cancelled by the demotion or refused",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no locking eligibility read or demotion statements yet (handoff R-02 (rev 2), DEM-01)')"
-    },
-    {
-      "test": "test_pending.py::test_concurrent_overlapping_slot_creates",
-      "frs": [
-        "FR29"
-      ],
-      "subs": [
-        "FR29-d"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Two admins add overlapping slots to one space at once: exactly one succeeds, the other gets 409.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no space-row lock statement yet (handoff A-08, A-04/A-05 (rev 2))')"
-    },
-    {
-      "test": "test_pending.py::test_concurrent_first_uploads_respect_cap",
-      "frs": [
-        "FR27"
-      ],
-      "subs": [
-        "FR27-d"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "Simultaneous first uploads to an empty event or comment never exceed the image cap.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no image statements yet (handoff N-03, N-05a/b (rev 2))')"
-    },
-    {
-      "test": "test_pending.py::test_private_event_images_hidden",
-      "frs": [
-        "FR07"
-      ],
-      "subs": [
-        "FR07-f"
-      ],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "BLOCKED_SQL",
-      "case": "An outsider cannot list or fetch images of a private event or its comments.",
-      "detail": "('e2e/conftest.py', 405, 'Skipped: BLOCKED_SQL: no statements list or look up IMAGE rows (handoff H-14)')"
-    },
-    {
-      "test": "test_pending.py::test_pages_navigate_without_json_api",
-      "frs": [],
-      "subs": [],
-      "kinds": [
-        "readonly"
-      ],
-      "status": "NOT_RUN",
-      "case": "Every page works through server-rendered JSP and form posts; no page calls /api/* with fetch.",
-      "detail": "('e2e/test_pending.py', 16, 'Skipped: PENDING: Servlet/JSP migration in progress: M0 done, M1 1 of 6 pages (discussions); see ROUTE_MIGRATION_PLAN.md')"
+      "status": "PASS",
+      "case": "profile.html is rendered by ProfilePageServlet: the account and saved preferences come with the page,",
+      "detail": ""
     },
     {
       "test": "test_pending.py::test_fresh_seed_meets_course_minimums",
@@ -1532,7 +1657,7 @@
         "readonly"
       ],
       "status": "PASS",
-      "case": "A space's details include its type, access mode and price.",
+      "case": "A space's details include its type, category and fees.",
       "detail": ""
     },
     {
@@ -1658,7 +1783,7 @@
       "detail": ""
     },
     {
-      "test": "test_readonly.py::test_images_endpoint_reports_pending_sql",
+      "test": "test_readonly.py::test_images_endpoint_lists_public_and_hides_unknown",
       "frs": [
         "FR27"
       ],
@@ -1669,7 +1794,7 @@
         "readonly"
       ],
       "status": "PASS",
-      "case": "Image listing for a public event answers 501 BLOCKED_SQL until IMAGE statements exist (H-14).",
+      "case": "Image listing for a public event answers 200 with a list; an unknown event is 404.",
       "detail": ""
     },
     {
@@ -1715,9 +1840,9 @@
       "kinds": [
         "readonly"
       ],
-      "status": "FAIL",
+      "status": "PASS",
       "case": "Legacy test_fremont_map_marker: Fremont shows a pin that links to a space.",
-      "detail": "\", None\n        ) or inspect.stack(0)\n    \n        parsed_st = _extract_stack_trace_information_from_stack(st, is_internal, title)\n        self._api_zone.set(parsed_st)\n        try:\n            return await cb()\n        except Exception as error:\n>           raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nE           playwright._impl._errors.TimeoutError: Locator.click: Timeout 10000ms exceeded.\nE           Call log:\nE             - waiting for get_by_test_id(\"map-pin\").first\n\n/opt/anaconda3/lib/python3.12/site-packages/playwright/_impl/_connection.py:563: TimeoutError"
+      "detail": ""
     },
     {
       "test": "test_restored.py::test_map_event_links_go_to_public_events",
@@ -1870,21 +1995,6 @@
       "detail": ""
     },
     {
-      "test": "test_restored.py::test_seed_ineligible_user_refused[user6]",
-      "frs": [
-        "FR18"
-      ],
-      "subs": [
-        "FR18-a"
-      ],
-      "kinds": [
-        "isolated"
-      ],
-      "status": "PASS",
-      "case": "Legacy test_seed_ineligible_user_denied + reservations page explains: 403 on all routes.",
-      "detail": ""
-    },
-    {
       "test": "test_restored.py::test_missing_billing_refused_then_setup_form_reserves",
       "frs": [
         "FR18",
@@ -1921,6 +2031,21 @@
       "detail": ""
     },
     {
+      "test": "test_restored.py::test_seed_user_without_billing_may_hold_but_not_confirm_a_paid_slot",
+      "frs": [
+        "FR18"
+      ],
+      "subs": [
+        "FR18-a"
+      ],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "user6 is eligible except for billing: under D-18 the hold is allowed and a paid confirmation is refused.",
+      "detail": ""
+    },
+    {
       "test": "test_restored.py::test_started_reservation_cannot_move",
       "frs": [
         "FR24"
@@ -1928,12 +2053,10 @@
       "subs": [
         "FR24-c"
       ],
-      "kinds": [
-        "isolated"
-      ],
-      "status": "BLOCKED_ENVIRONMENT",
-      "case": "Legacy test_started_reservation_cannot_move, using a past reservation already in the seed.",
-      "detail": "('e2e/test_restored.py', 279, 'Skipped: BLOCKED_ENVIRONMENT: no started reservation for a seed reservation user')"
+      "kinds": [],
+      "status": "PASS",
+      "case": "A reservation whose slot has started cannot be moved. Deterministic since 2026-12-03: the test makes its",
+      "detail": ""
     },
     {
       "test": "test_restored.py::test_intruder_cannot_cancel",

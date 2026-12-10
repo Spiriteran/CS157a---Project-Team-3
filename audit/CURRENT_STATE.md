@@ -1,4 +1,4 @@
-# Current state (authoritative, 2026-12-08)
+# Current state (authoritative, 2026-12-09)
 
 Replaces the status sections of the R5/R6 reports and the December 3 handoff.
 
@@ -61,51 +61,15 @@ Branch `integration/final-closeout` = `bradley-dev` + `origin/main` + the commit
 | System log | yes, filtered | automatic | never | never | |
 
 ## SQL and schema
-- The statements supplied on 12-08 are in `sql/team/received/SQL_R7_SUPPLIED_20261208.sql` and are used verbatim.
-- `schema.sql` and `workbench_setup.sql` apply them as `ALTER`/`UPDATE` statements after the sample data. A database must be reloaded from `schema.sql` before running this build.
-- All five standalone scripts run on a fresh load; the nine commented-out bad inserts in `constraint_tests.sql` are rejected.
+- Supplied batches are in `sql/team/received/` (12-03, 12-08) and used verbatim; the 12-09 seed and constraint revisions are recorded in `SQL_ASSIGNMENT_FINAL.md`. No SQL contract is outstanding.
+- `schema.sql` applies the paid-access changes as `ALTER`/`UPDATE` statements after the sample data. A database must be reloaded from it before running this build.
+- All five standalone scripts run on a fresh load.
 - **Open:** `audit/sql_authorship.json` is filled in by the team; it has no entries.
 
-## Tests run 2026-12-08
-- Full browser suite on the final build (WAR `1794a60c`, fresh scratch database, :8084): **140 passed, 1 skipped, 0 failed**. The skip is the seed-data minimums check.
-- An earlier full run of nearly the same build gave 117 passed, 17 failed, 5 errors. The cause was not found; the three files rerun first passed 15 of 15, and the next full run was clean.
-- The reservation user and administrator SQL scripts each run without errors on a fresh load.
-- Not covered by this run: anything on :8082 and a manual walkthrough.
-- R6's 131 passes are historical.
+## Tests, 2026-12-09
+- Full browser suite at `228c299` (WAR `815779bb`, fresh scratch database, :8084): **140 passed, 1 skipped, 0 failed**; 32 of 32 requirements pass (`TEST_MANIFEST.md`).
+- The skip is `test_fresh_seed_meets_course_minimums`, a placeholder from before the seed was revised. The team checked row counts by hand.
+- Not covered: :8082, MySQL Workbench, and a manual walkthrough.
 
-## Functional requirements (automated checks on that run)
-
-| Requirement | Checks passed | Not passed |
-|---|---|---|
-| FR-1 | 7 of 7 | none |
-| FR-2 | 2 of 2 | none |
-| FR-3 | 3 of 3 | none |
-| FR-4 | 1 of 1 | none |
-| FR-5 | 6 of 6 | none |
-| FR-6 | 5 of 5 | none |
-| FR-7 | 6 of 6 | none |
-| FR-8 | 2 of 2 | none |
-| FR-9 | 6 of 6 | none |
-| FR-10 | 3 of 3 | none |
-| FR-11 | 2 of 2 | none |
-| FR-12 | 2 of 2 | none |
-| FR-13 | 3 of 3 | none |
-| FR-14 | 3 of 3 | none |
-| FR-15 | 3 of 3 | none |
-| FR-16 | 2 of 2 | none |
-| FR-17 | 3 of 3 | none |
-| FR-18 | 3 of 3 | none |
-| FR-19 | 2 of 2 | none |
-| FR-20 | 2 of 2 | none |
-| FR-21 | 2 of 2 | none |
-| FR-22 | 4 of 4 | none |
-| FR-23 | 1 of 1 | none |
-| FR-24 | 3 of 3 | none |
-| FR-25 | 4 of 4 | none |
-| FR-26 | 6 of 6 | none |
-| FR-27 | 4 of 4 | none |
-| FR-28 | 6 of 6 | none |
-| FR-29 | 4 of 4 | none |
-| FR-30 | 2 of 2 | none |
-| FR-31 | 9 of 9 | none |
-| FR-32 | 5 of 5 | none |
+## Submission materials
+`submission/` (see its README). The pull request text is in `PR_DRAFT.md`; nothing is pushed.
