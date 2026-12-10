@@ -1,6 +1,6 @@
 # Status and testing
 
-All 32 requirements pass the automated browser suite: **140 passed, 1 skipped** at commit `228c299`, on a fresh scratch database (`TEST_MANIFEST.md`). Later changes to application code are limited to hiding the guest notice from signed-in users and removing the database name from page footers; the 43 affected tests passed.
+All 32 requirements pass the automated browser suite: **141 passed, 1 skipped, 0 failed** at commit `99a0ad7`, built from a clean clone and run on a fresh scratch database (`TEST_MANIFEST.md`). Later commits change documents only.
 
 The skipped case, `test_fresh_seed_meets_course_minimums`, is a data-quality placeholder rather than a requirement. Of its points, row counts, eligible accounts and relative slot dates are met; the sample data still names image files that do not exist and keeps expired holds.
 

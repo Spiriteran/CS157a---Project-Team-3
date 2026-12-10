@@ -1,13 +1,11 @@
 # Test manifest
 
-Generated from `e2e/results/manifest.json` (2026-12-09T18:46:04) by `audit/tools/make_test_manifest.py`.
+Generated from `e2e/results/manifest.json` (2026-12-09T19:12:04) by `audit/tools/make_test_manifest.py`.
 
-* Build: git `228c299` + uncommitted src changes, WAR sha256 `815779bb9bb0fa4128b3927d8e3ee8462c4869d17c200d7c4a88fae4a83ba99a`
+* Build: git `99a0ad7`, WAR sha256 `b7e3b1dff8b1c46f30ac47654d21590157fbfe17a9556d7ce0f8c9b95bbe151d`
 * Selection: `-m (none)` .
 * Deployment: http://localhost:8084/spaces-navigator/; effective database reported by `/api/health/db`: `city_recreation_closeout` as `<redacted>` (fail-closed: True)
 * Data-changing tests enabled by the dev-database opt-in: True (database named above); backup sha256 `2c6e2dd941b4e72e79047d21748ca5cbb01e3e69bdce229120a7a447df5397a4`
-
-Note: the run was made from a copy of the repository, which makes the harness report uncommitted changes. The tested `src/` was compared file by file with commit `228c299` and is identical.
 
 Rule: an FR is PASS only when every subfeature passed. XFAIL, BLOCKED_* and NOT_RUN never count as passes.
 
@@ -173,7 +171,7 @@ FR totals: PASS 32
 
 Subfeatures with no test in this run: none
 
-## Every case (141: NOT_RUN 1, PASS 140)
+## Every case (142: NOT_RUN 1, PASS 141)
 
 | Test | Subfeatures | Kind | Status | Case |
 |---|---|---|---|---|
@@ -201,6 +199,7 @@ Subfeatures with no test in this run: none
 | `test_closeout.py::test_admin_changes_email_and_phone` | - | isolated | PASS | Duplicate and malformed values are refused; a changed email must be verified again. |
 | `test_closeout.py::test_admin_edits_a_comment` | - | isolated | PASS | The admin page rewrites another user's comment; non-admins cannot. |
 | `test_closeout.py::test_paid_hold_survives_a_refused_confirm_on_the_reservations_page` | FR22-c | isolated | PASS | The reservations page shows the fee, keeps the held slot after the refusal, and confirms once billing is saved. |
+| `test_closeout.py::test_guest_notice_only_for_guests` | - | isolated | PASS | The "Guest view" notice shows to guests only, and no page names a database. |
 | `test_d17_concurrency.py::test_demotion_preserves_reservation_and_hold_and_restore_restores_access` | FR31-d FR31-e FR31-f FR31-g | isolated | PASS |  |
 | `test_d17_concurrency.py::test_rehold_refused_and_original_hold_confirms` | FR22-d | isolated | PASS | The space check (B-04) hides held slots, so a second hold on one's own live hold is refused and the |
 | `test_d17_concurrency.py::test_demotion_and_confirm_race_is_consistent` | FR31-h | isolated | PASS | Confirm and demotion at the same moment: either the confirm wins and the reservation is kept, |

@@ -1,10 +1,10 @@
 {
-  "generated": "2026-12-09T18:46:04",
+  "generated": "2026-12-09T19:12:04",
   "build": {
-    "git_revision": "228c299",
-    "git_dirty": true,
+    "git_revision": "99a0ad7",
+    "git_dirty": false,
     "war": "target/spaces-navigator.war",
-    "war_sha256": "815779bb9bb0fa4128b3927d8e3ee8462c4869d17c200d7c4a88fae4a83ba99a",
+    "war_sha256": "b7e3b1dff8b1c46f30ac47654d21590157fbfe17a9556d7ce0f8c9b95bbe151d",
     "readonly_base_url": "http://localhost:8084/spaces-navigator/",
     "isolated_db": null,
     "isolated_user": null,
@@ -363,6 +363,19 @@
       ],
       "status": "PASS",
       "case": "The reservations page shows the fee, keeps the held slot after the refusal, and confirms once billing is saved.",
+      "detail": ""
+    },
+    {
+      "test": "test_closeout.py::test_guest_notice_only_for_guests",
+      "frs": [
+        "FR03"
+      ],
+      "subs": [],
+      "kinds": [
+        "isolated"
+      ],
+      "status": "PASS",
+      "case": "The \"Guest view\" notice shows to guests only, and no page names a database.",
       "detail": ""
     },
     {
@@ -1351,7 +1364,7 @@
       ],
       "status": "NOT_RUN",
       "case": "A fresh load gives valid demo data: row counts per table, eligible owners, real image files,",
-      "detail": "('e2e/test_pending.py', 16, 'Skipped: PENDING: seed rework is human work (HUMAN_SQL_ASSIGNMENT.md batch 5)')"
+      "detail": "('e2e/test_pending.py', 16, 'Skipped: PENDING: sample data checks are not automated (docs/TESTING.md)')"
     },
     {
       "test": "test_readonly.py::test_public_pages_load[home]",
