@@ -29,3 +29,7 @@ AI agent sessions were used for application code, tests and documents, including
 - Stage explicit paths and read the staged diff.
 - Do not rewrite or force-push shared history.
 - Never commit credentials, build output, database dumps or test-run records.
+
+## Team coordination and meeting minutes
+
+There are no formal meeting minutes. The team coordinated mainly through Discord and informal in-person discussions, and no records have been reconstructed after the fact.
