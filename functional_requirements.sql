@@ -46,24 +46,29 @@ WHERE s.space_id = 3
 -- view space details (... open, occupied, closed, and reservable and for what times).
 --   a slot is OCCUPIED if a CONFIRMED reservation exists for it
 --   otw falls back to its scheduled status.
-SELECT  ts.slot_id,
-        ts.start_time,
-        ts.end_time,
-        CASE
-            WHEN r.reservation_id IS NOT NULL OR l.lock_id IS NOT NULL THEN 'OCCUPIED'
-            ELSE ts.status
-        END AS availability
-FROM        TIME_SLOT ts
-LEFT JOIN   RESERVATION r
-        ON  r.slot_id = ts.slot_id
-       AND  r.status  = 'CONFIRMED'
-LEFT JOIN   SLOT_LOCK l
-        ON  l.slot_id = ts.slot_id
-       AND  l.expires_at > NOW()
-WHERE   ts.space_id   = 1
-  AND   ts.start_time >= CURDATE() + INTERVAL 7 DAY
-  AND   ts.start_time <  CURDATE() + INTERVAL 9 DAY
-ORDER BY ts.start_time;
+-- check upcoming time slot availability for space 1 within a two-day future window
+SELECT ts.slot_id,
+       ts.start_time,
+       ts.end_time,
+       CASE
+           WHEN EXISTS (
+               SELECT 1
+               FROM RESERVATION r
+               WHERE r.slot_id = ts.slot_id
+                 AND r.status = 'CONFIRMED'
+           ) OR EXISTS (
+               SELECT 1
+               FROM SLOT_LOCK sl
+               WHERE sl.slot_id = ts.slot_id
+                 AND sl.expires_at > NOW()
+           ) THEN 'OCCUPIED'
+           ELSE ts.status
+       END AS availability
+FROM TIME_SLOT ts
+WHERE ts.space_id = 1
+  AND ts.start_time >= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+  AND ts.start_time < DATE_ADD(CURDATE(), INTERVAL 9 DAY)
+ORDER BY ts.start_time ASC;
 
 
 -- view public events

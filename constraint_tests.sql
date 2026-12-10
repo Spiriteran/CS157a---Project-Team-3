@@ -25,16 +25,33 @@ INSERT INTO SLOT_LOCK (user_id, slot_id, expires_at) VALUES (1, 1, '2026-10-10 1
 
 -- RESERVATION active_slot_id
 -- can have multiple CANCELLED reservations for the same slot, but only one CONFIRMED
-INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 13, 'CANCELLED'); 
-INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 13, 'CANCELLED'); 
-INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 13, 'CONFIRMED'); 
+-- insert a first cancelled reservation on slot 13
+INSERT INTO RESERVATION (slot_id, user_id, status)
+VALUES (13, 2, 'CANCELLED');
+
+-- insert a second cancelled reservation on the same slot to confirm multiple cancellations are allowed
+INSERT INTO RESERVATION (slot_id, user_id, status)
+VALUES (13, 3, 'CANCELLED');
+
+-- insert one confirmed reservation on slot 13 alongside the cancelled rows
+INSERT INTO RESERVATION (slot_id, user_id, status)
+VALUES (13, 2, 'CONFIRMED');
+
+-- capture the confirmed reservation id and create an event linked to it
+SET @test_reservation_id = LAST_INSERT_ID();
+
+INSERT INTO EVENT (reservation_id, title, description, visibility)
+VALUES (@test_reservation_id, 'Constraint Check Event', 'Verifies unique reservation-to-event constraint', 'PUBLIC');
+
+-- reject a second event on the same reservation (error 1062)
+-- INSERT INTO EVENT (reservation_id, title, description, visibility)
+-- VALUES (@test_reservation_id, 'Duplicate Constraint Check Event', 'Should fail on unique reservation_id', 'PUBLIC');
 -- fail:
 -- INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 13, 'CONFIRMED'); 
 
 -- IMAGE exclusive belonging
 -- should fail CHECK constraint (both non-null/null cases)
 INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (1, 2, 'CONFIRMED'); -- Need another slot first...
-INSERT INTO EVENT (reservation_id, title) VALUES (LAST_INSERT_ID(), 'Test Event');
 INSERT INTO COMMENT (event_id, user_id, body) VALUES (1, 1, 'Test Comment');
 
 -- fail: both not null
