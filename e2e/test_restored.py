@@ -1,4 +1,4 @@
-"""Coverage restored from e2e/legacy_quarantine (see audit/LEGACY_COVERAGE_MATRIX.md).
+"""Coverage carried over from the earlier suite.
 
 The legacy tests set up state with agent-written SQL helpers (db.new_slot, db.add_reservation, ...).
 These versions use only the application's pages and endpoints. Where a legacy case needs a

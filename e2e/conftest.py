@@ -40,7 +40,6 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import sync_playwright
 
-collect_ignore = ["legacy_quarantine"]
 
 E2E_DIR = Path(__file__).resolve().parent
 ROOT = E2E_DIR.parent

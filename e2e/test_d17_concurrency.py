@@ -2,7 +2,7 @@
 
 Data-changing: isolated fixture only. Contains no SQL. Races use parallel HTTP requests that carry the
 browser sessions' cookies (Playwright's sync API cannot be shared between threads). Race results are
-timing evidence; the lock behavior itself is shown deterministically in audit/REMEDIATION_R5.md §3."""
+timing evidence; the lock behavior itself is shown deterministically by the row locks described in docs/DATABASE.md."""
 import concurrent.futures as cf
 
 import pytest

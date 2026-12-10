@@ -1,4 +1,4 @@
-"""Writes audit/TEST_MANIFEST.md from an e2e results file.
+"""Writes docs/TEST_MANIFEST.md from an e2e results file.
 
 Usage: python3 audit/tools/make_test_manifest.py [e2e/results/manifest.json]
 
@@ -60,8 +60,8 @@ def main():
             "| Test | Subfeatures | Kind | Status | Case |", "|---|---|---|---|---|"]
     for r in d["results"]:
         out.append(f"| `{r['test']}` | {' '.join(r.get('subs', [])) or '-'} | {' '.join(r['kinds'])} | {r['status']} | {r['case']} |")
-    (ROOT / "audit/TEST_MANIFEST.md").write_text("\n".join(out) + "\n")
-    print("wrote audit/TEST_MANIFEST.md", dict(tally), dict(tot))
+    (ROOT / "docs/TEST_MANIFEST.md").write_text("\n".join(out) + "\n")
+    print("wrote docs/TEST_MANIFEST.md", dict(tally), dict(tot))
 
 
 if __name__ == "__main__":

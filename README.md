@@ -50,8 +50,15 @@ The sign-in page has buttons that fill in the seeded accounts (general user, res
 | `functional_requirements.sql`, `general_user_functional_requirements.sql` | guest and general user statements to run in Workbench |
 | `reservation_user_functional_requirements.sql`, `admin_user_functional_requirements.sql` | reservation user and administrator statements; load `schema.sql` before each |
 | `e2e/` | browser tests (see `e2e/README.md`) |
-| `submission/` | ERD, relational schemas, database export and screenshots |
-| `audit/` | decisions, status and working notes |
+| `sql/team/received/`, `audit/` | SQL batches as supplied, and tools for them |
+| `docs/` | documentation |
+
+## Documentation
+- [Requirements and roles](docs/REQUIREMENTS.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database, ERD and schemas](docs/DATABASE.md)
+- [Status and testing](docs/TESTING.md)
+- [Contributions and Git conventions](docs/CONTRIBUTIONS.md)
 
 ## Tests
 `e2e/README.md` describes the browser suite. Run data-changing tests only against a scratch database.

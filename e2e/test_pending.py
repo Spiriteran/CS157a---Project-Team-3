@@ -2,7 +2,7 @@
 
 Each test only reports why it cannot run, so the manifest shows the gap instead of hiding it:
 BLOCKED_DECISION (design not approved), BLOCKED_SQL (waiting for a human statement, see
-audit/HUMAN_SQL_ASSIGNMENT.md) or PENDING (app work not built; reported as NOT_RUN).
+the team's SQL) or PENDING (app work not built; reported as NOT_RUN).
 Replace each with a real test when its blocker is cleared. None of these ever counts as a pass.
 """
 import pytest
@@ -16,7 +16,7 @@ def pending(why):
     pytest.skip(f"PENDING: {why}")
 
 
-# ---- paid access (D-18, PAYMENT_DEMOTION_PROPOSAL.md section 3) -------------------------------
+# ---- paid access (D-18) -------------------------------
 
 # Fee filters, fee details, bookability and billing rules: test_closeout.py (2026-12-08).
 
@@ -48,4 +48,4 @@ def pending(why):
 def test_fresh_seed_meets_course_minimums():
     """A fresh load gives valid demo data: row counts per table, eligible owners, real image files,
     relative future slots, no stale holds (CT-01, SD-07..SD-10, S-04)."""
-    pending("seed rework is human work (HUMAN_SQL_ASSIGNMENT.md batch 5)")
+    pending("sample data checks are not automated (docs/TESTING.md)")

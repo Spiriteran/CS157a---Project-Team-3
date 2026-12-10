@@ -5,7 +5,7 @@ No SQL anywhere in this directory. Database evidence comes from the app's pages 
 ```bash
 pip install -r e2e/requirements.txt
 mvn -q clean package
-E2E_WRITE_MANIFEST=1 E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e   # full run (needs the dev-DB opt-in for data-changing tests; see audit/handoff/COMMANDS.md)
+E2E_WRITE_MANIFEST=1 E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e   # full run (needs the dev-DB opt-in for data-changing tests)
 E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e -m smoke   # smoke
 E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e -m FR24    # one requirement
 E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e -m workflow
@@ -22,7 +22,6 @@ E2E_BROWSER_CHANNEL=chrome python3 -m pytest e2e -m workflow
   and is replaced **only** when `E2E_WRITE_MANIFEST=1` is set; `--collect-only` writes nothing.
   Skips are never counted as passes: their reason starts with BLOCKED_ENVIRONMENT, BLOCKED_SQL or
   BLOCKED_DECISION.
-* `legacy_quarantine/` holds the old suite (SQL in Python, schema loaded as root). It is not collected.
 
 ## Watching a run (headed mode)
 
@@ -49,8 +48,8 @@ E2E_HEADFUL=1 python3 -m pytest -k "test_j03" -q      # journeys change data: de
 ```
 
 * `-m readonly` is always safe against the clean demo DB.
-* `-m workflow`, `-m isolated` and `-m full` change data. They need `E2E_ALLOW_DEV_DB=1` plus `E2E_DEV_BACKUP=<fresh backup>`, and a restore afterwards (`audit/handoff/RESTORE_PROCEDURE.md`).
+* `-m workflow`, `-m isolated` and `-m full` change data. They need `E2E_ALLOW_DEV_DB=1` plus `E2E_DEV_BACKUP=<fresh backup>`, and a reload of the database afterwards.
 
-## Pending coverage
+## Skipped coverage
 
-`test_pending.py` lists required cases that cannot run yet. Each reports BLOCKED_DECISION (D-18 paid access), BLOCKED_SQL (DEM-01/02, H-14, H-16..H-18) or PENDING (Servlet/JSP navigation, fresh seed). Their subfeatures are in `subfeatures.py`, so the affected FRs show PARTIAL until real tests replace them.
+`test_pending.py` holds one placeholder for sample-data checks; see `docs/TESTING.md`.
