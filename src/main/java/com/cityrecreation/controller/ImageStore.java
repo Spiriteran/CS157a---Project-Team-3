@@ -9,8 +9,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 /**
- * File handling for event and comment images. Contains no SQL: the IMAGE rows themselves
- * wait on human-written statements (handoff H-14), so ImageServlet refuses uploads until then.
+ * File handling for event and comment images. Contains no SQL: ImageServlet reads and writes
+ * the IMAGE rows.
  *
  * Rules: JPEG or PNG only, recognised from the file's own bytes (not its name or the
  * browser's Content-Type) and then fully decoded with javax.imageio, so a renamed or truncated

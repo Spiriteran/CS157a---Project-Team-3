@@ -29,8 +29,7 @@ import java.util.Map;
  *   action=comment         event_id, body
  *   action=delete-comment  event_id, comment_id   (own comment only)
  *
- * All reads and writes go through EventServlet's existing methods; their statements are unchanged
- * (E-01, E-02, E-03/E-04, E-05, E-06 in the human SQL packet). Contains no SQL.
+ * All reads and writes go through EventServlet's methods. Contains no SQL.
  */
 @WebServlet("/events")
 public class EventPageServlet extends HttpServlet {

@@ -188,7 +188,7 @@ public class ReservationServlet extends HttpServlet {
      * Uses only existing statements: the owner's events come from MyEventsServlet.queryReservations,
      * comments and participants from JdbcGeneralUserService, and the deletes are the existing
      * comment, comment-image, participant and own-event deletes, plus the team-supplied N-04a/N-04b
-     * (collect image file names) and N-01 (delete the event's own images; human SQL handoff H-1).
+     * (collect image file names) and N-01 (delete the event's own images).
      */
     static int deleteEventOf(Connection conn, int reservationId, int owner) throws SQLException, Refusal {
         int eventId = 0;
@@ -215,8 +215,8 @@ public class ReservationServlet extends HttpServlet {
                 throw new Refusal(409, "The event on this reservation could not be removed.");
             }
         } catch (java.sql.SQLIntegrityConstraintViolationException e) {
-            throw new Refusal(409, "This reservation's event has images attached, and removing event images "
-                    + "is not available yet. The reservation was not cancelled.");
+            throw new Refusal(409, "This reservation's event has images that could not be "
+                    + "removed. The reservation was not cancelled.");
         }
         return eventId;
     }
@@ -234,7 +234,7 @@ public class ReservationServlet extends HttpServlet {
     }
 
     /**
-     * FR-32 (H-18): an administrator deletes an event, whoever hosts it, on the caller's transaction.
+     * FR-32: an administrator deletes an event, whoever hosts it, on the caller's transaction.
      * Same order as deleteEventOf (comment images, comments, RSVPs, event images) and then the
      * team-supplied N-10. The reservation is not touched and stays CONFIRMED. False if no such event.
      */

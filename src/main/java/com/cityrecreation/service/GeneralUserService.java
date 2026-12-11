@@ -5,7 +5,7 @@ import com.cityrecreation.model.User;
 /**
  * Service contract for account lookups used by sign-in, registration and authorization, and the RSVP
  * lookup used by EventAccess. Preferences, favorites, RSVP changes and comments are served by the
- * servlets with team SQL; the unused service versions were retired in R6 (REMEDIATION_R6.md section 3).
+ * servlets with team SQL.
  */
 public interface GeneralUserService {
 

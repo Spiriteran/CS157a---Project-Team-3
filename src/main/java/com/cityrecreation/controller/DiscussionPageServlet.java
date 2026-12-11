@@ -16,11 +16,9 @@ import java.util.Map;
  * Discussions board rendered on the server (Servlet/JSP migration, phase M1).
  *
  * Read path only. It reuses DiscussionServlet.summaries() and DiscussionServlet.comments(),
- * whose statements are unchanged and stay in DiscussionServlet (UJ-16, UJ-17 in the authorship
- * review). Authors are display names only, never e-mail addresses.
+ * whose statements stay in DiscussionServlet. Authors are display names only, never e-mail addresses.
  *
- * Posting and deleting comments stay on the event page for now: those use E-02..E-04, which are
- * waiting for their human rewrite (HUMAN_SQL_ASSIGNMENT.md batch 2) and are not moved before then.
+ * Posting and deleting comments are done on the event page.
  * Contains no SQL.
  */
 @WebServlet("/discussions")

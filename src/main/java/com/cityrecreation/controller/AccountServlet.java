@@ -126,9 +126,8 @@ public class AccountServlet extends HttpServlet {
         String phone = in.apply("phone");
         if (!isUsPhone(phone)) return new Reply(400, err("Enter a U.S. phone number such as 408-555-0123."));
         if (user.getPhoneNum() == null || user.getPhoneNum().trim().isEmpty()) {
-            // Saving a new phone number needs an UPDATE that does not exist yet (human SQL handoff H-4).
-            return new Reply(409, err("No phone number is on file for this account. Add a phone number when you register; "
-                    + "changing it later is not available yet."));
+            return new Reply(409, err("No phone number is on file for this account. Add one under "
+                    + "Change phone number on your profile, then upgrade."));
         }
         if (!digits(phone).equals(digits(user.getPhoneNum()))) {
             return new Reply(400, err("That phone number does not match the one on file."));
