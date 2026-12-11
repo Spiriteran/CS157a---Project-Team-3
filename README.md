@@ -58,7 +58,11 @@ The sign-in page has buttons that fill in the seeded accounts (general user, res
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database, ERD and schemas](docs/DATABASE.md)
 - [Status and testing](docs/TESTING.md)
-- [Contributions and Git conventions](docs/CONTRIBUTIONS.md)
 
 ## Tests
 `e2e/README.md` describes the browser suite. Run data-changing tests only against a scratch database.
+
+## Notes
+
+- AI agent sessions were used for application code, tests and documents. SQL authorship records are in `audit/`.
+- No formal meeting minutes were kept; the team coordinated through Discord and informal in-person discussions.
