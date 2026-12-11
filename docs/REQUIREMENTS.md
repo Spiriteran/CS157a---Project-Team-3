@@ -65,3 +65,20 @@ The team's proposal is the source of record. Each line lists the behavior the au
 | Comments | yes | own | yes | delete | |
 | Images | on event pages | | | remove | |
 | System log | yes, filtered | automatic | never | never | |
+
+## Comment and image moderation
+
+| Action | Who can |
+|---|---|
+| Delete a comment | its author; an administrator |
+| Edit a comment | an administrator |
+| Attach an image to a comment | its author, with a reservation or administrator account, after posting |
+| Remove an image | its uploader; the event's host; an administrator |
+
+An event's host can remove any image on their event, including images on other people's comments, but cannot delete those comments.
+
+## Out of scope
+
+- Users editing their own comments.
+- Attaching an image while writing a comment (it is added after posting).
+- Hosts deleting other people's comments.
