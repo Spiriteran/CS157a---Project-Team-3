@@ -3,6 +3,7 @@ package com.cityrecreation.controller;
 import com.cityrecreation.util.DatabaseUtil;
 import com.google.gson.Gson;
 
+import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Read-only public discussion summaries and comments for the forum page. */
+@WebServlet("/api/discussions")
 public class DiscussionServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final Gson gson = new Gson();
@@ -36,7 +38,7 @@ public class DiscussionServlet extends HttpServlet {
         }
     }
 
-    private Map<String, Object> summaries() throws Exception {
+    static Map<String, Object> summaries() throws Exception {
         String sql = "SELECT e.event_id, e.title, e.description, f.name AS facility_name, "
                 + "sp.name AS space_name, ts.start_time, ts.end_time, COUNT(c.comment_id) AS comment_count, "
                 + "MAX(c.created_time) AS latest_comment "
@@ -49,7 +51,7 @@ public class DiscussionServlet extends HttpServlet {
         return query(sql, new String[0]);
     }
 
-    private Map<String, Object> comments(String eventId) throws Exception {
+    static Map<String, Object> comments(String eventId) throws Exception {
         int id;
         try { id = Integer.parseInt(eventId); } catch (NumberFormatException e) { return error("Invalid discussion id."); }
         String sql = "SELECT c.comment_id, c.event_id, c.body, c.created_time, u.email AS author "
@@ -57,10 +59,15 @@ public class DiscussionServlet extends HttpServlet {
                 + "JOIN EVENT e ON e.event_id = c.event_id JOIN RESERVATION r ON r.reservation_id = e.reservation_id "
                 + "WHERE c.event_id = ? AND e.visibility = 'PUBLIC' AND r.status = 'CONFIRMED' "
                 + "ORDER BY c.created_time";
-        return query(sql, new String[]{String.valueOf(id)});
+        Map<String, Object> result = query(sql, new String[]{String.valueOf(id)});
+        // Public endpoint: never expose an e-mail address to guests; show the local-part display name.
+        @SuppressWarnings("unchecked")
+        List<Map<String, String>> rows = (List<Map<String, String>>) result.get("rows");
+        for (Map<String, String> row : rows) row.put("author", EventAccess.displayName(row.get("author")));
+        return result;
     }
 
-    private Map<String, Object> query(String sql, String[] params) throws Exception {
+    private static Map<String, Object> query(String sql, String[] params) throws Exception {
         List<Map<String, String>> rows = new ArrayList<>();
         try (Connection conn = DatabaseUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             for (int i = 0; i < params.length; i++) ps.setString(i + 1, params[i]);
@@ -68,7 +75,10 @@ public class DiscussionServlet extends HttpServlet {
                 int count = rs.getMetaData().getColumnCount();
                 while (rs.next()) {
                     Map<String, String> row = new LinkedHashMap<>();
-                    for (int i = 1; i <= count; i++) row.put(rs.getMetaData().getColumnLabel(i), String.valueOf(rs.getObject(i)));
+                    for (int i = 1; i <= count; i++) {
+                        Object val = rs.getObject(i);
+                        row.put(rs.getMetaData().getColumnLabel(i), val == null ? "" : String.valueOf(val));
+                    }
                     rows.add(row);
                 }
             }
@@ -78,7 +88,7 @@ public class DiscussionServlet extends HttpServlet {
         return result;
     }
 
-    private Map<String, Object> error(String message) {
+    private static Map<String, Object> error(String message) {
         Map<String, Object> result = new LinkedHashMap<>(); result.put("error", message); return result;
     }
 }

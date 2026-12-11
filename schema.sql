@@ -1,6 +1,4 @@
 -- schema for city rec spaces navigator (MySQL 8)
--- hand-written, no ORM
--- enforces the rules from the write-up:
 -- end_time > start_time, no dup time slots per space
 -- one active lock per slot, one CONFIRMED reservation per slot
 -- image belongs to an event xor a comment
@@ -210,17 +208,37 @@ INSERT INTO `CITY` (`name`, `state`, `is_active`) VALUES
 ('Mountain View', 'CA', TRUE), ('Palo Alto', 'CA', TRUE), ('Cupertino', 'CA', TRUE),
 ('Milpitas', 'CA', TRUE), ('Fremont', 'CA', TRUE), ('Los Gatos', 'CA', TRUE), ('Campbell', 'CA', TRUE);
 
-INSERT INTO `USER` (`role_id`, `email`, `password_hash`, `phone_num`, `email_verified`, `twofa_enabled`) VALUES
-(1, 'user1@example.com', 'hashedpwd1', '555-0001', TRUE, TRUE),
-(2, 'user2@example.com', 'hashedpwd2', '555-0002', TRUE, TRUE),
-(2, 'user3@example.com', 'hashedpwd3', '555-0003', TRUE, FALSE),
-(3, 'admin1@example.com', 'hashedpwd4', '555-0004', TRUE, TRUE),
-(1, 'user4@example.com', 'hashedpwd5', '555-0005', FALSE, FALSE),
-(1, 'user5@example.com', 'hashedpwd6', '555-0006', TRUE, FALSE),
-(2, 'user6@example.com', 'hashedpwd7', '555-0007', TRUE, TRUE),
-(3, 'mod1@example.com', 'hashedpwd8', '555-0008', TRUE, TRUE),
-(2, 'manager1@example.com', 'hashedpwd9', '555-0009', TRUE, TRUE),
-(1, 'organizer1@example.com', 'hashedpwd10', '555-0010', TRUE, TRUE);
+-- seed ten user accounts across general, reservation, and admin roles
+INSERT INTO USER (email, password_hash, role_id, phone_num, email_verified, twofa_enabled)
+VALUES
+    ('user1@example.com', '120000$VdLEoBNLHA4dTfqCELZmEQ==$b3IueQ6aUs5iBM12XTYAzNLY45pNzmFXkP4kc1fp/pA=', 1, '408-555-0101', TRUE, TRUE),
+    ('user2@example.com', '120000$MLd8Yn9c9O0kUGbtSmQPrw==$cQphYYWRlwIelL/WpZ+QcJa6yXzbTupg3OAwadZlU/A=', 2, '408-555-0102', TRUE, TRUE),
+    ('user3@example.com', '120000$nAhsw+YlX+AlCf03a5o5sA==$w5GOElcoBRl2hbEQA9KdUSnVvfWeVXzGqWm47S0GHHs=', 2, '408-555-0103', TRUE, FALSE),
+    ('admin1@example.com', '120000$KC6zCaQM6KOizX/HOLR8vw==$OGB0UxiPjJf8YRzgmoT+Ew+RVpLhdSj346heLnqsLBc=', 3, '408-555-0104', TRUE, TRUE),
+    ('user4@example.com', '120000$IL7AYg5bbXOmZDxexYNikw==$tXhrIHmkPI1AVkPLauVM7UJ1d8h0xAilvbv0tHZmsUA=', 1, '408-555-0105', FALSE, FALSE),
+    ('user5@example.com', '120000$XR81kpT84TaKD1f2Elrfpg==$edydX9RCiyVVJIP4d+dkh5SLO6Jjqu+dLEeIFitKctU=', 1, '408-555-0106', TRUE, FALSE),
+    ('user6@example.com', '120000$zx0SUvP8F0cYtKlqAH91fQ==$D8zGO9e/HGwZD/pHROaZq5niB7b6C4YCYL8n9RYvj28=', 2, '408-555-0107', TRUE, TRUE),
+    ('mod1@example.com', '120000$dOtmF8IuFLsiqMXKUiCH9A==$iFwxLMuUNt9WLGJH8v76tgSjeXOIZmU6r2ovVQ1w5fQ=', 3, '408-555-0108', TRUE, TRUE),
+    ('manager1@example.com', '120000$yJoCSsevUzV9k+YzsFhWmg==$m40gzmPC0tDnak2wNyQ1Fst5E4VzcxIfY0E6PiSlFBc=', 2, '408-555-0109', TRUE, TRUE),
+    ('organizer1@example.com', '120000$8F3w+jUPdxiSkl1VQa1xYg==$2cPhkz5FJV9Em9z6Cac8VGwZiUO6AoqsG0Gb53ov83g=', 1, '408-555-0110', TRUE, TRUE);
+
+-- add billing details for the first eligible reservation user
+UPDATE USER
+SET payment_method_stub = 'VISA-4242',
+    billing_address = '200 Market St, San Jose, CA 95113'
+WHERE user_id = 2;
+
+-- add billing details for the admin account with an accepted Mastercard stub
+UPDATE USER
+SET payment_method_stub = 'MASTERCARD-5555',
+    billing_address = '300 Admin Way, San Jose, CA 95112'
+WHERE user_id = 4;
+
+-- add billing details for the second eligible reservation user
+UPDATE USER
+SET payment_method_stub = 'AMEX-3782',
+    billing_address = '400 Manager Rd, Santa Clara, CA 95050'
+WHERE user_id = 9;
 
 INSERT INTO `PREFERENCE` (`user_id`, `default_city_id`, `default_sport`, `map_radius`, `notify_pref`, `calendar_view`) VALUES
 (1, 1, 'Basketball', 10, 'EMAIL', 'MONTH'),
@@ -258,17 +276,40 @@ INSERT INTO `SPACE` (`facility_id`, `name`, `space_type`, `access_mode`, `price`
 (7, 'Baseball Diamond A', 'Baseball Field', 'RESERVATION_ONLY', 30.00, TRUE),
 (8, 'Lap Pool Lane 1', 'Pool', 'PAY_TO_PLAY', 5.00, TRUE);
 
-INSERT INTO `TIME_SLOT` (`space_id`, `start_time`, `end_time`, `status`) VALUES
-(1, '2026-10-01 08:00:00', '2026-10-01 09:00:00', 'RESERVED'),
-(1, '2026-10-01 09:00:00', '2026-10-01 10:00:00', 'AVAILABLE'),
-(2, '2026-10-01 10:00:00', '2026-10-01 11:00:00', 'RESERVED'),
-(3, '2026-10-01 12:00:00', '2026-10-01 14:00:00', 'RESERVED'),
-(5, '2026-10-01 15:00:00', '2026-10-01 16:00:00', 'AVAILABLE'),
-(6, '2026-10-02 08:00:00', '2026-10-02 10:00:00', 'RESERVED'),
-(7, '2026-10-02 11:00:00', '2026-10-02 12:00:00', 'AVAILABLE'),
-(8, '2026-10-02 13:00:00', '2026-10-02 15:00:00', 'RESERVED'),
-(9, '2026-10-03 09:00:00', '2026-10-03 12:00:00', 'RESERVED'),
-(10, '2026-10-03 06:00:00', '2026-10-03 07:00:00', 'AVAILABLE');
+-- add spaces for the Fremont and Vasona facilities
+INSERT INTO SPACE (name, facility_id, space_type, access_mode, price)
+VALUES
+    ('Fremont Court 1', 9, 'Basketball Court', 'RESERVATION_ONLY', 12.00),
+    ('Vasona Field 1', 10, 'Soccer Field', 'OPEN_PLAY', 0.00);
+
+-- seed ten future available time slots relative to the load date
+INSERT INTO TIME_SLOT (space_id, start_time, end_time, status)
+VALUES
+    (1,  TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '09:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '10:00:00'), 'AVAILABLE'),
+    (2,  TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '10:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '11:00:00'), 'AVAILABLE'),
+    (3,  TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '11:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '12:00:00'), 'AVAILABLE'),
+    (4,  TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '12:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '13:00:00'), 'AVAILABLE'),
+    (5,  TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '14:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '15:00:00'), 'AVAILABLE'),
+    (6,  TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '09:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '10:00:00'), 'AVAILABLE'),
+    (7,  TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '10:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '11:00:00'), 'AVAILABLE'),
+    (8,  TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '11:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '12:00:00'), 'AVAILABLE'),
+    (9,  TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '13:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '14:00:00'), 'AVAILABLE'),
+    (10, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '15:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '16:00:00'), 'AVAILABLE');
+
+-- seed one past slot, one closed slot, and one available slot on space 1
+INSERT INTO TIME_SLOT (space_id, start_time, end_time, status)
+VALUES
+    (1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '10:00:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '11:00:00'), 'AVAILABLE'),
+    (1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '13:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '14:00:00'), 'CLOSED'),
+    (1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '14:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '15:00:00'), 'AVAILABLE');
+
+-- seed future time slots for the Fremont and Vasona spaces
+INSERT INTO TIME_SLOT (space_id, start_time, end_time, status)
+VALUES
+    (11, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '10:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '11:00:00'), 'AVAILABLE'),
+    (11, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '10:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '11:00:00'), 'AVAILABLE'),
+    (12, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '11:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '12:00:00'), 'OPEN_PLAY'),
+    (12, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '11:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 8 DAY), '12:00:00'), 'OPEN_PLAY');
 
 -- each lock on a distinct slot (unique(slot_id))
 INSERT INTO `SLOT_LOCK` (`user_id`, `slot_id`, `created_at`, `expires_at`) VALUES
@@ -281,7 +322,7 @@ INSERT INTO `SLOT_LOCK` (`user_id`, `slot_id`, `created_at`, `expires_at`) VALUE
 INSERT INTO `RESERVATION` (`user_id`, `slot_id`, `status`) VALUES
 (3, 1, 'CONFIRMED'),
 (7, 3, 'CONFIRMED'),
-(8, 4, 'CONFIRMED'),
+(8, 4, 'CANCELLED'),
 (9, 6, 'CONFIRMED'),
 (10, 8, 'CONFIRMED'),
 (4, 9, 'CONFIRMED'),
@@ -347,3 +388,45 @@ INSERT INTO `SYSTEM_LOG` (`user_id`, `action`) VALUES
 INSERT INTO `USER_FAVORITE` (`user_id`, `space_id`) VALUES
 (1, 1), (1, 2), (2, 3), (3, 5), (4, 1),
 (5, 7), (6, 8), (7, 9), (8, 10), (9, 4), (10, 6);
+
+-- add the user activation flag
+ALTER TABLE USER
+ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- add paid access columns and constraints to spaces
+ALTER TABLE SPACE
+ADD COLUMN access_fee DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+ADD COLUMN is_reservable BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN reservation_fee DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+ADD COLUMN description VARCHAR(500) NULL,
+ADD CONSTRAINT chk_space_access_fee CHECK (access_fee >= 0.00),
+ADD CONSTRAINT chk_space_reservation_fee CHECK (reservation_fee >= 0.00),
+ADD CONSTRAINT chk_space_reservable_fee CHECK (is_reservable = TRUE OR reservation_fee = 0.00);
+
+-- backfill paid access seed values for existing spaces
+UPDATE SPACE
+SET access_fee = CASE
+        WHEN space_id = 2 THEN 5.00
+        WHEN space_id = 6 THEN 20.00
+        WHEN space_id = 8 THEN 0.00
+        WHEN access_mode = 'PAY_TO_PLAY' THEN price
+        ELSE 0.00
+    END,
+    is_reservable = CASE
+        WHEN space_id IN (2, 6, 8) THEN TRUE
+        WHEN access_mode = 'RESERVATION_ONLY' THEN TRUE
+        ELSE FALSE
+    END,
+    reservation_fee = CASE
+        WHEN space_id = 2 THEN 15.00
+        WHEN space_id IN (6, 8) THEN 0.00
+        WHEN access_mode = 'RESERVATION_ONLY' THEN price
+        ELSE 0.00
+    END
+WHERE space_id > 0;
+
+-- remove legacy access mode and price columns from spaces
+ALTER TABLE SPACE
+DROP CHECK chk_space_access_mode,
+DROP COLUMN access_mode,
+DROP COLUMN price;

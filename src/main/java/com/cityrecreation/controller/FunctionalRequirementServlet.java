@@ -1,9 +1,11 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.SpaceSql;
 import com.cityrecreation.util.DatabaseUtil;
 import com.google.gson.Gson;
 
 import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,38 +29,23 @@ import java.util.Map;
  * Endpoint:  GET /api/fr?fr=1..6  (plus optional per-FR filter params)
  *
  * Response shape:
- *   { "fr": 1, "title": "...", "sql": "...",
+ *   { "fr": 1, "title": "...",
  *     "columns": [...], "rows": [ {col:val, ...}, ... ] }
  */
+@WebServlet("/api/fr")
 public class FunctionalRequirementServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
     private final Gson gson = new Gson();
 
-    // ----- FR-1: Search & filter facilities by city + space type ---------
-    private static final String SQL_FR1 =
-            "SELECT f.facility_id, f.name AS facility_name, f.address, "
-          + "       c.name AS city_name, s.space_type "
-          + "FROM FACILITY f "
-          + "JOIN CITY c ON c.city_id = f.city_id "
-          + "JOIN SPACE s ON s.facility_id = f.facility_id "
-          + "WHERE c.name = ? AND s.space_type = ? "
-          + "  AND f.is_active = TRUE AND s.is_active = TRUE "
-          + "GROUP BY f.facility_id, f.name, f.address, c.name, s.space_type "
-          + "ORDER BY f.name";
+    // ----- FR-1: search by city and space type (team SQL) -----------------
+    private static final String SQL_FR1 = SpaceSql.SEARCH_BY_CITY_AND_TYPE;
 
-    // ----- FR-2: View full details for one space -------------------------
-    private static final String SQL_FR2 =
-            "SELECT s.space_id, s.name AS space_name, s.space_type, s.access_mode, "
-          + "       s.price, f.name AS facility_name, f.address, "
-          + "       c.name AS city_name, c.state "
-          + "FROM SPACE s "
-          + "JOIN FACILITY f ON f.facility_id = s.facility_id "
-          + "JOIN CITY c ON c.city_id = f.city_id "
-          + "WHERE s.space_id = ?";
+    // ----- FR-2: details of one active space (team SQL) --------------------
+    static final String SQL_FR2 = SpaceSql.FIND_SPACE;
 
     // ----- FR-3: Availability by time slot for a space -------------------
-    private static final String SQL_FR3 =
+    static final String SQL_FR3 =
             "SELECT ts.slot_id, ts.start_time, ts.end_time, "
           + "       CASE WHEN r.reservation_id IS NOT NULL OR l.lock_id IS NOT NULL THEN 'OCCUPIED' "
           + "            ELSE ts.status END AS availability "
@@ -69,7 +56,7 @@ public class FunctionalRequirementServlet extends HttpServlet {
           + "ORDER BY ts.start_time";
 
     // ----- FR-4: Public events (never PRIVATE, never cancelled) ----------
-    private static final String SQL_FR4 =
+    static final String SQL_FR4 =
             "SELECT e.event_id, e.title, e.description, f.name AS facility_name, "
           + "       sp.name AS space_name, ts.start_time, ts.end_time "
           + "FROM EVENT e "
@@ -80,33 +67,11 @@ public class FunctionalRequirementServlet extends HttpServlet {
           + "WHERE e.visibility = 'PUBLIC' AND r.status = 'CONFIRMED' "
           + "ORDER BY ts.start_time";
 
-    // ----- FR-5: Access-mode labels for every active space ---------------
-    private static final String SQL_FR5 =
-            "SELECT s.space_id, s.name AS space_name, f.name AS facility_name, "
-          + "       f.address, c.name AS city_name, c.state, "
-          + "       s.access_mode, "
-          + "       CASE s.access_mode "
-          + "            WHEN 'OPEN_PLAY' THEN 'Open Play (free)' "
-          + "            WHEN 'PAY_TO_PLAY' THEN 'Pay to Play' "
-          + "            WHEN 'RESERVATION_ONLY' THEN 'Reservation Only' "
-          + "            ELSE 'Unknown' END AS access_label, "
-          + "       s.price "
-          + "FROM SPACE s "
-          + "JOIN FACILITY f ON f.facility_id = s.facility_id "
-          + "JOIN CITY c ON c.city_id = f.city_id "
-          + "WHERE s.is_active = TRUE "
-          + "ORDER BY s.access_mode, s.name";
+    // ----- FR-5: active space catalog (team SQL); labels come from SpaceAccess ----
+    static final String SQL_FR5 = SpaceSql.LIST_ACTIVE_SPACES;
 
-    // ----- FR-6: Facility locations for the Explore map -----------------
-    private static final String SQL_FR6_BASE =
-            "SELECT s.space_id, s.name AS space_name, s.space_type, s.access_mode, "
-          + "       f.facility_id, f.name AS facility_name, f.address, "
-          + "       c.name AS city_name, c.state, f.latitude, f.longitude "
-          + "FROM FACILITY f "
-          + "JOIN CITY c ON c.city_id = f.city_id "
-          + "JOIN SPACE s ON s.facility_id = f.facility_id "
-          + "WHERE f.is_active = TRUE AND s.is_active = TRUE "
-          + "  AND f.latitude IS NOT NULL AND f.longitude IS NOT NULL ";
+    // ----- FR-6: map spaces (team SQL); the city filter and order are appended below ----
+    private static final String SQL_FR6_BASE = SpaceSql.MAP_SPACES_BASE;
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -181,7 +146,6 @@ public class FunctionalRequirementServlet extends HttpServlet {
             Map<String, Object> payload = runQuery(sql, params);
             payload.put("fr", fr);
             payload.put("title", title);
-            payload.put("sql", sql);
             resp.getWriter().write(gson.toJson(payload));
 
         } catch (SQLException e) {
@@ -192,7 +156,7 @@ public class FunctionalRequirementServlet extends HttpServlet {
     }
 
     /** Executes a parameterized query and returns {columns, rows}. */
-    private Map<String, Object> runQuery(String sql, Object[] params) throws SQLException {
+    static Map<String, Object> runQuery(String sql, Object[] params) throws SQLException {
         Map<String, Object> result = new LinkedHashMap<>();
         List<String> columns = new ArrayList<>();
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -216,7 +180,7 @@ public class FunctionalRequirementServlet extends HttpServlet {
                         Object val = rs.getObject(i);
                         row.put(md.getColumnLabel(i), val == null ? null : String.valueOf(val));
                     }
-                    rows.add(row);
+                    rows.add(row.containsKey("is_reservable") ? SpaceAccess.describe(row) : row);
                 }
             }
         }

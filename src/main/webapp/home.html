@@ -2,41 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home | City Recreational Spaces Navigator</title>
-    <link rel="stylesheet" href="css/app.css">
+    <!-- Moved to the server-rendered page /home (Servlet/JSP migration M1). Old links keep working. -->
+    <script>window.location.replace('home' + window.location.search);</script>
+    <noscript><meta http-equiv="refresh" content="0; url=home"></noscript>
 </head>
-<body>
-<header class="site-header"><div class="inner">
-    <a class="brand" href="home.html"><span class="mark">&#127795;</span><span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span></a>
-    <nav class="nav-links"><a href="home.html" class="active">Home</a><a href="explore.html">Explore</a><a href="events.html">Events</a><a href="discussions.html">Discussions</a><a href="favorites.html">Favorites</a><a href="reservations.html">Reservations</a><a href="profile.html">Profile</a><a href="my-events.html">My events</a></nav>
-    <div class="nav-spacer"></div>
-</div></header>
-<main class="page">
-    <div class="page-head"><h1 id="welcome">Welcome</h1><p>Here are public events suggested from your preferred area.</p></div>
-    <section class="card card-pad"><div class="section-heading"><div><h2>Suggested events</h2><p id="area-label" class="result-meta">Nearby events</p></div><a class="btn btn-ghost" href="events.html">View all events</a></div><div id="suggestions" aria-live="polite"><p class="result-meta">Loading suggestions…</p></div></section>
-    <div id="account-tools" class="quick-links" hidden><a class="btn btn-ghost" href="favorites.html">Favorite spaces</a><a class="btn btn-ghost" href="reservations.html">Manage reservations</a><a id="admin-link" class="btn btn-ghost" href="admin.html" hidden>Admin dashboard</a></div>
-</main>
-<footer class="site-footer"><div class="inner"><p style="color:var(--text-faint);">&copy; 2026 City Recreational Spaces Navigator &middot; Team 3, CS157A</p></div></footer>
-<script src="js/fr-api.js"></script>
-<script src="js/nav.js"></script>
-<script>
-async function loadHome() {
-    const host = document.getElementById('suggestions');
-    try {
-        const response = await fetch('api/home', { credentials: 'same-origin' });
-        const data = await response.json();
-        if (response.status === 401) { window.location.href = 'login.html?next=home.html'; return; }
-        if (data.error) throw new Error(data.error);
-        document.getElementById('welcome').textContent = 'Welcome ' + data.username;
-        document.getElementById('area-label').textContent = 'Suggested near ' + data.city;
-        document.getElementById('account-tools').hidden = false;
-        document.getElementById('admin-link').hidden = data.role !== 'ADMIN';
-        if (!data.events || data.events.length === 0) { host.innerHTML = '<p class="empty-state">No public events are available in your area yet. Browse all events to explore more.</p>'; return; }
-        host.innerHTML = '<div class="card-grid">' + data.events.map(event => `<article class="tile"><span class="badge green">Public event</span><h3>${esc(event.title)}</h3><p class="meta">${esc(event.facility_name)} · ${esc(event.city_name)}</p><p class="meta">${formatDateTime(event.start_time)} – ${formatDateTime(event.end_time)}</p><p class="event-summary">${esc(event.description || 'No description provided.')}</p><a href="discussions.html" class="text-link">View discussion →</a></article>`).join('') + '</div>';
-    } catch (error) { host.innerHTML = '<p class="err-state">' + esc(error.message) + '</p>'; }
-}
-window.addEventListener('DOMContentLoaded', loadHome);
-</script>
-</body>
+<body><main><p><a href="home">Open your home page</a></p></main></body>
 </html>

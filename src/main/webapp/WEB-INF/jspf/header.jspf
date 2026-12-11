@@ -1,0 +1,50 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- Shared site header, rendered on the server from "viewer" (PageSupport.render). Set request attribute "active"
+     to highlight a link. Same links, role rules and test ids as js/auth.js gives the remaining static pages;
+     sign-out is a CSRF form posted to /logout. --%>
+<header class="site-header" data-server="true">
+    <div class="inner">
+        <a class="brand" href="index.html">
+            <span class="mark">&#127795;</span>
+            <span>City Recreational Spaces<small>Find it. Check it. Reserve it.</small></span>
+        </a>
+        <nav class="nav-links">
+            <a href="explore.html"<c:if test="${active == 'explore'}"> class="active"</c:if>>Explore</a>
+            <a href="events"<c:if test="${active == 'events'}"> class="active"</c:if>>Events</a>
+            <a href="discussions"<c:if test="${active == 'discussions'}"> class="active"</c:if>>Discussions</a>
+            <c:if test="${not empty viewer}">
+                <a href="favorites.html" id="nav-favorites-link"<c:if test="${active == 'favorites'}"> class="active"</c:if>>Favorites</a>
+                <c:if test="${viewer.roleName == 'RESERVATION_USER' or viewer.roleName == 'ADMIN'}">
+                    <a href="reservations.html" data-testid="nav-reservations"<c:if test="${active == 'reservations'}"> class="active"</c:if>>Reservations</a>
+                    <a href="my-events.html" data-testid="nav-my-events"<c:if test="${active == 'my-events'}"> class="active"</c:if>>My events</a>
+                </c:if>
+                <c:if test="${viewer.roleName == 'ADMIN'}">
+                    <a href="admin.html" data-testid="nav-admin"<c:if test="${active == 'admin'}"> class="active"</c:if>>Admin</a>
+                </c:if>
+            </c:if>
+        </nav>
+        <div class="nav-spacer"></div>
+        <div class="nav-auth">
+            <c:choose>
+                <c:when test="${not empty viewer}">
+                    <div class="user-chip">
+                        <span class="user-chip-name">&#128100; <c:out value="${viewer.email}"/></span>
+                        <span class="badge slate" data-testid="nav-role"><c:out value="${viewer.roleName == 'GENERAL_USER' ? 'General' : viewer.roleName == 'RESERVATION_USER' ? 'Reservation' : 'Admin'}"/></span>
+                    </div>
+                    <a class="btn btn-ghost" href="profile.html">Profile</a>
+                    <form method="post" action="logout" style="display:inline">
+                        <input type="hidden" name="csrfToken" value="${csrfToken}">
+                        <button class="btn btn-ghost" data-testid="nav-signout">Sign out</button>
+                    </form>
+                </c:when>
+                <c:otherwise>
+                    <a class="btn btn-ghost" href="login.html">Sign in</a>
+                    <a class="btn btn-primary" href="register.html">Create account</a>
+                </c:otherwise>
+            </c:choose>
+        </div>
+    </div>
+</header>
+<c:if test="${not empty flash}">
+    <div class="page"><div class="guest-banner" role="status"><c:out value="${flash}"/></div></div>
+</c:if>

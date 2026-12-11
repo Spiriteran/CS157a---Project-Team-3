@@ -2,92 +2,10 @@
 <web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
-         version="6.1"
-         metadata-complete="true">
+         version="6.1">
     <display-name>City Recreational Spaces Navigator</display-name>
     <welcome-file-list>
         <welcome-file>index.html</welcome-file>
     </welcome-file-list>
-
-    <!-- Explicit mappings keep Eclipse/Tomcat deployment deterministic. -->
-    <servlet>
-        <servlet-name>FunctionalRequirementServlet</servlet-name>
-        <servlet-class>com.cityrecreation.controller.FunctionalRequirementServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>FunctionalRequirementServlet</servlet-name>
-        <url-pattern>/api/fr</url-pattern>
-    </servlet-mapping>
-
-    <servlet>
-        <servlet-name>AuthServlet</servlet-name>
-        <servlet-class>com.cityrecreation.controller.AuthServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>AuthServlet</servlet-name>
-        <url-pattern>/api/auth</url-pattern>
-    </servlet-mapping>
-
-    <servlet>
-        <servlet-name>HomeServlet</servlet-name>
-        <servlet-class>com.cityrecreation.controller.HomeServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>HomeServlet</servlet-name>
-        <url-pattern>/api/home</url-pattern>
-    </servlet-mapping>
-
-    <servlet>
-        <servlet-name>CommunityServlet</servlet-name>
-        <servlet-class>com.cityrecreation.controller.CommunityServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>CommunityServlet</servlet-name>
-        <url-pattern>/api/community</url-pattern>
-    </servlet-mapping>
-
-    <servlet>
-        <servlet-name>DiscussionServlet</servlet-name>
-        <servlet-class>com.cityrecreation.controller.DiscussionServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>DiscussionServlet</servlet-name>
-        <url-pattern>/api/discussions</url-pattern>
-    </servlet-mapping>
-
-    <servlet>
-        <servlet-name>ProfileServlet</servlet-name>
-        <servlet-class>com.cityrecreation.controller.ProfileServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>ProfileServlet</servlet-name>
-        <url-pattern>/api/profile</url-pattern>
-    </servlet-mapping>
-
-    <servlet>
-        <servlet-name>ReservationServlet</servlet-name>
-        <servlet-class>com.cityrecreation.controller.ReservationServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>ReservationServlet</servlet-name>
-        <url-pattern>/api/reservations</url-pattern>
-    </servlet-mapping>
-
-    <servlet>
-        <servlet-name>EventServlet</servlet-name>
-        <servlet-class>com.cityrecreation.controller.EventServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>EventServlet</servlet-name>
-        <url-pattern>/api/my-events</url-pattern>
-    </servlet-mapping>
-
-    <servlet>
-        <servlet-name>AdminServlet</servlet-name>
-        <servlet-class>com.cityrecreation.controller.AdminServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>AdminServlet</servlet-name>
-        <url-pattern>/api/admin</url-pattern>
-    </servlet-mapping>
+    <!-- Servlets are mapped with @WebServlet annotations. -->
 </web-app>

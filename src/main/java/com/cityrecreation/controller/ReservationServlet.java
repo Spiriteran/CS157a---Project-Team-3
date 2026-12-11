@@ -1,12 +1,17 @@
 package com.cityrecreation.controller;
 
+import com.cityrecreation.sql.*;
+
+import com.google.gson.JsonParser;
+import com.google.gson.JsonElement;
 import com.cityrecreation.util.DatabaseUtil;
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 
+import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -18,128 +23,433 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Reservation slots, temporary locks, confirmation, editing, and cancellation. */
+/**
+ * Handles Reservation User FRs:
+ * - GET  /api/reservations
+ * - POST /api/reservations/eligibility
+ * - POST /api/reservations/lock
+ * - POST /api/reservations
+ * - POST /api/reservations/cancel
+ * - POST /api/reservations/event
+ */
+@WebServlet("/api/reservations/*")
 public class ReservationServlet extends HttpServlet {
+
     private static final long serialVersionUID = 1L;
     private final Gson gson = new Gson();
 
-    @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        resp.setContentType("application/json"); resp.setCharacterEncoding("UTF-8");
-        Integer userId = userId(req);
-        if (userId == null) { send(resp, 401, error("Sign in to manage reservations.")); return; }
+    /** R-01 (team SQL); AccountServlet reuses it. */
+    static final String UPDATE_ELIGIBILITY_SQL = AccountSql.SAVE_ELIGIBILITY;
+
+    // ----- booking rules shared with BookingServlet and AdminConsoleServlet -----
+
+    /** A rule violation, carrying the HTTP status to answer with. */
+    static final class Refusal extends Exception {
+        private static final long serialVersionUID = 1L;
+        final int status;
+        Refusal(int status, String message) { super(message); this.status = status; }
+    }
+
+    /** READ COMMITTED so checks made after the row lock see other bookings that just committed. */
+    static void beginBooking(Connection conn) throws SQLException {
+        PENDING_FILES.get().clear();
+        conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+        conn.setAutoCommit(false);
+    }
+
+    /**
+     * Refuses unless the account, as stored now, may reserve. R-02 rev 2 locks the USER row, so this is
+     * the first lock of every booking transaction (lock order USER, RESERVATION, TIME_SLOT). A role change
+     * (A-06) writes the same row, so a confirm and a demotion serialize (D-17 rev): whichever commits
+     * first wins, and a confirm that waited behind a demotion reads the new role and is refused.
+     */
+    static boolean requireEligible(Connection conn, int userId) throws SQLException, Refusal {
+        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_ELIGIBILITY)) {   // ACC-05
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new Refusal(404, "User not found.");
+                if (!rs.getBoolean("is_active")) throw new Refusal(403, "This account is deactivated.");
+                List<String> missing = new ArrayList<>();
+                String role = rs.getString("role_name");
+                if (!"RESERVATION_USER".equals(role) && !"ADMIN".equals(role)) missing.add("a reservation account");
+                if (!rs.getBoolean("email_verified")) missing.add("a verified email");
+                if (!rs.getBoolean("twofa_enabled")) missing.add("two-factor sign-in");
+                if (!missing.isEmpty()) {
+                    throw new Refusal(403, "You are not eligible to reserve. Missing: " + String.join(", ", missing) + ".");
+                }
+                return !isBlank(rs.getString("billing_address")) && !isBlank(rs.getString("payment_method_stub"));
+            }
+        }
+    }
+
+    /** D-18: only a reservation with a fee needs the simulated billing details. Nothing is charged. */
+    static void requirePayment(boolean paidReservation, boolean paymentOnFile) throws Refusal {
+        if (paidReservation && !paymentOnFile) {
+            throw new Refusal(403, "You are not eligible to reserve. This reservation has a fee. Missing: a billing address and a payment method.");
+        }
+    }
+
+    /** Locks the slot row, then refuses unless this user may take the slot right now. */
+    static boolean requireBookableSlot(Connection conn, int slotId, int userId) throws SQLException, Refusal {
+        boolean paidReservation;
+        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_SLOT)) {          // R-03
+            ps.setInt(1, slotId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new Refusal(404, "Time slot not found.");
+                if (!rs.getBoolean("is_future")) throw new Refusal(409, "That time slot has already started.");
+                if (!"AVAILABLE".equals(rs.getString("status")) || !rs.getBoolean("space_active")
+                        || !rs.getBoolean("facility_active") || !rs.getBoolean("city_active")
+                        || !rs.getBoolean("is_reservable")) {
+                    throw new Refusal(409, "That time slot is not open for booking.");
+                }
+                paidReservation = SpaceAccess.paid(rs.getBigDecimal("reservation_fee"));
+            }
+        }
+        if (exists(conn, ReservationSql.SLOT_IS_RESERVED, slotId)                                       // R-04
+                || exists(conn, ReservationSql.OTHER_LIVE_HOLD, slotId, userId)) {                        // R-05
+            throw new Refusal(409, "The slot is no longer available.");
+        }
+        return paidReservation;
+    }
+
+    /** Replaces any expired or own lock with a fresh one and returns its id. */
+    /** One hold length for both booking routes (was 10 on /api/reservations/lock and 5 on /api/booking). */
+    static final int HOLD_MINUTES = 5;
+
+    static int holdSlot(Connection conn, int slotId, int userId, int minutes) throws SQLException {
+        update(conn, ReservationSql.CLEAR_OWN_OR_EXPIRED_HOLD, slotId, userId);                          // R-06
+        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.CREATE_HOLD,                     // R-07
+                Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, slotId); ps.setInt(2, userId); ps.setInt(3, minutes);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) { keys.next(); return keys.getInt(1); }
+        }
+    }
+
+    /**
+     * Turns the user's live hold into a confirmed reservation. Returns the reservation id.
+     * With a lock id (the /api/booking route) R-08a checks that this very hold is still live after the
+     * locks were taken, so a hold that expired while waiting, or was replaced by a newer hold of the same
+     * user, is refused (M-HOLD-1/2). Without one (/api/reservations) R-08 checks any live own hold.
+     */
+    static int confirmHeldSlot(Connection conn, int slotId, int userId, Integer lockId) throws SQLException, Refusal {
+        boolean paymentOnFile = requireEligible(conn, userId);
+        requirePayment(requireBookableSlot(conn, slotId, userId), paymentOnFile);
+        boolean live = lockId == null
+                ? exists(conn, ReservationSql.OWN_LIVE_HOLD, slotId, userId)                              // R-08
+                : exists(conn, ReservationSql.THIS_HOLD_IS_LIVE, lockId, userId, slotId);                 // R-08a
+        if (!live) {
+            throw new Refusal(409, "Your hold on this slot has expired or was never placed.");
+        }
+        int reservationId;
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (?, ?, 'CONFIRMED')",
+                Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, userId); ps.setInt(2, slotId); ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) { keys.next(); reservationId = keys.getInt(1); }
+        }
+        update(conn, ReservationSql.REMOVE_OWN_HOLD, slotId, userId);                                      // R-09
+        AdminServlet.logAction(conn, userId, "BOOKING_CONFIRM", "reservation_id=" + reservationId + ", slot_id=" + slotId);
+        return reservationId;
+    }
+
+    /** Makes a slot bookable again once nobody holds it. Older seed data stored RESERVED on the slot. */
+    static void freeSlot(Connection conn, int slotId, int userId) throws SQLException {
+        update(conn, ReservationSql.SLOT_BACK_TO_AVAILABLE, slotId);                                       // R-10
+        update(conn, ReservationSql.REMOVE_OWN_HOLD, slotId, userId);                                      // R-09
+    }
+
+    /**
+     * Cancels a confirmed reservation and frees its slot. A null ownerId means any owner (admin).
+     * Returns {slotId, ownerId}, or null when there was nothing to cancel.
+     */
+    static int[] cancelAndFree(Connection conn, int reservationId, Integer ownerId) throws SQLException, Refusal {
+        int slotId;
+        int owner;
+        try (PreparedStatement ps = conn.prepareStatement(ReservationSql.READ_LOCK_RESERVATION_FOR_CANCEL)) { // R-11
+            ps.setInt(1, reservationId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                slotId = rs.getInt("slot_id");
+                owner = rs.getInt("user_id");
+            }
+        }
+        if (ownerId != null && ownerId != owner) return null;
+        int removedEventId = deleteEventOf(conn, reservationId, owner);
+        update(conn, "UPDATE RESERVATION SET status = 'CANCELLED' WHERE reservation_id = ?", reservationId);
+        freeSlot(conn, slotId, owner);
+        return new int[] {slotId, owner, removedEventId};
+    }
+
+    /**
+     * Removes the event hosted on a reservation together with its comments (and their images)
+     * and participants, on the caller's transaction. Returns the event id, or 0 when there was none.
+     *
+     * Uses only existing statements: the owner's events come from MyEventsServlet.queryReservations,
+     * comments and participants from JdbcGeneralUserService, and the deletes are the existing
+     * comment, comment-image, participant and own-event deletes, plus the team-supplied N-04a/N-04b
+     * (collect image file names) and N-01 (delete the event's own images).
+     */
+    static int deleteEventOf(Connection conn, int reservationId, int owner) throws SQLException, Refusal {
+        int eventId = 0;
+        for (Map<String, String> r : MyEventsServlet.queryReservations(owner)) {
+            if (String.valueOf(reservationId).equals(r.get("reservation_id")) && !r.get("event_id").isEmpty()) {
+                eventId = Integer.parseInt(r.get("event_id"));
+            }
+        }
+        if (eventId == 0) return 0;
+        // Comments (E-06) and participants (E-05) are read on this transaction's connection, so the deletes
+        // below see the same rows (earlier: a separate connection through JdbcGeneralUserService).
+        for (int commentId : ints(conn, EventSql.LIST_COMMENTS, eventId, "comment_id")) {              // E-06
+            imageFiles(conn, ImageSql.COMMENT_IMAGES, commentId);                  // N-04b
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, commentId);
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, commentId);
+        }
+        for (int userId : ints(conn, EventSql.LIST_PARTICIPANTS, eventId, "user_id")) {                // E-05
+            update(conn, EventServlet.DELETE_RSVP_SQL, userId, eventId);
+        }
+        imageFiles(conn, ImageSql.EVENT_IMAGES, eventId);                           // N-04a
+        update(conn, ImageSql.DELETE_EVENT_IMAGES, eventId);                         // N-01
         try {
-            Map<String, Object> result = new LinkedHashMap<>();
-            result.put("role", role(req));
-            result.put("reservations", queryReservations(userId));
-            String spaceId = req.getParameter("space_id");
-            if (spaceId != null && !spaceId.trim().isEmpty()) result.put("slots", querySlots(Integer.parseInt(spaceId)));
-            send(resp, 200, result);
-        } catch (Exception e) { e.printStackTrace(); send(resp, 500, error("Reservations could not be loaded.")); }
+            if (update(conn, MyEventsServlet.DELETE_OWN_EVENT_SQL, eventId, owner) != 1) {
+                throw new Refusal(409, "The event on this reservation could not be removed.");
+            }
+        } catch (java.sql.SQLIntegrityConstraintViolationException e) {
+            throw new Refusal(409, "This reservation's event has images that could not be "
+                    + "removed. The reservation was not cancelled.");
+        }
+        return eventId;
+    }
+
+    /** One integer column of a read that takes the event id as its only parameter. */
+    private static List<Integer> ints(Connection conn, String sql, int eventId, String column) throws SQLException {
+        List<Integer> out = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, eventId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) out.add(rs.getInt(column));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * FR-32: an administrator deletes an event, whoever hosts it, on the caller's transaction.
+     * Same order as deleteEventOf (comment images, comments, RSVPs, event images) and then the
+     * team-supplied N-10. The reservation is not touched and stays CONFIRMED. False if no such event.
+     */
+    static boolean adminDeleteEvent(Connection conn, int eventId) throws SQLException {
+        // Comments (E-06) and participants (E-05) are read on this transaction's connection, so the deletes
+        // below see the same rows (earlier: a separate connection through JdbcGeneralUserService).
+        for (int commentId : ints(conn, EventSql.LIST_COMMENTS, eventId, "comment_id")) {              // E-06
+            imageFiles(conn, ImageSql.COMMENT_IMAGES, commentId);                  // N-04b
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_IMAGES_SQL, commentId);
+            update(conn, AdminConsoleServlet.DELETE_COMMENT_SQL, commentId);
+        }
+        for (int userId : ints(conn, EventSql.LIST_PARTICIPANTS, eventId, "user_id")) {                // E-05
+            update(conn, EventServlet.DELETE_RSVP_SQL, userId, eventId);
+        }
+        imageFiles(conn, ImageSql.EVENT_IMAGES, eventId);                           // N-04a
+        update(conn, ImageSql.DELETE_EVENT_IMAGES, eventId);                         // N-01
+        return update(conn, AdminSql.DELETE_EVENT, eventId) == 1;              // N-10
+    }
+
+    /**
+     * Image files whose IMAGE rows were deleted in the current transaction. They are removed from disk
+     * only after commit (filesAfterCommit); beginBooking discards any left over from a rolled-back
+     * transaction on this thread, so a rollback never deletes a file that is still referenced.
+     */
+    private static final ThreadLocal<List<String>> PENDING_FILES = ThreadLocal.withInitial(ArrayList::new);
+
+    private static void imageFiles(Connection conn, String sql, int id) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) PENDING_FILES.get().add(rs.getString("file_path"));
+            }
+        }
+    }
+
+    static void filesAfterCommit() {
+        for (String name : PENDING_FILES.get()) ImageStore.delete(name);
+        PENDING_FILES.get().clear();
+    }
+
+    /** Reads a flat JSON object as strings, keeping numbers as written (a Map parse turns 5 into "5.0"). */
+    static Map<String, String> readFields(HttpServletRequest req) throws IOException {
+        Map<String, String> out = new LinkedHashMap<>();
+        JsonElement json = JsonParser.parseReader(req.getReader());
+        if (json.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> e : json.getAsJsonObject().entrySet()) {
+                out.put(e.getKey(), e.getValue().isJsonPrimitive() ? e.getValue().getAsString() : "");
+            }
+        }
+        return out;
+    }
+
+    static int update(Connection conn, String sql, Object... values) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < values.length; i++) ps.setObject(i + 1, values[i]);
+            return ps.executeUpdate();
+        }
+    }
+
+    private static boolean exists(Connection conn, String sql, Object... values) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < values.length; i++) ps.setObject(i + 1, values[i]);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        resp.setContentType("application/json"); resp.setCharacterEncoding("UTF-8");
-        Integer userId = userId(req);
-        if (userId == null) { send(resp, 401, error("Sign in to manage reservations.")); return; }
-        Map<String, String> input = body(req);
+        resp.setContentType("application/json; charset=UTF-8");
+        Integer userId = UserServlet.getSessionUserId(req);
+        if (userId == null) {
+            sendError(resp, 401, "Not logged in.");
+            return;
+        }
+
+        String path = req.getPathInfo() == null ? "" : req.getPathInfo();
+        JsonObject body = UserServlet.readJsonBody(req);
+
+        // FR-17: the role check comes before any slot/space validation, so a general user is
+        // always told 403 rather than learning whether a slot id exists (BUG: was 409).
+        if (!"/eligibility".equals(path) && !Authz.hasReservationRole(Authz.currentUser(req))) {
+            sendError(resp, 403, "A reservation-user account is required.");
+            return;
+        }
+
+        try (Connection conn = DatabaseUtil.getConnection()) {
+            if ("/eligibility".equals(path)) {
+                handleEligibility(conn, userId, body, resp);
+            } else if ("/lock".equals(path)) {
+                handleAcquireLock(conn, userId, body, resp);
+            } else if ("".equals(path) || "/".equals(path)) {
+                handleCreateReservation(conn, userId, body, resp);
+            } else if ("/cancel".equals(path)) {
+                handleCancel(conn, userId, body, resp);
+            } else {
+                sendError(resp, 404, "Unknown endpoint: " + path);
+            }
+        } catch (SQLException e) {
+            sendError(resp, 500, "Database error: " + e.getMessage());
+        }
+    }
+
+    private void handleEligibility(Connection conn, int userId, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        // 2FA is granted only by the simulated challenge in AccountServlet; keep the stored value.
+        com.cityrecreation.model.User current =
+                com.cityrecreation.service.ServiceRegistry.getGeneralUserService().findById(userId);
+        boolean twofa = current != null && current.isTwofaEnabled();
+        String billing = UserServlet.getStr(body, "billing_address");
+        String payment = UserServlet.getStr(body, "payment_method_stub");
+        String problem = AccountServlet.billingProblem(billing, payment);
+        if (problem != null) {
+            sendError(resp, 400, problem);
+            return;
+        }
+        billing = billing.trim();
+        payment = payment.trim().toUpperCase();
+        try (PreparedStatement ps = conn.prepareStatement(UPDATE_ELIGIBILITY_SQL)) {
+            ps.setBoolean(1, twofa);
+            ps.setString(2, billing);
+            ps.setString(3, payment);
+            ps.setInt(4, userId);
+            ps.executeUpdate();
+            writeJson(resp, 200, Map.of("ok", true));
+        }
+    }
+
+    private void handleAcquireLock(Connection conn, int userId, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        if (!body.has("slot_id")) {
+            sendError(resp, 400, "slot_id is required.");
+            return;
+        }
+        int slotId = body.get("slot_id").getAsInt();
         try {
-            String action = input.get("action");
-            if (!canReserve(req)) { send(resp, 403, error("A reservation-user account is required.")); return; }
-            if ("lock".equals(action)) lock(resp, userId, Integer.parseInt(input.get("slotId")));
-            else if ("confirm".equals(action)) confirm(resp, userId, Integer.parseInt(input.get("lockId")));
-            else if ("update".equals(action)) update(resp, userId, Integer.parseInt(input.get("reservationId")), Integer.parseInt(input.get("slotId")));
-            else if ("cancel".equals(action)) cancel(resp, userId, Integer.parseInt(input.get("reservationId")));
-            else send(resp, 400, error("Unknown reservation action."));
-        } catch (NumberFormatException e) { send(resp, 400, error("Reservation ids must be numbers.")); }
-        catch (SQLException e) { e.printStackTrace(); send(resp, 409, error("The slot is no longer available.")); }
-    }
-
-    private void lock(HttpServletResponse resp, int userId, int slotId) throws SQLException, IOException {
-        try (Connection conn = DatabaseUtil.getConnection()) {
-            conn.setAutoCommit(false);
-            Map<String, Object> result = null;
-            try {
-                try (PreparedStatement clear = conn.prepareStatement("DELETE FROM SLOT_LOCK WHERE slot_id = ? AND expires_at <= NOW()")) { clear.setInt(1, slotId); clear.executeUpdate(); }
-                try (PreparedStatement check = conn.prepareStatement("SELECT ts.status, r.reservation_id FROM TIME_SLOT ts LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' WHERE ts.slot_id = ? FOR UPDATE")) {
-                    check.setInt(1, slotId);
-                    try (ResultSet rs = check.executeQuery()) {
-                        if (!rs.next() || "CLOSED".equals(rs.getString("status")) || "RESERVED".equals(rs.getString("status")) || rs.getString("reservation_id") != null) throw new SQLException("slot unavailable");
-                    }
-                }
-                try (PreparedStatement insert = conn.prepareStatement("INSERT INTO SLOT_LOCK (user_id, slot_id, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE))", Statement.RETURN_GENERATED_KEYS)) {
-                    insert.setInt(1, userId); insert.setInt(2, slotId); insert.executeUpdate();
-                    try (ResultSet keys = insert.getGeneratedKeys()) { keys.next(); result = ok("Slot held for five minutes."); result.put("lockId", keys.getInt(1)); }
-                }
-                conn.commit();
-                send(resp, 200, result);
-            } catch (SQLException e) { conn.rollback(); throw e; }
-            finally { conn.setAutoCommit(true); }
+            if (!body.has("space_id")) throw new Refusal(400, "space_id is required.");
+            BookingServlet.requireReservableSpace(body.get("space_id").getAsInt(), slotId);
+        } catch (Refusal e) {
+            sendError(resp, e.status, e.getMessage());
+            return;
+        }
+        beginBooking(conn);
+        try {
+            requireEligible(conn, userId);
+            requireBookableSlot(conn, slotId, userId);
+            holdSlot(conn, slotId, userId, HOLD_MINUTES);
+            conn.commit();
+            writeJson(resp, 201, Map.of("ok", true, "slot_id", slotId));
+        } catch (Refusal e) {
+            conn.rollback();
+            sendError(resp, e.status, e.getMessage());
+        } catch (SQLException e) {
+            conn.rollback();
+            sendError(resp, 409, "The slot is no longer available.");
         }
     }
 
-    private void confirm(HttpServletResponse resp, int userId, int lockId) throws SQLException, IOException {
-        try (Connection conn = DatabaseUtil.getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                int slotId;
-                try (PreparedStatement ps = conn.prepareStatement("SELECT l.slot_id, ts.status, r.reservation_id FROM SLOT_LOCK l JOIN TIME_SLOT ts ON ts.slot_id = l.slot_id LEFT JOIN RESERVATION r ON r.slot_id = l.slot_id AND r.status = 'CONFIRMED' WHERE l.lock_id = ? AND l.user_id = ? AND l.expires_at > NOW() FOR UPDATE")) {
-                    ps.setInt(1, lockId); ps.setInt(2, userId);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next() || "CLOSED".equals(rs.getString("status")) || "RESERVED".equals(rs.getString("status")) || rs.getString("reservation_id") != null) throw new SQLException("lock expired or slot unavailable");
-                        slotId = rs.getInt("slot_id");
-                    }
-                }
-                try (PreparedStatement ps = conn.prepareStatement("INSERT INTO RESERVATION (user_id, slot_id, status) VALUES (?, ?, 'CONFIRMED')")) { ps.setInt(1, userId); ps.setInt(2, slotId); ps.executeUpdate(); }
-                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM SLOT_LOCK WHERE lock_id = ?")) { ps.setInt(1, lockId); ps.executeUpdate(); }
-                conn.commit(); send(resp, 201, ok("Reservation confirmed."));
-            } catch (SQLException e) { conn.rollback(); throw e; }
-            finally { conn.setAutoCommit(true); }
+    private void handleCreateReservation(Connection conn, int userId, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        if (!body.has("slot_id")) {
+            sendError(resp, 400, "slot_id is required.");
+            return;
+        }
+        int slotId = body.get("slot_id").getAsInt();
+        beginBooking(conn);
+        try {
+            int reservationId = confirmHeldSlot(conn, slotId, userId, null);
+            conn.commit();
+            writeJson(resp, 201, Map.of("ok", true, "reservation_id", reservationId));
+        } catch (Refusal e) {
+            conn.rollback();
+            sendError(resp, e.status, e.getMessage());
+        } catch (SQLException e) {
+            conn.rollback();
+            sendError(resp, 409, "The slot is no longer available.");
         }
     }
 
-    private void update(HttpServletResponse resp, int userId, int reservationId, int slotId) throws SQLException, IOException {
-        try (Connection conn = DatabaseUtil.getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                try (PreparedStatement check = conn.prepareStatement("SELECT reservation_id FROM RESERVATION WHERE reservation_id = ? AND user_id = ? AND status = 'CONFIRMED'")) { check.setInt(1, reservationId); check.setInt(2, userId); try (ResultSet rs = check.executeQuery()) { if (!rs.next()) throw new SQLException("reservation not found"); } }
-                try (PreparedStatement check = conn.prepareStatement("SELECT ts.status, r.reservation_id, l.lock_id FROM TIME_SLOT ts LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' AND r.reservation_id <> ? LEFT JOIN SLOT_LOCK l ON l.slot_id = ts.slot_id AND l.expires_at > NOW() WHERE ts.slot_id = ? FOR UPDATE")) { check.setInt(1, reservationId); check.setInt(2, slotId); try (ResultSet rs = check.executeQuery()) { if (!rs.next() || "CLOSED".equals(rs.getString("status")) || "RESERVED".equals(rs.getString("status")) || rs.getString("reservation_id") != null || rs.getString("lock_id") != null) throw new SQLException("target unavailable"); } }
-                try (PreparedStatement ps = conn.prepareStatement("UPDATE RESERVATION SET slot_id = ? WHERE reservation_id = ? AND user_id = ? AND status = 'CONFIRMED'")) { ps.setInt(1, slotId); ps.setInt(2, reservationId); ps.setInt(3, userId); ps.executeUpdate(); }
-                conn.commit(); send(resp, 200, ok("Reservation updated."));
-            } catch (SQLException e) { conn.rollback(); throw e; }
-            finally { conn.setAutoCommit(true); }
+    private void handleCancel(Connection conn, int userId, JsonObject body, HttpServletResponse resp)
+            throws SQLException, IOException {
+        if (!body.has("reservation_id")) {
+            sendError(resp, 400, "reservation_id is required.");
+            return;
+        }
+        int resId = body.get("reservation_id").getAsInt();
+        beginBooking(conn);
+        try {
+            int[] cancelled = cancelAndFree(conn, resId, userId);
+            // Same answer as /api/booking cancel: someone else's (or an unknown) reservation is 404,
+            // not 200 {"updated":0}. BUG found 2026-12-02 by test_intruder_cannot_cancel.
+            if (cancelled == null) throw new Refusal(404, "Reservation not found.");
+            AdminServlet.logAction(conn, userId, "BOOKING_CANCEL", "reservation_id=" + resId + ", slot_id=" + cancelled[0]
+                    + (cancelled[2] > 0 ? ", removed_event_id=" + cancelled[2] : ""));
+            conn.commit();
+            filesAfterCommit();
+            writeJson(resp, 200, Map.of("ok", true, "updated", 1));
+        } catch (Refusal e) {
+            conn.rollback();
+            sendError(resp, e.status, e.getMessage());
+        } catch (SQLException e) {
+            conn.rollback();
+            throw e;
         }
     }
 
-    private void cancel(HttpServletResponse resp, int userId, int reservationId) throws SQLException, IOException {
-        try (Connection conn = DatabaseUtil.getConnection(); PreparedStatement ps = conn.prepareStatement("UPDATE RESERVATION SET status = 'CANCELLED' WHERE reservation_id = ? AND user_id = ? AND status = 'CONFIRMED'")) { ps.setInt(1, reservationId); ps.setInt(2, userId); int count = ps.executeUpdate(); if (count == 0) { send(resp, 404, error("Reservation not found.")); return; } send(resp, 200, ok("Reservation cancelled.")); }
+    private void writeJson(HttpServletResponse resp, int status, Object payload) throws IOException {
+        resp.setStatus(status);
+        resp.getWriter().write(gson.toJson(payload));
     }
 
-    private List<Map<String, String>> querySlots(int spaceId) throws SQLException {
-        String sql = "SELECT ts.slot_id, ts.start_time, ts.end_time, ts.status FROM TIME_SLOT ts LEFT JOIN RESERVATION r ON r.slot_id = ts.slot_id AND r.status = 'CONFIRMED' LEFT JOIN SLOT_LOCK l ON l.slot_id = ts.slot_id AND l.expires_at > NOW() WHERE ts.space_id = ? AND ts.status NOT IN ('CLOSED','RESERVED') AND r.reservation_id IS NULL AND l.lock_id IS NULL ORDER BY ts.start_time";
-        return query(sql, new String[]{String.valueOf(spaceId)});
+    private void sendError(HttpServletResponse resp, int status, String msg) throws IOException {
+        writeJson(resp, status, Map.of("error", msg));
     }
-
-    private List<Map<String, String>> queryReservations(int userId) throws SQLException {
-        String sql = "SELECT r.reservation_id, r.slot_id, r.status, ts.start_time, ts.end_time, sp.name AS space_name, f.name AS facility_name FROM RESERVATION r JOIN TIME_SLOT ts ON ts.slot_id = r.slot_id JOIN SPACE sp ON sp.space_id = ts.space_id JOIN FACILITY f ON f.facility_id = sp.facility_id WHERE r.user_id = ? ORDER BY ts.start_time DESC";
-        return query(sql, new String[]{String.valueOf(userId)});
-    }
-
-    private List<Map<String, String>> query(String sql, String[] params) throws SQLException {
-        List<Map<String, String>> rows = new ArrayList<>();
-        try (Connection conn = DatabaseUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) ps.setString(i + 1, params[i]);
-            try (ResultSet rs = ps.executeQuery()) { int n = rs.getMetaData().getColumnCount(); while (rs.next()) { Map<String, String> row = new LinkedHashMap<>(); for (int i = 1; i <= n; i++) row.put(rs.getMetaData().getColumnLabel(i), rs.getObject(i) == null ? "" : String.valueOf(rs.getObject(i))); rows.add(row); } }
-        }
-        return rows;
-    }
-
-    private Map<String, String> body(HttpServletRequest req) throws IOException { Map<String, String> out = new LinkedHashMap<>(); String raw = req.getReader().lines().reduce("", (a, b) -> a + b); Map<?, ?> json = gson.fromJson(raw, Map.class); if (json != null) for (Map.Entry<?, ?> e : json.entrySet()) out.put(String.valueOf(e.getKey()), e.getValue() == null ? "" : String.valueOf(e.getValue())); return out; }
-    private Integer userId(HttpServletRequest req) { HttpSession s = req.getSession(false); return s == null ? null : (Integer) s.getAttribute("userId"); }
-    private String role(HttpServletRequest req) { HttpSession s = req.getSession(false); return s == null ? "" : String.valueOf(s.getAttribute("role")); }
-    private boolean canReserve(HttpServletRequest req) { return "RESERVATION_USER".equals(role(req)) || "ADMIN".equals(role(req)); }
-    private Map<String, Object> ok(String message) { Map<String, Object> out = new LinkedHashMap<>(); out.put("ok", true); out.put("message", message); return out; }
-    private Map<String, Object> error(String message) { Map<String, Object> out = new LinkedHashMap<>(); out.put("ok", false); out.put("error", message); return out; }
-    private void send(HttpServletResponse resp, int status, Map<String, ?> payload) throws IOException { resp.setStatus(status); resp.getWriter().write(gson.toJson(payload)); }
 }
